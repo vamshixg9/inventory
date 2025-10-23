@@ -1,0 +1,117 @@
+// server/index.js
+const express = require("express");
+const cors = require("cors");
+const fs = require("fs");
+const path = require("path");
+const multer = require("multer");
+
+const app = express();
+const PORT = 5000;
+
+app.use(cors());
+app.use(express.json());
+app.use("/uploads", express.static(path.join(__dirname, "uploads"))); // Serve uploaded images
+
+const dataPath = path.join(__dirname, "data", "final_assets.json");
+const uploadsDir = path.join(__dirname, "uploads");
+
+// ✅ Ensure uploads directory exists
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir);
+}
+
+// ✅ Helper to read & write JSON file
+function readAssets() {
+  const data = fs.readFileSync(dataPath, "utf-8");
+  return JSON.parse(data);
+}
+function writeAssets(data) {
+  fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
+}
+
+// 📦 GET all or filtered assets
+app.get("/api/assets", (req, res) => {
+  try {
+    const { building, floor } = req.query;
+    let assets = readAssets();
+
+    if (building) {
+      assets = assets.filter((a) =>
+        a.building.toLowerCase().includes(building.toLowerCase())
+      );
+    }
+
+    if (floor) {
+      assets = assets.filter(
+        (a) => a.floor.toLowerCase() === floor.toLowerCase()
+      );
+    }
+
+    res.json(assets);
+  } catch (err) {
+    console.error("Error reading assets:", err);
+    res.status(500).json({ error: "Failed to load assets" });
+  }
+});
+
+// ✏️ PUT (Update Asset info)
+app.put("/api/assets/:id", (req, res) => {
+  try {
+    const assetId = req.params.id;
+    const updates = req.body;
+
+    const assets = readAssets();
+    const index = assets.findIndex((a) => a.id === assetId);
+
+    if (index === -1) return res.status(404).json({ error: "Asset not found" });
+
+    assets[index] = { ...assets[index], ...updates, last_updated: new Date().toISOString() };
+    writeAssets(assets);
+
+    res.json(assets[index]);
+  } catch (err) {
+    console.error("Error updating asset:", err);
+    res.status(500).json({ error: "Failed to update asset" });
+  }
+});
+
+// 📤 Multer configuration for image upload
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadsDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    cb(null, `asset-${req.params.id}-${Date.now()}${ext}`);
+  },
+});
+
+const upload = multer({ storage });
+
+// 📷 POST upload image for a specific asset
+app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
+  try {
+    const assetId = req.params.id;
+    const assets = readAssets();
+    const index = assets.findIndex((a) => a.id === assetId);
+
+    if (index === -1) return res.status(404).json({ error: "Asset not found" });
+    if (!req.file) return res.status(400).json({ error: "No image uploaded" });
+
+    const imageUrl = `http://localhost:${PORT}/uploads/${req.file.filename}`;
+    assets[index].imageUrl = imageUrl;
+    writeAssets(assets);
+
+    res.json({ success: true, imageUrl });
+  } catch (err) {
+    console.error("Error uploading image:", err);
+    res.status(500).json({ error: "Failed to upload image" });
+  }
+});
+
+// 🌍 Root route
+app.get("/", (req, res) => {
+  res.send("✅ Backend running! Use /api/assets or /api/assets/:id to get data.");
+});
+
+app.listen(PORT, () => {
+  console.log(`✅ Server running on http://localhost:${PORT}`);
+});

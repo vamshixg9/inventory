@@ -1,0 +1,65 @@
+# ================= General =================
+node_modules/
+.env
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# ================= System Files =================
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ================= Build & Cache =================
+dist/
+build/
+.cache/
+.tmp/
+coverage/
+*.tgz
+
+# ================= Frontend (React - client) =================
+client/node_modules/
+client/.env
+client/.eslintcache
+client/build/
+client/.vite/
+client/.parcel-cache/
+client/.turbo/
+client/.next/
+client/yarn.lock
+
+# ================= Backend (Node/Express - server) =================
+server/node_modules/
+server/.env
+server/.eslintcache
+server/.turbo/
+server/yarn.lock
+
+# ================= Uploaded/Generated Assets =================
+# Track server/uploads explicitly
+!server/uploads/
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.avif
+
+# ================= Logs =================
+logs/
+server/logs/
+client/logs/
+*.log
+*.out
+*.err
+
+# ================= OS and Misc =================
+*.bak
+*.tmp
+*.old

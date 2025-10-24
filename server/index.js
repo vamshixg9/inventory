@@ -7,6 +7,8 @@ const multer = require("multer");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Render automatically sets HOST to the public URL
 const HOST = process.env.HOST || `http://localhost:${PORT}`;
 
 app.use(cors());
@@ -26,6 +28,7 @@ const dataPath = path.join(__dirname, "data", "final_assets.json");
 
 // Helper functions
 const readAssets = () => {
+  if (!fs.existsSync(dataPath)) return [];
   const data = fs.readFileSync(dataPath, "utf-8");
   return JSON.parse(data);
 };
@@ -34,10 +37,9 @@ const writeAssets = (data) => {
   fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
 };
 
-// --------------------
-// API routes
-// --------------------
+// ---------------- API ROUTES ----------------
 
+// Get assets
 app.get("/api/assets", (req, res) => {
   try {
     let assets = readAssets();
@@ -59,6 +61,7 @@ app.get("/api/assets", (req, res) => {
   }
 });
 
+// Update asset
 app.put("/api/assets/:id", (req, res) => {
   try {
     const assetId = req.params.id;
@@ -108,20 +111,13 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   }
 });
 
-// --------------------
-// React SPA fallback
-// --------------------
-
-// This must be after all API routes
+// -------- SPA fallback (AFTER all API routes) --------
 app.use((req, res, next) => {
-  if (req.path.startsWith("/api")) return next(); // skip API routes
+  if (req.path.startsWith("/api")) return next();
   res.sendFile(path.join(clientBuildPath, "index.html"));
 });
 
-// --------------------
 // Start server
-// --------------------
-
 app.listen(PORT, () => {
   console.log(`✅ Server running on ${HOST}`);
 });

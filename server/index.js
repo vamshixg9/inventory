@@ -10,17 +10,19 @@ const HOST = process.env.HOST || `http://localhost:${PORT}`;
 
 app.use(cors());
 app.use(express.json());
-app.use("/uploads", express.static(path.join(__dirname, "uploads"))); // Serve uploaded images
+
+// Serve uploaded images
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Serve React frontend
-app.use(express.static(path.join(__dirname, "../client/build")));
+app.use(express.static(path.resolve(__dirname, "../client/build")));
 
 const dataPath = path.join(__dirname, "data", "final_assets.json");
 const uploadsDir = path.join(__dirname, "uploads");
 
 // Ensure uploads directory exists
 if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir);
+  fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
 // Helper functions
@@ -105,9 +107,9 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   }
 });
 
-// Serve frontend for all other routes
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "../client/build/index.html"));
+// Serve frontend for all unmatched routes
+app.get("/*", (req, res) => {
+  res.sendFile(path.resolve(__dirname, "../client/build/index.html"));
 });
 
 // Start server

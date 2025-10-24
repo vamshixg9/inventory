@@ -113,8 +113,8 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
 
 // -------------------- CATCH-ALL FOR REACT -------------------- //
 // Fixed catch-all route to avoid PathError on Render
-app.get('/*', (req, res) => {
-  res.sendFile(path.join(__dirname, '../client/build/index.html'));
+app.get("*", (req, res) => {
+  res.sendFile(path.resolve(__dirname, "../client/build/index.html"));
 });
 
 

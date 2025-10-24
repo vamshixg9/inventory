@@ -35,7 +35,9 @@ function writeAssets(data) {
   fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
 }
 
-// API routes
+// -------------------- API ROUTES -------------------- //
+
+// GET /api/assets?building=&floor=
 app.get("/api/assets", (req, res) => {
   try {
     const { building, floor } = req.query;
@@ -57,6 +59,7 @@ app.get("/api/assets", (req, res) => {
   }
 });
 
+// PUT /api/assets/:id
 app.put("/api/assets/:id", (req, res) => {
   try {
     const assetId = req.params.id;
@@ -76,7 +79,7 @@ app.put("/api/assets/:id", (req, res) => {
   }
 });
 
-// Multer config for image uploads
+// -------------------- MULTER IMAGE UPLOAD -------------------- //
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadsDir),
   filename: (req, file, cb) => {
@@ -87,6 +90,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
+// POST /api/assets/:id/upload-image
 app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   try {
     const assetId = req.params.id;
@@ -107,12 +111,13 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   }
 });
 
-// Serve frontend for all unmatched routes
-app.get("/*", (req, res) => {
+// -------------------- CATCH-ALL FOR REACT -------------------- //
+// Fixed catch-all route to avoid PathError on Render
+app.get("*", (req, res) => {
   res.sendFile(path.resolve(__dirname, "../client/build/index.html"));
 });
 
-// Start server
+// -------------------- START SERVER -------------------- //
 app.listen(PORT, () => {
   console.log(`✅ Server running on ${HOST}`);
 });

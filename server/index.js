@@ -1,4 +1,3 @@
-// server/index.js
 const express = require("express");
 const cors = require("cors");
 const fs = require("fs");
@@ -6,33 +5,35 @@ const path = require("path");
 const multer = require("multer");
 
 const app = express();
-const PORT = process.env.PORT || 5000; // ✅ Render will inject PORT automatically
+const PORT = process.env.PORT || 5000;
+const HOST = process.env.HOST || `http://localhost:${PORT}`;
 
 app.use(cors());
 app.use(express.json());
+app.use("/uploads", express.static(path.join(__dirname, "uploads"))); // Serve uploaded images
 
-// === Serve uploaded images ===
+// Serve React frontend
+app.use(express.static(path.join(__dirname, "../client/build")));
+
+const dataPath = path.join(__dirname, "data", "final_assets.json");
 const uploadsDir = path.join(__dirname, "uploads");
+
+// Ensure uploads directory exists
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir);
 }
-app.use("/uploads", express.static(uploadsDir));
 
-// === Paths ===
-const dataPath = path.join(__dirname, "data", "final_assets.json");
-
-// === Helper functions ===
+// Helper functions
 function readAssets() {
   const data = fs.readFileSync(dataPath, "utf-8");
   return JSON.parse(data);
 }
+
 function writeAssets(data) {
   fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
 }
 
-// === Routes ===
-
-// ✅ Get all or filtered assets
+// API routes
 app.get("/api/assets", (req, res) => {
   try {
     const { building, floor } = req.query;
@@ -44,9 +45,7 @@ app.get("/api/assets", (req, res) => {
       );
     }
     if (floor) {
-      assets = assets.filter(
-        (a) => a.floor.toLowerCase() === floor.toLowerCase()
-      );
+      assets = assets.filter((a) => a.floor.toLowerCase() === floor.toLowerCase());
     }
 
     res.json(assets);
@@ -56,14 +55,13 @@ app.get("/api/assets", (req, res) => {
   }
 });
 
-// ✅ Update an asset
 app.put("/api/assets/:id", (req, res) => {
   try {
     const assetId = req.params.id;
     const updates = req.body;
+
     const assets = readAssets();
     const index = assets.findIndex((a) => a.id === assetId);
-
     if (index === -1) return res.status(404).json({ error: "Asset not found" });
 
     assets[index] = { ...assets[index], ...updates, last_updated: new Date().toISOString() };
@@ -76,7 +74,7 @@ app.put("/api/assets/:id", (req, res) => {
   }
 });
 
-// ✅ Upload image
+// Multer config for image uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadsDir),
   filename: (req, file, cb) => {
@@ -84,6 +82,7 @@ const storage = multer.diskStorage({
     cb(null, `asset-${req.params.id}-${Date.now()}${ext}`);
   },
 });
+
 const upload = multer({ storage });
 
 app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
@@ -95,7 +94,7 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
     if (index === -1) return res.status(404).json({ error: "Asset not found" });
     if (!req.file) return res.status(400).json({ error: "No image uploaded" });
 
-    const imageUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
+    const imageUrl = `${HOST}/uploads/${req.file.filename}`;
     assets[index].imageUrl = imageUrl;
     writeAssets(assets);
 
@@ -106,19 +105,12 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   }
 });
 
-// === Serve React build ===
-const clientBuildPath = path.join(__dirname, "..", "client", "build");
-if (fs.existsSync(clientBuildPath)) {
-  app.use(express.static(clientBuildPath));
-  app.get("*", (req, res) => {
-    res.sendFile(path.join(clientBuildPath, "index.html"));
-  });
-}
-
-// === Root route ===
-app.get("/", (req, res) => {
-  res.send("✅ Backend is running. Use /api/assets for data.");
+// Serve frontend for all other routes
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "../client/build/index.html"));
 });
 
-// === Start Server ===
-app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
+// Start server
+app.listen(PORT, () => {
+  console.log(`✅ Server running on ${HOST}`);
+});

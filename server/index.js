@@ -1,3 +1,4 @@
+// server/index.js
 const express = require("express");
 const cors = require("cors");
 const fs = require("fs");
@@ -12,36 +13,32 @@ app.use(cors());
 app.use(express.json());
 
 // Serve uploaded images
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+const uploadsDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+app.use("/uploads", express.static(uploadsDir));
 
 // Serve React frontend
-app.use(express.static(path.resolve(__dirname, "../client/build")));
+const clientBuildPath = path.join(__dirname, "../client/build");
+app.use(express.static(clientBuildPath));
 
+// Data file
 const dataPath = path.join(__dirname, "data", "final_assets.json");
-const uploadsDir = path.join(__dirname, "uploads");
-
-// Ensure uploads directory exists
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
 
 // Helper functions
-function readAssets() {
+const readAssets = () => {
   const data = fs.readFileSync(dataPath, "utf-8");
   return JSON.parse(data);
-}
+};
 
-function writeAssets(data) {
+const writeAssets = (data) => {
   fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
-}
+};
 
-// -------------------- API ROUTES -------------------- //
-
-// GET /api/assets?building=&floor=
+// API routes
 app.get("/api/assets", (req, res) => {
   try {
-    const { building, floor } = req.query;
     let assets = readAssets();
+    const { building, floor } = req.query;
 
     if (building) {
       assets = assets.filter((a) =>
@@ -59,7 +56,6 @@ app.get("/api/assets", (req, res) => {
   }
 });
 
-// PUT /api/assets/:id
 app.put("/api/assets/:id", (req, res) => {
   try {
     const assetId = req.params.id;
@@ -79,7 +75,7 @@ app.put("/api/assets/:id", (req, res) => {
   }
 });
 
-// -------------------- MULTER IMAGE UPLOAD -------------------- //
+// Multer setup for image uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadsDir),
   filename: (req, file, cb) => {
@@ -90,13 +86,11 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
-// POST /api/assets/:id/upload-image
 app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   try {
     const assetId = req.params.id;
     const assets = readAssets();
     const index = assets.findIndex((a) => a.id === assetId);
-
     if (index === -1) return res.status(404).json({ error: "Asset not found" });
     if (!req.file) return res.status(400).json({ error: "No image uploaded" });
 
@@ -111,14 +105,12 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   }
 });
 
-// -------------------- CATCH-ALL FOR REACT -------------------- //
-// Fixed catch-all route to avoid PathError on Render
+// Fix wildcard route for SPA (React)
 app.get("*", (req, res) => {
-  res.sendFile(path.resolve(__dirname, "../client/build/index.html"));
+  res.sendFile(path.join(clientBuildPath, "index.html"));
 });
 
-
-// -------------------- START SERVER -------------------- //
+// Start server
 app.listen(PORT, () => {
   console.log(`✅ Server running on ${HOST}`);
 });

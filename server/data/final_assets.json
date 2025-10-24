@@ -11,9 +11,9 @@
     "status": "Operational",
     "condition": "good",
     "notes": "",
-    "last_updated": "2025-10-23T07:02:17.807Z",
+    "last_updated": "2025-10-24T05:28:19.515Z",
     "description": "done check!",
-    "imageUrl": "http://localhost:5000/uploads/asset-32017030052-1761202937820.jpg"
+    "imageUrl": "http://localhost:5000/uploads/asset-32017030052-1761283699526.jpg"
   },
   {
     "id": "3201703005201",
@@ -27,8 +27,8 @@
     "status": "Operational",
     "condition": "good",
     "notes": "",
-    "last_updated": "2025-10-16T05:58:54.161Z",
-    "imageUrl": "http://localhost:5000/uploads/asset-3201703005201-1760594255248.jpg"
+    "last_updated": "2025-10-24T05:27:42.098Z",
+    "imageUrl": "http://localhost:5000/uploads/asset-3201703005201-1761283662109.jpg"
   },
   {
     "id": "320170300520102",
@@ -87,8 +87,8 @@
     "status": "Operational",
     "condition": "good",
     "notes": "",
-    "last_updated": "2025-10-21T04:29:13.753Z",
-    "imageUrl": "http://localhost:5000/uploads/asset-32019030121-1761020953775.jpg"
+    "last_updated": "2025-10-24T05:28:48.184Z",
+    "imageUrl": "http://localhost:5000/uploads/asset-32019030121-1761283728194.png"
   },
   {
     "id": "32022020057",

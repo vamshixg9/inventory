@@ -8,8 +8,11 @@ const multer = require("multer");
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Render automatically sets HOST to the public URL
-const HOST = process.env.HOST || `http://localhost:${PORT}`;
+// Use Render's external hostname if available
+const HOST =
+  process.env.RENDER_EXTERNAL_HOSTNAME
+    ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}`
+    : `http://localhost:${PORT}`;
 
 app.use(cors());
 app.use(express.json());

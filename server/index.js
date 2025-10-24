@@ -34,7 +34,10 @@ const writeAssets = (data) => {
   fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
 };
 
+// --------------------
 // API routes
+// --------------------
+
 app.get("/api/assets", (req, res) => {
   try {
     let assets = readAssets();
@@ -105,12 +108,20 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   }
 });
 
-// Fix wildcard route for SPA (React)
-app.get("*", (req, res) => {
+// --------------------
+// React SPA fallback
+// --------------------
+
+// This must be after all API routes
+app.use((req, res, next) => {
+  if (req.path.startsWith("/api")) return next(); // skip API routes
   res.sendFile(path.join(clientBuildPath, "index.html"));
 });
 
+// --------------------
 // Start server
+// --------------------
+
 app.listen(PORT, () => {
   console.log(`✅ Server running on ${HOST}`);
 });

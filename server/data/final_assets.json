@@ -24,10 +24,10 @@
     "lat": 34.944597,
     "lon": 134.431255,
     "type": "fixed",
-    "status": "Operational",
+    "status": "maintenance",
     "condition": "good",
     "notes": "",
-    "last_updated": "2025-10-24T05:27:42.098Z",
+    "last_updated": "2025-10-24T06:54:55.950Z",
     "imageUrl": "http://localhost:5000/uploads/asset-3201703005201-1761283662109.jpg"
   },
   {

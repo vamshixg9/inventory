@@ -1,4 +1,4 @@
-// client/src/components/FloorMapModal.js
+// client/src/components/FloorMapModal.js - FULLY RESPONSIVE v3.0
 import React, { useState, useMemo } from "react";
 import { X, ChevronDown, Layers, MapPin, Info, Package } from "lucide-react";
 
@@ -9,7 +9,6 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [loading, setLoading] = useState(true);
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
 
-  // Fetch assets for the building
   React.useEffect(() => {
     if (!buildingName) return;
     
@@ -17,7 +16,6 @@ export default function FloorMapModal({ buildingName, onClose }) {
       .then(res => res.json())
       .then(data => {
         setAssets(data || []);
-        // Auto-select first floor
         const floors = [...new Set(data.map(a => a.floor))].sort();
         if (floors.length > 0) setSelectedFloor(floors[0]);
         setLoading(false);
@@ -28,22 +26,18 @@ export default function FloorMapModal({ buildingName, onClose }) {
       });
   }, [buildingName]);
 
-  // Get unique floors
   const floors = useMemo(() => {
     return [...new Set(assets.map(a => a.floor || "Unknown"))].sort();
   }, [assets]);
 
-  // Get assets for selected floor
   const floorAssets = useMemo(() => {
     return assets.filter(a => a.floor === selectedFloor);
   }, [assets, selectedFloor]);
 
-  // Get unique rooms for current floor
   const rooms = useMemo(() => {
     return [...new Set(floorAssets.map(a => a.room || "Unknown"))].sort();
   }, [floorAssets]);
 
-  // Group assets by room
   const assetsByRoom = useMemo(() => {
     const grouped = {};
     floorAssets.forEach(asset => {
@@ -54,11 +48,9 @@ export default function FloorMapModal({ buildingName, onClose }) {
     return grouped;
   }, [floorAssets]);
 
-  // Generate room positions on floor plan
   const roomPositions = useMemo(() => {
     const positions = {};
     rooms.forEach((room, index) => {
-      // Create a grid layout for rooms
       const cols = Math.ceil(Math.sqrt(rooms.length));
       const row = Math.floor(index / cols);
       const col = index % cols;
@@ -75,40 +67,40 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center">
-        <div className="bg-white rounded-2xl p-8 shadow-2xl">
+      <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading floor map...</p>
+          <p className="mt-4 text-gray-600 text-sm sm:text-base">Loading floor map...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
       {/* Main Modal Container */}
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-7xl h-[90vh] flex flex-col overflow-hidden animate-slideUp">
+      <div className="bg-white rounded-xl sm:rounded-2xl shadow-2xl w-full max-w-7xl h-[95vh] sm:h-[90vh] flex flex-col overflow-hidden animate-slideUp">
         
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-4 flex items-center justify-between border-b border-blue-500">
-          <div className="flex items-center gap-3">
-            <div className="bg-white bg-opacity-20 rounded-lg p-2">
-              <Layers className="w-6 h-6 text-white" />
+        <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between border-b border-blue-500 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+            <div className="bg-white bg-opacity-20 rounded-lg p-1.5 sm:p-2">
+              <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <div>
-              <h2 className="text-xl font-bold text-white">{buildingName}</h2>
-              <p className="text-blue-100 text-sm">Interactive Floor Map</p>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base sm:text-xl font-bold text-white truncate">{buildingName}</h2>
+              <p className="text-blue-100 text-xs sm:text-sm hidden sm:block">Interactive Floor Map</p>
             </div>
           </div>
           
           {/* Floor Selector */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             <div className="relative">
               <button
                 onClick={() => setFloorDropdownOpen(!floorDropdownOpen)}
-                className="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-all"
+                className="bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-3 sm:px-4 py-2 rounded-lg flex items-center gap-2 transition-all text-sm sm:text-base"
               >
-                <span className="font-medium">{selectedFloor}</span>
+                <span className="font-medium truncate max-w-[80px] sm:max-w-none">{selectedFloor}</span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${floorDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
               
@@ -122,7 +114,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
                         setFloorDropdownOpen(false);
                         setSelectedAsset(null);
                       }}
-                      className={`w-full text-left px-4 py-2 hover:bg-blue-50 transition-colors ${
+                      className={`w-full text-left px-4 py-2 hover:bg-blue-50 transition-colors text-sm sm:text-base ${
                         selectedFloor === floor ? 'bg-blue-100 text-blue-700 font-medium' : 'text-gray-700'
                       }`}
                     >
@@ -142,16 +134,17 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
         </div>
 
-        {/* Content Area */}
-        <div className="flex flex-1 overflow-hidden">
+        {/* Content Area - Responsive Layout */}
+        <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
           
           {/* Floor Plan View */}
-          <div className="flex-1 bg-gray-50 p-6 overflow-auto">
-            <div className="bg-white rounded-xl shadow-lg p-4 min-h-full">
+          <div className="flex-1 bg-gray-50 p-2 sm:p-4 lg:p-6 overflow-auto">
+            <div className="bg-white rounded-lg sm:rounded-xl shadow-lg p-2 sm:p-4 min-h-full">
               <svg
                 viewBox="0 0 1200 800"
                 className="w-full h-full"
-                style={{ minHeight: '600px' }}
+                style={{ minHeight: '400px', maxHeight: '600px' }}
+                preserveAspectRatio="xMidYMid meet"
               >
                 {/* Floor Plan Base */}
                 <rect x="0" y="0" width="1200" height="800" fill="#f8fafc" />
@@ -297,18 +290,18 @@ export default function FloorMapModal({ buildingName, onClose }) {
             </div>
           </div>
 
-          {/* Asset Details Sidebar */}
-          <div className="w-96 bg-white border-l border-gray-200 overflow-y-auto">
+          {/* Asset Details Sidebar - Responsive */}
+          <div className="w-full lg:w-96 bg-white border-t lg:border-t-0 lg:border-l border-gray-200 overflow-y-auto max-h-[40vh] lg:max-h-none">
             {selectedAsset ? (
-              <div className="p-6 space-y-4">
+              <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                 {/* Asset Image */}
                 <div className="relative rounded-xl overflow-hidden shadow-lg">
                   <img
                     src={selectedAsset.imageUrl || `https://source.unsplash.com/600x400/?equipment,${selectedAsset.type}`}
                     alt={selectedAsset.name}
-                    className="w-full h-48 object-cover"
+                    className="w-full h-40 sm:h-48 object-cover"
                   />
-                  <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-medium text-white ${
+                  <div className={`absolute top-3 right-3 px-2 sm:px-3 py-1 rounded-full text-xs font-medium text-white ${
                     selectedAsset.status === "Operational" || selectedAsset.status === "available" 
                       ? "bg-green-500" 
                       : selectedAsset.status === "maintenance" 
@@ -321,12 +314,12 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
                 {/* Asset Details */}
                 <div>
-                  <h3 className="text-xl font-bold text-gray-800 mb-1">{selectedAsset.name}</h3>
-                  <p className="text-sm text-gray-500 font-mono">ID: {selectedAsset.id}</p>
+                  <h3 className="text-lg sm:text-xl font-bold text-gray-800 mb-1">{selectedAsset.name}</h3>
+                  <p className="text-xs sm:text-sm text-gray-500 font-mono">ID: {selectedAsset.id}</p>
                 </div>
 
                 {/* Info Grid */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   <InfoCard icon={<Layers />} label="Floor" value={selectedAsset.floor} />
                   <InfoCard icon={<MapPin />} label="Room" value={selectedAsset.room} />
                   <InfoCard icon={<Package />} label="Type" value={selectedAsset.type} />
@@ -335,17 +328,17 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
                 {/* Description */}
                 {selectedAsset.description && (
-                  <div className="bg-gray-50 rounded-lg p-4">
-                    <h4 className="text-sm font-semibold text-gray-700 mb-2">Description</h4>
-                    <p className="text-sm text-gray-600">{selectedAsset.description}</p>
+                  <div className="bg-gray-50 rounded-lg p-3 sm:p-4">
+                    <h4 className="text-xs sm:text-sm font-semibold text-gray-700 mb-2">Description</h4>
+                    <p className="text-xs sm:text-sm text-gray-600">{selectedAsset.description}</p>
                   </div>
                 )}
 
                 {/* Notes */}
                 {selectedAsset.notes && (
-                  <div className="bg-blue-50 rounded-lg p-4">
-                    <h4 className="text-sm font-semibold text-blue-700 mb-2">Notes</h4>
-                    <p className="text-sm text-blue-600">{selectedAsset.notes}</p>
+                  <div className="bg-blue-50 rounded-lg p-3 sm:p-4">
+                    <h4 className="text-xs sm:text-sm font-semibold text-blue-700 mb-2">Notes</h4>
+                    <p className="text-xs sm:text-sm text-blue-600">{selectedAsset.notes}</p>
                   </div>
                 )}
 
@@ -355,18 +348,18 @@ export default function FloorMapModal({ buildingName, onClose }) {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-gray-400 p-6 text-center">
-                <MapPin className="w-16 h-16 mb-4 opacity-50" />
-                <p className="text-lg font-medium">Select an asset</p>
-                <p className="text-sm mt-2">Click on any pin on the floor map to view details</p>
+              <div className="flex flex-col items-center justify-center h-full text-gray-400 p-4 sm:p-6 text-center min-h-[200px]">
+                <MapPin className="w-12 h-12 sm:w-16 sm:h-16 mb-4 opacity-50" />
+                <p className="text-base sm:text-lg font-medium">Select an asset</p>
+                <p className="text-xs sm:text-sm mt-2">Click on any pin to view details</p>
               </div>
             )}
           </div>
         </div>
 
         {/* Footer Legend */}
-        <div className="bg-gray-50 px-6 py-3 border-t border-gray-200 flex items-center justify-between">
-          <div className="flex items-center gap-6 text-sm">
+        <div className="bg-gray-50 px-4 sm:px-6 py-2 sm:py-3 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 flex-shrink-0">
+          <div className="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm flex-wrap justify-center sm:justify-start">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-green-500"></div>
               <span className="text-gray-600">Operational</span>
@@ -380,7 +373,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
               <span className="text-gray-600">Other</span>
             </div>
           </div>
-          <p className="text-sm text-gray-500">
+          <p className="text-xs sm:text-sm text-gray-500">
             Total: <span className="font-semibold text-gray-700">{floorAssets.length}</span> assets on {selectedFloor}
           </p>
         </div>
@@ -405,15 +398,15 @@ export default function FloorMapModal({ buildingName, onClose }) {
   );
 }
 
-// Info Card Component
+// Info Card Component - Responsive
 function InfoCard({ icon, label, value }) {
   return (
-    <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-3 border border-gray-200">
-      <div className="flex items-center gap-2 mb-1">
-        <div className="text-blue-600">{React.cloneElement(icon, { className: "w-4 h-4" })}</div>
+    <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg p-2 sm:p-3 border border-gray-200">
+      <div className="flex items-center gap-1 sm:gap-2 mb-1">
+        <div className="text-blue-600">{React.cloneElement(icon, { className: "w-3 h-3 sm:w-4 sm:h-4" })}</div>
         <span className="text-xs font-medium text-gray-500">{label}</span>
       </div>
-      <p className="text-sm font-semibold text-gray-800">{value}</p>
+      <p className="text-xs sm:text-sm font-semibold text-gray-800 truncate">{value}</p>
     </div>
   );
 }

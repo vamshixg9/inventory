@@ -43,17 +43,8 @@ server/yarn.lock
 
 # ================= Uploaded/Generated Assets =================
 # ✅ Track all uploads and asset data
-!server/uploads/
-!server/uploads/**
-!server/data/final_assets.json
-
-# 🚫 Ignore other random image files outside uploads
-*.png
-*.jpg
-*.jpeg
-*.gif
-*.webp
-*.avif
+server/uploads/**
+server/data/final_assets.json
 
 # ================= Logs =================
 logs/

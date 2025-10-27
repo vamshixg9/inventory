@@ -1,0 +1,23 @@
+[
+  {
+    "userId": "admin",
+    "password": "admin123",
+    "name": "Administrator",
+    "role": "Admin",
+    "email": "admin@spring8.jp"
+  },
+  {
+    "userId": "manager",
+    "password": "manager123",
+    "name": "Facility Manager",
+    "role": "Manager",
+    "email": "manager@spring8.jp"
+  },
+  {
+    "userId": "staff",
+    "password": "staff123",
+    "name": "Staff Member",
+    "role": "Staff",
+    "email": "staff@spring8.jp"
+  }
+]

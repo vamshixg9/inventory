@@ -4,6 +4,7 @@ const cors = require("cors");
 const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -37,8 +38,9 @@ if (fs.existsSync(clientBuildPath)) {
   console.log("⚙️ React build not found — Backend API running fine locally!");
 }
 
-// -------- Data File --------
+// -------- Data Files --------
 const dataPath = path.join(__dirname, "data", "final_assets.json");
+const usersPath = path.join(__dirname, "data", "users.json");
 
 // Helper functions
 const readAssets = () => {
@@ -51,9 +53,136 @@ const writeAssets = (data) => {
   fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
 };
 
-// ---------------- API ROUTES ----------------
+const readUsers = () => {
+  if (!fs.existsSync(usersPath)) {
+    console.warn("⚠️ users.json not found! Creating default admin user...");
+    const defaultUsers = [
+      {
+        userId: "admin",
+        password: "admin123",
+        name: "Administrator",
+        role: "Admin",
+        email: "admin@spring8.jp"
+      }
+    ];
+    writeUsers(defaultUsers);
+    return defaultUsers;
+  }
+  const data = fs.readFileSync(usersPath, "utf-8");
+  return JSON.parse(data);
+};
 
-// Get assets
+const writeUsers = (data) => {
+  const dataDir = path.join(__dirname, "data");
+  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+  fs.writeFileSync(usersPath, JSON.stringify(data, null, 2));
+};
+
+// Simple token generation (for production, use JWT)
+const generateToken = () => {
+  return crypto.randomBytes(32).toString("hex");
+};
+
+// In-memory token storage (for production, use Redis or database)
+const activeSessions = new Map();
+
+// ---------------- AUTHENTICATION ROUTES ----------------
+
+// Login endpoint
+app.post("/api/auth/login", (req, res) => {
+  try {
+    const { userId, password } = req.body;
+
+    if (!userId || !password) {
+      return res.status(400).json({ error: "User ID and password are required" });
+    }
+
+    const users = readUsers();
+    const user = users.find(
+      (u) => u.userId === userId && u.password === password
+    );
+
+    if (!user) {
+      return res.status(401).json({ error: "Invalid user ID or password" });
+    }
+
+    // Generate token
+    const token = generateToken();
+    
+    // Store session
+    activeSessions.set(token, {
+      userId: user.userId,
+      name: user.name,
+      role: user.role,
+      loginTime: new Date().toISOString(),
+    });
+
+    // Return user info without password
+    const { password: _, ...userWithoutPassword } = user;
+
+    console.log(`✅ User logged in: ${user.name} (${user.userId})`);
+
+    res.json({
+      success: true,
+      token,
+      user: userWithoutPassword,
+    });
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ error: "Login failed. Please try again." });
+  }
+});
+
+// Logout endpoint
+app.post("/api/auth/logout", (req, res) => {
+  try {
+    const token = req.headers.authorization?.replace("Bearer ", "");
+
+    if (token && activeSessions.has(token)) {
+      const session = activeSessions.get(token);
+      console.log(`👋 User logged out: ${session.name}`);
+      activeSessions.delete(token);
+    }
+
+    res.json({ success: true, message: "Logged out successfully" });
+  } catch (err) {
+    console.error("Logout error:", err);
+    res.status(500).json({ error: "Logout failed" });
+  }
+});
+
+// Verify token endpoint (optional - for checking if session is valid)
+app.get("/api/auth/verify", (req, res) => {
+  try {
+    const token = req.headers.authorization?.replace("Bearer ", "");
+
+    if (!token || !activeSessions.has(token)) {
+      return res.status(401).json({ valid: false, error: "Invalid or expired token" });
+    }
+
+    const session = activeSessions.get(token);
+    res.json({ valid: true, user: session });
+  } catch (err) {
+    console.error("Token verification error:", err);
+    res.status(500).json({ valid: false, error: "Verification failed" });
+  }
+});
+
+// Middleware to protect routes (optional - if you want to enforce auth on API)
+const authMiddleware = (req, res, next) => {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+
+  if (!token || !activeSessions.has(token)) {
+    return res.status(401).json({ error: "Unauthorized. Please login." });
+  }
+
+  req.user = activeSessions.get(token);
+  next();
+};
+
+// ---------------- ASSET ROUTES ----------------
+
+// Get assets (currently unprotected, but you can add authMiddleware)
 app.get("/api/assets", (req, res) => {
   try {
     let assets = readAssets();
@@ -77,7 +206,7 @@ app.get("/api/assets", (req, res) => {
   }
 });
 
-// Update asset
+// Update asset (you can add authMiddleware here if needed)
 app.put("/api/assets/:id", (req, res) => {
   try {
     const assetId = req.params.id;
@@ -135,4 +264,6 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
 // -------- Server Start --------
 app.listen(PORT, () => {
   console.log(`🚀 Backend running at ${HOST}`);
+  console.log(`🔐 Authentication enabled`);
+  console.log(`📊 Assets API available at ${HOST}/api/assets`);
 });

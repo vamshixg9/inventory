@@ -1,15 +1,17 @@
-// client/src/components/DashboardView.js - FULLY RESPONSIVE v3.0
+// client/src/components/DashboardView.js - With Logout Button
 import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import MapPanel from "./MapPanel";
 import { 
   Search, Filter, Building2, Activity, Package, TrendingUp, 
   MapPin, Grid3x3, Download, RefreshCw, AlertCircle, CheckCircle2,
-  Clock, X, Loader2, Menu, ChevronDown
+  Clock, X, Loader2, Menu, ChevronDown, LogOut, User
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function DashboardView() {
+  const navigate = useNavigate();
   const [assets, setAssets] = useState([]);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("list");
@@ -26,6 +28,10 @@ export default function DashboardView() {
   const [notification, setNotification] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // Get user info
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const fetchAssets = useCallback(async (isRefresh = false) => {
     try {
@@ -60,6 +66,13 @@ export default function DashboardView() {
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 3000);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("authToken");
+    localStorage.removeItem("user");
+    navigate("/login");
+    showNotification("Logged out successfully", "success");
   };
 
   const exportToCSV = () => {
@@ -178,6 +191,49 @@ export default function DashboardView() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-50 via-blue-50/30 to-gray-50">
+      {/* Logout Confirmation Modal */}
+      <AnimatePresence>
+        {showLogoutConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
+            onClick={() => setShowLogoutConfirm(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full"
+            >
+              <div className="text-center">
+                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <LogOut className="w-8 h-8 text-red-600" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Logout Confirmation</h3>
+                <p className="text-gray-600 mb-6">Are you sure you want to logout?</p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowLogoutConfirm(false)}
+                    className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    className="flex-1 px-4 py-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-xl font-medium transition-all"
+                  >
+                    Logout
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {notification && (
           <motion.div
@@ -227,64 +283,88 @@ export default function DashboardView() {
               </div>
             </motion.div>
 
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-all"
-            >
-              <Menu className="w-5 h-5 text-gray-700" />
-            </button>
-
-            <motion.div
-              className="hidden lg:flex items-center gap-3"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-            >
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search buildings..."
-                  className="w-64 xl:w-80 pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-white/50"
-                />
+            <div className="flex items-center gap-2">
+              {/* User Info - Desktop */}
+              <div className="hidden lg:flex items-center gap-3 mr-3 px-4 py-2 bg-gray-100 rounded-xl">
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full flex items-center justify-center">
+                  <User className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">{user.name || "User"}</p>
+                  <p className="text-xs text-gray-500">{user.role || "Staff"}</p>
+                </div>
               </div>
 
+              {/* Mobile Menu Toggle */}
               <button
-                onClick={exportToCSV}
-                disabled={filteredBuildings.length === 0}
-                className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="lg:hidden p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-all"
               >
-                <Download className="w-4 h-4" />
-                <span className="hidden xl:inline">Export</span>
+                <Menu className="w-5 h-5 text-gray-700" />
               </button>
 
-              <button
-                onClick={() => fetchAssets(true)}
-                disabled={refreshing}
-                className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
+              {/* Desktop Controls */}
+              <motion.div
+                className="hidden lg:flex items-center gap-3"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
               >
-                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-              </button>
-              
-              <div className="flex bg-gray-100 rounded-xl overflow-hidden p-1">
-                {[
-                  { mode: "list", icon: Grid3x3 },
-                  { mode: "map", icon: MapPin }
-                ].map(({ mode, icon: Icon }) => (
-                  <button
-                    key={mode}
-                    onClick={() => setViewMode(mode)}
-                    className={`p-2.5 rounded-lg transition-all ${
-                      viewMode === mode
-                        ? "bg-white text-blue-600 shadow-sm"
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </button>
-                ))}
-              </div>
-            </motion.div>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search buildings..."
+                    className="w-64 xl:w-80 pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-white/50"
+                  />
+                </div>
+
+                <button
+                  onClick={exportToCSV}
+                  disabled={filteredBuildings.length === 0}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4" />
+                  <span className="hidden xl:inline">Export</span>
+                </button>
+
+                <button
+                  onClick={() => fetchAssets(true)}
+                  disabled={refreshing}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+                </button>
+                
+                <div className="flex bg-gray-100 rounded-xl overflow-hidden p-1">
+                  {[
+                    { mode: "list", icon: Grid3x3 },
+                    { mode: "map", icon: MapPin }
+                  ].map(({ mode, icon: Icon }) => (
+                    <button
+                      key={mode}
+                      onClick={() => setViewMode(mode)}
+                      className={`p-2.5 rounded-lg transition-all ${
+                        viewMode === mode
+                          ? "bg-white text-blue-600 shadow-sm"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </button>
+                  ))}
+                </div>
+
+                {/* Logout Button - Desktop */}
+                <button
+                  onClick={() => setShowLogoutConfirm(true)}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-medium transition-all"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden xl:inline">Logout</span>
+                </button>
+              </motion.div>
+            </div>
           </div>
 
           <div className="lg:hidden mb-3">
@@ -308,6 +388,17 @@ export default function DashboardView() {
                 className="lg:hidden mb-3 overflow-hidden"
               >
                 <div className="flex flex-col gap-2 p-3 bg-gray-50 rounded-xl">
+                  {/* User Info Mobile */}
+                  <div className="flex items-center gap-3 mb-2 px-4 py-3 bg-white rounded-lg">
+                    <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full flex items-center justify-center">
+                      <User className="w-5 h-5 text-white" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800">{user.name || "User"}</p>
+                      <p className="text-xs text-gray-500">{user.role || "Staff"}</p>
+                    </div>
+                  </div>
+
                   <button
                     onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
                     className="flex items-center justify-between w-full px-4 py-2.5 bg-white hover:bg-gray-100 text-gray-700 rounded-lg text-sm font-medium"
@@ -367,6 +458,18 @@ export default function DashboardView() {
                       Refresh
                     </button>
                   </div>
+
+                  {/* Logout Button Mobile */}
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setShowLogoutConfirm(true);
+                    }}
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-sm font-medium"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Logout
+                  </button>
                 </div>
               </motion.div>
             )}

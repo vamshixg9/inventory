@@ -9,7 +9,6 @@ This app helps teams manage building assets, track locations, and visualize data
 
 - **Frontend:** React, TailwindCSS, Axios  
 - **Backend:** Node.js, Express  
-- **Database:** (Add your DB — e.g., MongoDB or MySQL)
 - **Version Control:** Git + GitHub  
 
 ---
@@ -81,4 +80,5 @@ Push to GitHub and open a Pull Request
 
 🪪 License
 This project is licensed under the MIT License.
+
 Created and maintained by Vamshi.

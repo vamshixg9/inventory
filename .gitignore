@@ -43,8 +43,12 @@ server/yarn.lock
 
 # ================= Uploaded/Generated Assets =================
 # ✅ Track all uploads and asset data
-server/uploads/**
-server/data/final_assets.json
+# ================= Uploaded/Generated Assets =================
+# Track all uploads and asset data
+!server/uploads/
+!server/uploads/**
+!server/data/final_assets.json
+
 
 # ================= Logs =================
 logs/

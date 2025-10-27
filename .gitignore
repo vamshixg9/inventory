@@ -42,7 +42,7 @@ server/.turbo/
 server/yarn.lock
 
 # ================= Uploaded/Generated Assets =================
-# ✅ Explicitly keep uploads and asset data
+# ✅ Track all uploads and asset data
 !server/uploads/
 !server/uploads/**
 !server/data/final_assets.json

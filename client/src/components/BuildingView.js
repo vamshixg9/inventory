@@ -182,7 +182,7 @@ export default function BuildingView() {
           <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2">No Assets Found</h2>
           <p className="text-sm sm:text-base text-gray-600 mb-6">The building "{decodeURIComponent(id)}" has no assets.</p>
           <Link 
-            to="/" 
+            to="/dashboard" 
             className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-lg text-sm sm:text-base"
           >
             <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -245,7 +245,7 @@ export default function BuildingView() {
                 </div>
 
                 <Link
-                  to="/"
+                  to="/dashboard"
                   className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-semibold"
                   onClick={() => setMobileSidebarOpen(false)}
                 >
@@ -356,7 +356,7 @@ export default function BuildingView() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-80 bg-white/80 backdrop-blur-xl border-r border-gray-200 p-6 shadow-sm sticky top-0 h-screen overflow-y-auto">
         <Link
-          to="/"
+          to="/dashboard"
           className="flex items-center gap-2 mb-8 text-blue-600 hover:text-blue-700 font-semibold group"
         >
           <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
@@ -546,7 +546,7 @@ export default function BuildingView() {
                 >
                   <option value="all">All Status</option>
                   <option value="operational">Operational</option>
-                  <option value="available">Available</option>
+                  <option value="verification">Verification</option>
                   <option value="maintenance">Maintenance</option>
                 </select>
 
@@ -925,7 +925,7 @@ function CenteredAssetModal({ asset, onClose, onUpdate }) {
                     className="border border-gray-300 rounded-lg w-full px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-blue-500 bg-white"
                   >
                     <option value="Operational">Operational</option>
-                    <option value="available">Available</option>
+                    <option value="verification">Verification</option>
                     <option value="maintenance">Maintenance</option>
                     <option value="inactive">Inactive</option>
                   </select>

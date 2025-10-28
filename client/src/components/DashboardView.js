@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import MapPanel from "./MapPanel";
 import { 
-  Search, Filter, Building2, Activity, Package, TrendingUp, 
+  Search, Filter, Building2, Activity, Package,ShieldAlert,
   MapPin, Grid3x3, Download, RefreshCw, AlertCircle, CheckCircle2,
   Clock, X, Loader2, Menu, ChevronDown, LogOut, User
 } from "lucide-react";
@@ -58,10 +58,9 @@ export default function DashboardView() {
   }, []);
 
   useEffect(() => {
-    fetchAssets();
-    const interval = setInterval(() => fetchAssets(false), 30000);
-    return () => clearInterval(interval);
-  }, [fetchAssets]);
+  fetchAssets(); // Fetch once when the page loads
+}, [fetchAssets]);
+
 
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
@@ -157,6 +156,15 @@ export default function DashboardView() {
   const totalAssets = assets.length;
   const activeBuildings = buildings.filter(b => b.status === "Active").length;
   const maintenanceBuildings = buildings.filter(b => b.status === "Under Maintenance").length;
+  // New stat counts (real-time)
+const verificationPendingCount = assets.filter(
+  (a) => a.status?.toLowerCase() === "verification"
+).length;
+
+const maintenanceAssetCount = assets.filter(
+  (a) => a.status?.toLowerCase().includes("maintenance")
+).length;
+
 
   if (loading) {
     return (
@@ -482,8 +490,19 @@ export default function DashboardView() {
           >
             <StatCard icon={<Package />} label="Assets" value={totalAssets} color="blue" />
             <StatCard icon={<Building2 />} label="Buildings" value={buildings.length} color="purple" />
-            <StatCard icon={<Activity />} label="Active" value={activeBuildings} color="green" />
-            <StatCard icon={<TrendingUp />} label="Maintenance" value={maintenanceBuildings} color="yellow" />
+<StatCard
+  icon={<Activity />}
+  label="Need Verification"
+  value={verificationPendingCount}
+  color="green"
+/>
+<StatCard
+  icon={<ShieldAlert/>}
+  label="Assets Under Maintenance"
+  value={maintenanceAssetCount}
+  color="yellow"
+/>
+
           </motion.div>
         </div>
       </header>
@@ -511,14 +530,14 @@ export default function DashboardView() {
 
                 <FilterSection
                   title="Building Type"
-                  options={["Laboratory", "Office", "Mixed Use", "fixed"]}
+                  options={["Laboratory", "Office", "Mixed Use",]}
                   selectedOptions={filters.types}
                   onToggle={(value) => toggleFilter("types", value)}
                 />
 
                 <FilterSection
                   title="Status"
-                  options={["Active", "Under Maintenance", "Unknown"]}
+                  options={["Under Maintenance", "Unknown"]}
                   selectedOptions={filters.statuses}
                   onToggle={(value) => toggleFilter("statuses", value)}
                 />
@@ -553,14 +572,14 @@ export default function DashboardView() {
 
               <FilterSection
                 title="Building Type"
-                options={["Laboratory", "Office", "Mixed Use", "fixed"]}
+                options={["Laboratory", "Office", "Mixed Use",]}
                 selectedOptions={filters.types}
                 onToggle={(value) => toggleFilter("types", value)}
               />
 
               <FilterSection
                 title="Status"
-                options={["Active", "Under Maintenance", "Unknown"]}
+                options={["Under Maintenance", "Unknown"]}
                 selectedOptions={filters.statuses}
                 onToggle={(value) => toggleFilter("statuses", value)}
               />
@@ -723,9 +742,7 @@ function BuildingCard({ building, onShowMap }) {
           }`}>
             {building.status}
           </span>
-          <span className="px-2 py-1 rounded-lg text-xs font-bold bg-white/90 text-gray-700">
-            {building.type}
-          </span>
+          
         </div>
       </div>
       

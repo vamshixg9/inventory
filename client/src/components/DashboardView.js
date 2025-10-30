@@ -558,9 +558,9 @@ const maintenanceAssetCount = assets.filter(
       </AnimatePresence>
 
       {viewMode === "list" && (
-        <div className="flex flex-1 overflow-hidden">
-          <aside className="hidden lg:flex flex-col w-80 bg-white/80 backdrop-blur-xl border-r border-gray-200/50 overflow-y-auto">
-            <div className="p-6 space-y-6 sticky top-0">
+  <div className="flex flex-1">
+    <aside className="hidden lg:block w-80 bg-white/80 backdrop-blur-xl border-r border-gray-200/50 fixed left-0 h-[calc(100vh-180px)] overflow-y-auto">
+      <div className="p-6 space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-gray-800">Filters</h2>
                 {(filters.types.size > 0 || filters.statuses.size > 0) && (
@@ -593,7 +593,7 @@ const maintenanceAssetCount = assets.filter(
             </div>
           </aside>
 
-          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
+          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 lg:ml-80">
             <p className="text-gray-600 text-xs sm:text-sm mb-4">
               Showing <span className="font-bold">{filteredBuildings.length}</span> of {buildings.length}
             </p>

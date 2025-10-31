@@ -62,3 +62,4 @@ client/logs/
 *.bak
 *.tmp
 *.old
+.vercel

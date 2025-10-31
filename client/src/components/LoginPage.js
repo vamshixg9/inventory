@@ -18,15 +18,15 @@ export default function LoginPage() {
   // Role options with demo credentials
   const roleOptions = [
     {
-      value: "personal",
-      label: "Personal User",
+      value: "staff",
+      label: "Staff",
       email: "s.shimizu@spring8.or.jp",
-      demoUser: "s.shimizu",
+      demoUser: "shimizu",
       demoPass: "shimizu123"
     },
     {
       value: "admin",
-      label: "Administrator",
+      label: "Admin",
       email: "h.takano@spring8.or.jp",
       demoUser: "takano",
       demoPass: "takano123"

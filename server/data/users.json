@@ -1,21 +1,21 @@
 [
   {
     "userId": "shimizu",
-    "password": "1111",
+    "password": "shimizu123",
     "name": "Shimizu",
-    "role": "personal",
+    "role": "staff",
     "email": "s.shimizu@spring8.or.jp"
   },
   {
     "userId": "takano",
-    "password": "1111",
+    "password": "takano123",
     "name": "Takano",
     "role": "admin",
     "email": "h.takano@spring8.or.jp"
   },
   {
     "userId": "tada",
-    "password": "1111",
+    "password": "tada123",
     "name": "Tada",
     "role": "secretary",
     "email": "center_recycle@spring8.or.jp"
@@ -23,21 +23,14 @@
   {
     "userId": "admin",
     "password": "1111",
-    "name": "Administrator",
+    "name": "Admin",
     "role": "admin",
     "email": "admin@spring8.jp"
   },
   {
-    "userId": "manager",
-    "password": "1111",
-    "name": "Facility Manager",
-    "role": "manager",
-    "email": "manager@spring8.jp"
-  },
-  {
     "userId": "staff",
     "password": "1111",
-    "name": "Staff Member",
+    "name": "Staff",
     "role": "staff",
     "email": "staff@spring8.jp"
   }

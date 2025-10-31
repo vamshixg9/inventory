@@ -1,4 +1,4 @@
-// client/src/components/LoginPage.js - WITH ROLE SELECTION
+// client/src/components/LoginPage.js - FIXED TEXT VISIBILITY
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Lock, User, AlertCircle, Eye, EyeOff, Building2, Sparkles, ArrowRight, Shield, Zap, UserCircle } from "lucide-react";
@@ -18,15 +18,15 @@ export default function LoginPage() {
   // Role options with demo credentials
   const roleOptions = [
     {
-      value: "personal",
-      label: "Personal User",
+      value: "staff",
+      label: "Staff",
       email: "s.shimizu@spring8.or.jp",
-      demoUser: "s.shimizu",
+      demoUser: "shimizu",
       demoPass: "shimizu123"
     },
     {
       value: "admin",
-      label: "Administrator",
+      label: "Admin",
       email: "h.takano@spring8.or.jp",
       demoUser: "takano",
       demoPass: "takano123"
@@ -312,32 +312,36 @@ export default function LoginPage() {
                   )}
                 </AnimatePresence>
 
-                {/* Role Selection Dropdown - NEW */}
+                {/* Role Selection Dropdown - FIXED VISIBILITY */}
                 <div className="space-y-1.5 sm:space-y-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-gray-300 ml-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-gray-200 ml-1">
                     Select Your Role
                   </label>
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
                     <div className="relative flex items-center">
                       <div className="absolute left-3 sm:left-4 z-10">
-                        <UserCircle className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-purple-400 transition-colors" />
+                        <UserCircle className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-purple-300 transition-colors" />
                       </div>
                       <select
                         value={selectedRole}
                         onChange={(e) => setSelectedRole(e.target.value)}
-                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl text-white text-sm sm:text-base focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all group-hover:border-white/20 appearance-none cursor-pointer"
+                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base focus:outline-none focus:border-purple-400/60 focus:bg-white/15 transition-all group-hover:border-white/30 appearance-none cursor-pointer"
+                        style={{ 
+                          textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                          WebkitTextFillColor: 'white'
+                        }}
                         disabled={loading}
                       >
-                        <option value="" className="bg-slate-900">Select your role...</option>
+                        <option value="" className="bg-slate-900 text-white">Select your role...</option>
                         {roleOptions.map((role) => (
-                          <option key={role.value} value={role.value} className="bg-slate-900">
+                          <option key={role.value} value={role.value} className="bg-slate-900 text-white">
                             {role.label}
                           </option>
                         ))}
                       </select>
                       <div className="absolute right-3 sm:right-4 pointer-events-none">
-                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                         </svg>
                       </div>
@@ -347,7 +351,7 @@ export default function LoginPage() {
                     <motion.p
                       initial={{ opacity: 0, y: -5 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="text-xs text-gray-400 ml-1 flex items-center gap-1"
+                      className="text-xs text-gray-300 ml-1 flex items-center gap-1"
                     >
                       <span className="text-purple-400">✉</span>
                       {selectedRoleData.email}
@@ -355,52 +359,60 @@ export default function LoginPage() {
                   )}
                 </div>
 
-                {/* User ID Input - Responsive */}
+                {/* User ID Input - FIXED VISIBILITY */}
                 <div className="space-y-1.5 sm:space-y-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-gray-300 ml-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-gray-200 ml-1">
                     User ID
                   </label>
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
                     <div className="relative flex items-center">
                       <div className="absolute left-3 sm:left-4 z-10">
-                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-purple-400 transition-colors" />
+                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-purple-300 transition-colors" />
                       </div>
                       <input
                         type="text"
                         value={userId}
                         onChange={(e) => setUserId(e.target.value)}
                         placeholder="Enter your user ID"
-                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl text-white text-sm sm:text-base placeholder-gray-500 focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all group-hover:border-white/20"
+                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-purple-400/60 focus:bg-white/15 transition-all group-hover:border-white/30"
+                        style={{ 
+                          textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                          WebkitTextFillColor: 'white'
+                        }}
                         disabled={loading || !selectedRole}
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Password Input - Responsive */}
+                {/* Password Input - FIXED VISIBILITY */}
                 <div className="space-y-1.5 sm:space-y-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-gray-300 ml-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-gray-200 ml-1">
                     Password
                   </label>
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
                     <div className="relative flex items-center">
                       <div className="absolute left-3 sm:left-4 z-10">
-                        <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-purple-400 transition-colors" />
+                        <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-purple-300 transition-colors" />
                       </div>
                       <input
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl text-white text-sm sm:text-base placeholder-gray-500 focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all group-hover:border-white/20"
+                        className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-4 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-purple-400/60 focus:bg-white/15 transition-all group-hover:border-white/30"
+                        style={{ 
+                          textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                          WebkitTextFillColor: 'white'
+                        }}
                         disabled={loading || !selectedRole}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 sm:right-4 text-gray-400 hover:text-white transition-colors z-10"
+                        className="absolute right-3 sm:right-4 text-gray-300 hover:text-white transition-colors z-10"
                         disabled={loading || !selectedRole}
                       >
                         {showPassword ? (

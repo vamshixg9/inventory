@@ -4,8 +4,8 @@
   "description": "SPring-8 Inventory Backend - Production Ready",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "build": "cd ../client && npm install && npm run build"
+    "start": "node index.js"
+    
   },
   "keywords": [],
   "author": "vamshi",

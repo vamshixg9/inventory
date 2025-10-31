@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: spring8-inventory
+    runtime: node
+    region: singapore  # Or choose: oregon, frankfurt, singapore
+    plan: free  # or starter for better performance
+    rootDir: server
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        sync: false  # You'll add this manually
+      - key: SUPABASE_ANON_KEY
+        sync: false  # You'll add this manually
+    healthCheckPath: /api/health

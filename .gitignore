@@ -1,64 +1,49 @@
-# ================= General =================
+# Dependencies
 node_modules/
+package-lock.json
+
+# Production build
+client/build/
+server/build/
+dist/
+
+# Local data (not needed with Supabase)
+server/data/
+server/uploads/
+
+# Environment variables
 .env
+.env.local
+.env.production
+.env.development
+server/.env
+client/.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
 Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# Logs
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-package-lock.json
+lerna-debug.log*
 
-# ================= System Files =================
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# ================= Build & Cache =================
-dist/
-build/
-.cache/
-.tmp/
+# Testing
 coverage/
-*.tgz
+.nyc_output/
 
-# ================= Frontend (React - client) =================
-client/node_modules/
-client/.env
-client/.eslintcache
-client/build/
-client/.vite/
-client/.parcel-cache/
-client/.turbo/
-client/.next/
-client/yarn.lock
-
-# ================= Backend (Node/Express - server) =================
-server/node_modules/
-server/.env
-server/.eslintcache
-server/.turbo/
-server/yarn.lock
-
-# ================= Uploaded/Generated Assets =================
-# ✅ Track all uploads and asset data
-# ================= Uploaded/Generated Assets =================
-# Track all uploads and asset data
-!server/uploads/
-!server/uploads/**
-!server/data/final_assets.json
-
-
-# ================= Logs =================
-logs/
-server/logs/
-client/logs/
-*.log
-*.out
-*.err
-
-# ================= OS and Misc =================
-*.bak
-*.tmp
-*.old
+# Misc
+.cache/

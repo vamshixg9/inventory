@@ -685,6 +685,7 @@ function CenteredAssetModal({ asset, onClose, onUpdate }) {
   const [form, setForm] = useState({ ...asset });
   const [preview, setPreview] = useState(asset.imageUrl || "");
   const [saving, setSaving] = useState(false);
+  const assetId = asset.id;
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -709,7 +710,7 @@ function CenteredAssetModal({ asset, onClose, onUpdate }) {
       const updated = { ...form };
       delete updated.imageFile;
 
-      const res = await axios.put(`${API_BASE_URL}/assets/${id}`, updated);
+      const res = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updated);
       let updatedAsset = res.data;
 
       if (form.imageFile) {
@@ -717,7 +718,7 @@ function CenteredAssetModal({ asset, onClose, onUpdate }) {
         formData.append("image", form.imageFile);
 
         const imgRes = await axios.post(
-          `${API_BASE_URL}/assets/${id}/upload-image`,
+          `${API_BASE_URL}/assets/${assetId}/upload-image`,
           formData,
           { headers: { "Content-Type": "multipart/form-data" } }
         );

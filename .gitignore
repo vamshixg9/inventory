@@ -47,3 +47,15 @@ coverage/
 
 # Misc
 .cache/
+
+# ====================
+node_modules/
+client/build/
+server/uploads/
+.env
+.env.local
+.env.production
+.DS_Store
+*.log
+npm-debug.log*
+package-lock.json

@@ -1,6 +1,7 @@
 // client/src/components/FloorMapModal.js - FULLY RESPONSIVE v3.0
 import React, { useState, useMemo } from "react";
 import { X, ChevronDown, Layers, MapPin, Info, Package } from "lucide-react";
+import { API_BASE_URL } from '../config';
 
 export default function FloorMapModal({ buildingName, onClose }) {
   const [assets, setAssets] = useState([]);
@@ -12,7 +13,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
   React.useEffect(() => {
     if (!buildingName) return;
     
-    fetch(`http://localhost:5000/api/assets?building=${encodeURIComponent(buildingName)}`)
+    fetch(`${API_BASE_URL}/assets?building=${encodeURIComponent(buildingName)}`)
       .then(res => res.json())
       .then(data => {
         setAssets(data || []);

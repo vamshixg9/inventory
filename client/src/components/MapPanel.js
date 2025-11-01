@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { API_BASE_URL } from '../config';
 import FloorMapModal from "./FloorMapModal";
 
 export default function MapPanel({

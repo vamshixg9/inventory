@@ -1,33 +1,15 @@
-# render.yaml - Single Web Service for Monorepo Deployment
-
 services:
   - type: web
     name: spring8-inventory
     runtime: node
     region: singapore
     plan: free
-    
-    # Render executes these commands from the root directory of your Git repository (inventory/)
-    
-    # 1. Build Command: 
-    #   - Navigates to 'client', installs dependencies, and runs the 'build' script.
-    #   - Navigates back to the root directory.
-    #   - Navigates to 'server' and installs server dependencies.
-    buildCommand: |
-      # Build Client
-      cd client && npm install --legacy-peer-deps && npm run build
-      cd ..
-      # Install Server Dependencies
-      cd server && npm install
-    
-    # 2. Start Command: 
-    #   - Navigates into the 'server' directory and runs the server start script.
-    startCommand: cd server && npm start
-    
+    rootDir: server
+    buildCommand: npm install && cd ../client && npm install && npm run build && cd ../server
+    startCommand: npm start
     envVars:
       - key: NODE_ENV
         value: production
-      # CRITICAL: These must be added manually in the Render Dashboard as secrets
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY

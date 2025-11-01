@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from '../config';
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutGrid,
@@ -54,7 +55,7 @@ export default function BuildingView() {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
 
-      const res = await axios.get(`http://localhost:5000/api/assets?building=${encodeURIComponent(id)}`);
+      const res = await axios.get(`${API_BASE_URL}/assets?building=${encodeURIComponent(id)}`);
       setAssets(res.data || []);
       
       if (isRefresh) {
@@ -708,7 +709,7 @@ function CenteredAssetModal({ asset, onClose, onUpdate }) {
       const updated = { ...form };
       delete updated.imageFile;
 
-      const res = await axios.put(`http://localhost:5000/api/assets/${asset.id}`, updated);
+      const res = await axios.put(`${API_BASE_URL}/assets/${id}`, updated);
       let updatedAsset = res.data;
 
       if (form.imageFile) {
@@ -716,7 +717,7 @@ function CenteredAssetModal({ asset, onClose, onUpdate }) {
         formData.append("image", form.imageFile);
 
         const imgRes = await axios.post(
-          `http://localhost:5000/api/assets/${asset.id}/upload-image`,
+          `${API_BASE_URL}/assets/${id}/upload-image`,
           formData,
           { headers: { "Content-Type": "multipart/form-data" } }
         );

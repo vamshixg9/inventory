@@ -1,5 +1,4 @@
-// server/index.js - PRODUCTION READY with Supabase
-// ⭐ CRITICAL: Load environment variables FIRST
+// server/index.js - PRODUCTION READY with Supabase Assets
 require('dotenv').config();
 
 const express = require("express");
@@ -8,7 +7,6 @@ const path = require("path");
 const multer = require("multer");
 const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
-const fs = require('fs'); // <--- 1. ADDED: File System module
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -17,51 +15,30 @@ const PORT = process.env.PORT || 5000;
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_ANON_KEY;
 
-// Debug: Check if environment variables are loaded
 console.log('🔍 Environment Check:');
 console.log('SUPABASE_URL:', supabaseUrl ? '✅ Loaded' : '❌ Missing');
 console.log('SUPABASE_ANON_KEY:', supabaseKey ? '✅ Loaded' : '❌ Missing');
 
 if (!supabaseUrl || !supabaseKey) {
-  console.error("❌ Missing Supabase credentials! Set SUPABASE_URL and SUPABASE_ANON_KEY");
-  // We won't exit here, to allow running with local data
+  console.error("❌ Missing Supabase credentials!");
+  process.exit(1);
 }
 
-// 2. MODIFIED: Only create Supabase client if keys are present (for storage/login)
-const supabase = (supabaseUrl && supabaseKey) 
-  ? createClient(supabaseUrl, supabaseKey)
-  : null;
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 // Test Supabase connection
-if (supabase) {
-  (async () => {
-    try {
-      const { data, error } = await supabase.from('users').select('count').limit(1);
-      if (error) {
-        console.log('⚠️ Supabase connection warning:', error.message);
-      } else {
-        console.log('✅ Connected to Supabase successfully');
-      }
-    } catch (err) {
-      console.log('⚠️ Could not verify Supabase connection:', err.message);
+(async () => {
+  try {
+    const { data, error } = await supabase.from('assets').select('count').limit(1);
+    if (error) {
+      console.log('⚠️ Supabase assets table:', error.message);
+    } else {
+      console.log('✅ Connected to Supabase successfully');
     }
-  })();
-} else {
-  console.log('⚠️ Running in local data mode: Supabase is NOT available for asset fetching or updates.');
-}
-
-// 3. NEW: Load data from JSON file into memory
-let assetData = [];
-const localDataPath = path.join(__dirname, "data/final_assets.json");
-
-try {
-    const jsonString = fs.readFileSync(localDataPath, 'utf8');
-    assetData = JSON.parse(jsonString);
-    console.log(`✅ Loaded ${assetData.length} assets from local JSON file.`);
-} catch (err) {
-    console.error(`❌ ERROR loading local asset data: ${err.message}`);
-}
-
+  } catch (err) {
+    console.log('⚠️ Could not verify Supabase connection:', err.message);
+  }
+})();
 
 app.use(cors());
 app.use(express.json());
@@ -69,7 +46,6 @@ app.use(express.json());
 // -------- Frontend (React Build) --------
 const clientBuildPath = path.join(__dirname, "../client/build");
 
-// Serve static files from React build
 if (require("fs").existsSync(clientBuildPath)) {
   app.use(express.static(clientBuildPath));
   console.log("✅ Serving React frontend from build folder");
@@ -77,11 +53,11 @@ if (require("fs").existsSync(clientBuildPath)) {
   console.log("⚙️ React build not found — backend only mode");
 }
 
-// -------- Multer for Image Uploads (Memory Storage) --------
+// -------- Multer for Image Uploads --------
 const storage = multer.memoryStorage();
 const upload = multer({ 
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
@@ -91,17 +67,14 @@ const upload = multer({
   }
 });
 
-// In-memory token storage (for production, use Redis or database)
+// In-memory session storage
 const activeSessions = new Map();
+const generateToken = () => crypto.randomBytes(32).toString("hex");
 
-// Simple token generation
-const generateToken = () => {
-  return crypto.randomBytes(32).toString("hex");
-};
+// ============================================
+// AUTHENTICATION ROUTES
+// ============================================
 
-// ---------------- AUTHENTICATION ROUTES ----------------
-
-// Login endpoint (Still queries Supabase, but only for users)
 app.post("/api/auth/login", async (req, res) => {
   try {
     const { userId, password } = req.body;
@@ -109,13 +82,7 @@ app.post("/api/auth/login", async (req, res) => {
     if (!userId || !password) {
       return res.status(400).json({ error: "User ID and password are required" });
     }
-    
-    // Check if Supabase client is available before querying
-    if (!supabase) {
-      return res.status(503).json({ error: "Database not available for authentication." });
-    }
 
-    // Query Supabase for user
     const { data: users, error } = await supabase
       .from("users")
       .select("*")
@@ -133,20 +100,14 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const user = users[0];
-
-    // Generate token
     const token = generateToken();
     
-    // Store session
     activeSessions.set(token, {
       userId: user.user_id,
       name: user.name,
       role: user.role,
       loginTime: new Date().toISOString(),
     });
-
-    // Return user info without password
-    const { password: _, ...userWithoutPassword } = user;
 
     console.log(`✅ User logged in: ${user.name} (${user.user_id})`);
 
@@ -162,21 +123,18 @@ app.post("/api/auth/login", async (req, res) => {
     });
   } catch (err) {
     console.error("Login error:", err);
-    res.status(500).json({ error: "Login failed. Please try again." });
+    res.status(500).json({ error: "Login failed" });
   }
 });
 
-// Logout endpoint
 app.post("/api/auth/logout", (req, res) => {
   try {
     const token = req.headers.authorization?.replace("Bearer ", "");
-
     if (token && activeSessions.has(token)) {
       const session = activeSessions.get(token);
       console.log(`👋 User logged out: ${session.name}`);
       activeSessions.delete(token);
     }
-
     res.json({ success: true, message: "Logged out successfully" });
   } catch (err) {
     console.error("Logout error:", err);
@@ -184,54 +142,48 @@ app.post("/api/auth/logout", (req, res) => {
   }
 });
 
-// Verify token endpoint
 app.get("/api/auth/verify", (req, res) => {
   try {
     const token = req.headers.authorization?.replace("Bearer ", "");
-
     if (!token || !activeSessions.has(token)) {
-      return res.status(401).json({ valid: false, error: "Invalid or expired token" });
+      return res.status(401).json({ valid: false, error: "Invalid token" });
     }
-
-    const session = activeSessions.get(token);
-    res.json({ valid: true, user: session });
+    res.json({ valid: true, user: activeSessions.get(token) });
   } catch (err) {
     console.error("Token verification error:", err);
     res.status(500).json({ valid: false, error: "Verification failed" });
   }
 });
 
-// ---------------- ASSET ROUTES ----------------
+// ============================================
+// ASSET ROUTES - USING SUPABASE
+// ============================================
 
-// 4. CRITICAL FIX: GET assets from local JSON file (in-memory)
+// Get assets from Supabase
 app.get("/api/assets", async (req, res) => {
   try {
     const { building, floor } = req.query;
 
-    let assets = assetData;
-    
-    // 5. MANUAL FILTERING: Apply filtering in memory
+    let query = supabase.from("assets").select("*");
+
     if (building) {
-        // Case-insensitive search
-        const buildingLower = building.toLowerCase();
-        assets = assets.filter(asset => 
-            asset.building && asset.building.toLowerCase().includes(buildingLower)
-        );
+      query = query.ilike("building", `%${building}%`);
     }
     if (floor) {
-        // Simple case-insensitive match
-        const floorLower = floor.toLowerCase();
-        assets = assets.filter(asset => 
-            asset.floor && asset.floor.toLowerCase() === floorLower
-        );
+      query = query.ilike("floor", floor);
     }
 
-    // Transform data to ensure output keys match front-end expectation 
-    // (This assumes the JSON keys are snake_case like the original DB columns)
+    const { data: assets, error } = await query;
+
+    if (error) {
+      console.error("Error fetching assets:", error);
+      return res.status(500).json({ error: "Failed to load assets" });
+    }
+
+    // Transform to camelCase for frontend
     const transformedAssets = assets.map(asset => ({
       id: asset.id,
       name: asset.name,
-      description: asset.description, 
       room: asset.room,
       building: asset.building,
       floor: asset.floor,
@@ -241,7 +193,8 @@ app.get("/api/assets", async (req, res) => {
       status: asset.status,
       condition: asset.condition,
       notes: asset.notes,
-      imageUrl: asset.image_url || asset.imageUrl, // Handle both potential key names
+      description: asset.description,
+      imageUrl: asset.image_url,
       last_updated: asset.last_updated,
     }));
 
@@ -252,38 +205,63 @@ app.get("/api/assets", async (req, res) => {
   }
 });
 
-// 6. MODIFIED: Update asset - NOW DUMMY/IN-MEMORY
+// Update asset in Supabase
 app.put("/api/assets/:id", async (req, res) => {
   try {
     const assetId = req.params.id;
     const updates = req.body;
 
-    const assetIndex = assetData.findIndex(a => a.id === assetId);
+    // Transform camelCase to snake_case
+    const dbUpdates = {
+      ...(updates.name && { name: updates.name }),
+      ...(updates.room !== undefined && { room: updates.room }),
+      ...(updates.building && { building: updates.building }),
+      ...(updates.floor && { floor: updates.floor }),
+      ...(updates.lat !== undefined && { lat: updates.lat }),
+      ...(updates.lon !== undefined && { lon: updates.lon }),
+      ...(updates.type && { type: updates.type }),
+      ...(updates.status && { status: updates.status }),
+      ...(updates.condition && { condition: updates.condition }),
+      ...(updates.notes !== undefined && { notes: updates.notes }),
+      ...(updates.description !== undefined && { description: updates.description }),
+      last_updated: new Date().toISOString(),
+    };
 
-    if (assetIndex === -1) {
+    const { data, error } = await supabase
+      .from("assets")
+      .update(dbUpdates)
+      .eq("id", assetId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error updating asset:", error);
+      return res.status(500).json({ error: "Failed to update asset" });
+    }
+
+    if (!data) {
       return res.status(404).json({ error: "Asset not found" });
     }
 
-    // Apply updates to the in-memory object (will NOT be persistent)
-    const updatedAsset = {
-        ...assetData[assetIndex],
-        ...updates,
-        last_updated: new Date().toISOString(),
-    };
-
-    assetData[assetIndex] = updatedAsset;
-    
-    // Transform back to camelCase for response
+    // Transform back to camelCase
     const transformedAsset = {
-        ...updatedAsset,
-        imageUrl: updatedAsset.image_url || updatedAsset.imageUrl // Use consistent name for response
+      id: data.id,
+      name: data.name,
+      room: data.room,
+      building: data.building,
+      floor: data.floor,
+      lat: data.lat,
+      lon: data.lon,
+      type: data.type,
+      status: data.status,
+      condition: data.condition,
+      notes: data.notes,
+      description: data.description,
+      imageUrl: data.image_url,
+      last_updated: data.last_updated,
     };
-    
-    // Remove database specific keys if present in response
-    delete transformedAsset.image_url; 
-    delete transformedAsset.created_at;
 
-    console.log(`⚠️ Asset ${assetId} updated in memory (NOT persisted to disk or DB).`);
+    console.log(`✅ Asset ${assetId} updated in Supabase`);
     res.json(transformedAsset);
   } catch (err) {
     console.error("Error updating asset:", err);
@@ -291,7 +269,7 @@ app.put("/api/assets/:id", async (req, res) => {
   }
 });
 
-// 7. MODIFIED: Upload asset image - Requires Supabase, but update is IN-MEMORY only
+// Upload image to Supabase Storage
 app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res) => {
   try {
     const assetId = req.params.id;
@@ -299,50 +277,57 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
     if (!req.file) {
       return res.status(400).json({ error: "No image uploaded" });
     }
-    
-    if (!supabase) {
-        return res.status(503).json({ error: "Supabase client required for image upload is missing." });
-    }
 
-    const assetIndex = assetData.findIndex(a => a.id === assetId);
+    // Check if asset exists
+    const { data: asset, error: fetchError } = await supabase
+      .from("assets")
+      .select("id")
+      .eq("id", assetId)
+      .single();
 
-    if (assetIndex === -1) {
+    if (fetchError || !asset) {
       return res.status(404).json({ error: "Asset not found" });
     }
 
     // Generate unique filename
     const fileExt = path.extname(req.file.originalname);
     const fileName = `asset-${assetId}-${Date.now()}${fileExt}`;
-    const filePath = `${fileName}`;
 
     // Upload to Supabase Storage
     const { data: uploadData, error: uploadError } = await supabase.storage
       .from("asset-images")
-      .upload(filePath, req.file.buffer, {
+      .upload(fileName, req.file.buffer, {
         contentType: req.file.mimetype,
-        upsert: false
+        upsert: true
       });
 
     if (uploadError) {
       console.error("Upload error:", uploadError);
-      return res.status(500).json({ error: "Failed to upload image" });
+      return res.status(500).json({ error: "Failed to upload image: " + uploadError.message });
     }
 
     // Get public URL
     const { data: urlData } = supabase.storage
       .from("asset-images")
-      .getPublicUrl(filePath);
+      .getPublicUrl(fileName);
 
     const imageUrl = urlData.publicUrl;
 
-    // Update in-memory data (NOT persisted)
-    assetData[assetIndex] = {
-        ...assetData[assetIndex],
-        imageUrl: imageUrl, // Update the in-memory object
-        last_updated: new Date().toISOString(),
-    };
-    
-    console.log(`✅ Image uploaded to storage for asset ${assetId}. Asset data updated IN MEMORY.`);
+    // Update asset with new image URL
+    const { error: updateError } = await supabase
+      .from("assets")
+      .update({ 
+        image_url: imageUrl,
+        last_updated: new Date().toISOString()
+      })
+      .eq("id", assetId);
+
+    if (updateError) {
+      console.error("Error updating asset with image URL:", updateError);
+      return res.status(500).json({ error: "Failed to update asset" });
+    }
+
+    console.log(`✅ Image uploaded for asset ${assetId}: ${imageUrl}`);
 
     res.json({ success: true, imageUrl });
   } catch (err) {
@@ -351,35 +336,33 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
   }
 });
 
-// ---------------- HEALTH CHECK ----------------
+// Health check
 app.get("/api/health", (req, res) => {
   res.json({ 
     status: "healthy", 
     timestamp: new Date().toISOString(),
-    database: "local_json", // <-- MODIFIED
+    database: "supabase",
     sessions: activeSessions.size
   });
 });
 
-// ---------------- FRONTEND ROUTES (MUST BE LAST) ----------------
-// Serve React app for all non-API routes (must be after all API routes)
+// Serve React app for non-API routes
 app.use((req, res) => {
-  // Only serve frontend for non-API routes
   if (!req.path.startsWith('/api')) {
     if (require("fs").existsSync(clientBuildPath)) {
       res.sendFile(path.join(clientBuildPath, "index.html"));
     } else {
-      res.status(404).json({ error: "Frontend not built yet. API is running at /api/*" });
+      res.status(404).json({ error: "Frontend not built yet" });
     }
   } else {
     res.status(404).json({ error: "API endpoint not found" });
   }
 });
 
-// ---------------- START SERVER ----------------
+// Start server
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`🔐 Authentication enabled`);
-  console.log(`📊 Data Source: Local JSON (in-memory)`); // <-- MODIFIED
+  console.log(`📊 Data Source: Supabase (persistent)`);
   console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 });

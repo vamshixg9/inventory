@@ -1,12 +1,13 @@
-// client/src/components/DashboardView.js - With Logout Button
+// client/src/components/DashboardView.js - PRODUCTION READY
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { API_BASE_URL } from '../config';
 import MapPanel from "./MapPanel";
 import { 
-  Search, Filter, Building2, Activity, Package,ShieldAlert,
-  MapPin, Grid3x3, Download, RefreshCw, AlertCircle, CheckCircle2,
-  Clock, X, Loader2, Menu, ChevronDown, LogOut, User
+  Search, Building2, Activity, Package, ShieldAlert,
+  MapPin, Grid3x3, Download, RefreshCw, AlertCircle,
+  Clock, X, Loader2, Menu, LogOut, User
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -17,20 +18,14 @@ export default function DashboardView() {
   const [viewMode, setViewMode] = useState("list");
   const [highlightBuildingId, setHighlightBuildingId] = useState(null);
   const [focusBuildingId, setFocusBuildingId] = useState(null);
-  const [filters, setFilters] = useState({
-    types: new Set(),
-    statuses: new Set(),
-  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [notification, setNotification] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  // Get user info
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const fetchAssets = useCallback(async (isRefresh = false) => {
@@ -38,7 +33,7 @@ export default function DashboardView() {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
       
-      const res = await axios.get("http://localhost:5000/api/assets");
+      const res = await axios.get(`${API_BASE_URL}/assets`);
       setAssets(res.data || []);
       setLastUpdated(new Date());
       setError(null);
@@ -58,9 +53,8 @@ export default function DashboardView() {
   }, []);
 
   useEffect(() => {
-  fetchAssets(); // Fetch once when the page loads
-}, [fetchAssets]);
-
+    fetchAssets();
+  }, [fetchAssets]);
 
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
@@ -76,12 +70,10 @@ export default function DashboardView() {
 
   const exportToCSV = () => {
     try {
-      const headers = ["Building", "Total Assets", "Status", "Type", "Location"];
+      const headers = ["Building", "Total Assets", "Location"];
       const rows = filteredBuildings.map(b => [
         b.name,
         b.total,
-        b.status,
-        b.type,
         `${b.lat.toFixed(6)}, ${b.lon.toFixed(6)}`
       ]);
       
@@ -112,8 +104,6 @@ export default function DashboardView() {
     return Object.entries(grouped).map(([buildingName, items], i) => {
       const avgLat = items.reduce((s, a) => s + (a.lat || 0), 0) / items.length;
       const avgLon = items.reduce((s, a) => s + (a.lon || 0), 0) / items.length;
-      const statuses = new Set(items.map((a) => a.status || "unknown"));
-      const types = new Set(items.map((a) => a.type || "unknown"));
       const total = items.length;
 
       return {
@@ -122,12 +112,6 @@ export default function DashboardView() {
         lat: avgLat,
         lon: avgLon,
         total,
-        status: statuses.has("available") || statuses.has("Operational")
-          ? "Active"
-          : statuses.has("maintenance")
-          ? "Under Maintenance"
-          : "Unknown",
-        type: types.size > 1 ? "Mixed Use" : [...types][0],
         desc: `Contains ${total} assets across multiple rooms and floors.`,
         image: `${imageList[i % imageList.length]}?auto=format&fit=crop&w=900&q=80`,
       };
@@ -136,35 +120,16 @@ export default function DashboardView() {
 
   const filteredBuildings = useMemo(() => {
     const q = search.toLowerCase();
-    return buildings.filter((b) => {
-      const typeMatch = filters.types.size === 0 || filters.types.has(b.type);
-      const statusMatch = filters.statuses.size === 0 || filters.statuses.has(b.status);
-      const nameMatch = b.name.toLowerCase().includes(q);
-      return typeMatch && statusMatch && nameMatch;
-    });
-  }, [buildings, search, filters]);
-
-  const toggleFilter = (category, value) => {
-    setFilters((prev) => {
-      const updated = new Set(prev[category]);
-      if (updated.has(value)) updated.delete(value);
-      else updated.add(value);
-      return { ...prev, [category]: updated };
-    });
-  };
+    return buildings.filter((b) => b.name.toLowerCase().includes(q));
+  }, [buildings, search]);
 
   const totalAssets = assets.length;
-  const activeBuildings = buildings.filter(b => b.status === "Active").length;
-  const maintenanceBuildings = buildings.filter(b => b.status === "Under Maintenance").length;
-  // New stat counts (real-time)
-const verificationPendingCount = assets.filter(
-  (a) => a.status?.toLowerCase() === "verification"
-).length;
-
-const maintenanceAssetCount = assets.filter(
-  (a) => a.status?.toLowerCase().includes("maintenance")
-).length;
-
+  const verificationPendingCount = assets.filter(
+    (a) => a.status?.toLowerCase() === "verification"
+  ).length;
+  const maintenanceAssetCount = assets.filter(
+    (a) => a.status?.toLowerCase().includes("maintenance")
+  ).length;
 
   if (loading) {
     return (
@@ -199,6 +164,24 @@ const maintenanceAssetCount = assets.filter(
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-50 via-blue-50/30 to-gray-50">
+      {/* Notifications */}
+      <AnimatePresence>
+        {notification && (
+          <motion.div
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -50 }}
+            className="fixed top-4 right-4 z-[9999]"
+          >
+            <div className={`px-6 py-3 rounded-xl shadow-2xl ${
+              notification.type === "success" ? "bg-green-500" : "bg-red-500"
+            } text-white font-medium`}>
+              {notification.message}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Logout Confirmation Modal */}
       <AnimatePresence>
         {showLogoutConfirm && (
@@ -242,65 +225,114 @@ const maintenanceAssetCount = assets.filter(
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            initial={{ opacity: 0, y: -50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -50 }}
-            className="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-[9999] max-w-sm mx-auto sm:mx-0"
-          >
-            <div className={`rounded-xl shadow-2xl p-4 flex items-center gap-3 ${
-              notification.type === "success" ? "bg-green-500" :
-              notification.type === "error" ? "bg-red-500" : "bg-blue-500"
-            }`}>
-              {notification.type === "success" ? (
-                <CheckCircle2 className="w-5 h-5 text-white flex-shrink-0" />
-              ) : (
-                <AlertCircle className="w-5 h-5 text-white flex-shrink-0" />
-              )}
-              <p className="text-white font-medium text-sm flex-1">{notification.message}</p>
-              <button onClick={() => setNotification(null)} className="ml-auto">
-                <X className="w-4 h-4 text-white" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+      {/* Header */}
       <header className="bg-white/80 backdrop-blur-xl border-b border-gray-200 shadow-sm sticky top-0 z-50">
-        <div className="w-full px-4 sm:px-6 py-3 sm:py-4">
-          <div className="flex items-center justify-between mb-3 sm:mb-4">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex-1 min-w-0"
-            >
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent truncate">
-                SPring-8 Inventory
-              </h1>
-              <div className="flex items-center gap-2 sm:gap-3 mt-1 flex-wrap">
-                <p className="text-gray-600 text-xs sm:text-sm">Real-time management</p>
+        <div className="w-full px-4 sm:px-6 py-3">
+          <div className="flex items-center justify-between gap-4">
+            {/* Left: Title & Stats */}
+            <div className="flex items-center gap-3 sm:gap-6 flex-1 min-w-0">
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="flex-shrink-0"
+              >
+                <h1 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
+                  SPring-8
+                </h1>
                 {lastUpdated && (
-                  <div className="hidden sm:flex items-center gap-1 text-xs text-gray-500">
+                  <div className="hidden sm:flex items-center gap-1 text-xs text-gray-500 mt-0.5">
                     <Clock className="w-3 h-3" />
                     <span>{lastUpdated.toLocaleTimeString()}</span>
                   </div>
                 )}
-              </div>
-            </motion.div>
+              </motion.div>
 
+              {/* Compact Stats in Top Bar */}
+              <div className="hidden md:flex items-center gap-2 lg:gap-3">
+                <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" />
+                <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" />
+                <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verify" color="green" />
+                <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="yellow" />
+              </div>
+            </div>
+
+            {/* Right: Controls */}
             <div className="flex items-center gap-2">
-              {/* User Info - Desktop */}
-              <div className="hidden lg:flex items-center gap-3 mr-3 px-4 py-2 bg-gray-100 rounded-xl">
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full flex items-center justify-center">
-                  <User className="w-4 h-4 text-white" />
+              {/* Desktop Search */}
+              <div className="hidden lg:block relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search buildings..."
+                  className="w-56 xl:w-64 pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-white/50"
+                />
+              </div>
+
+              {/* Desktop Action Buttons */}
+              <div className="hidden lg:flex items-center gap-2">
+                <button
+                  onClick={exportToCSV}
+                  disabled={filteredBuildings.length === 0}
+                  className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-all disabled:opacity-50"
+                  title="Export CSV"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => fetchAssets(true)}
+                  disabled={refreshing}
+                  className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-all disabled:opacity-50"
+                  title="Refresh"
+                >
+                  <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+                </button>
+                
+                <div className="flex bg-gray-100 rounded-lg overflow-hidden p-0.5">
+                  <button
+                    onClick={() => setViewMode("list")}
+                    className={`p-2 rounded transition-all ${
+                      viewMode === "list"
+                        ? "bg-white text-blue-600 shadow-sm"
+                        : "text-gray-600 hover:text-gray-900"
+                    }`}
+                    title="List View"
+                  >
+                    <Grid3x3 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setViewMode("map")}
+                    className={`p-2 rounded transition-all ${
+                      viewMode === "map"
+                        ? "bg-white text-blue-600 shadow-sm"
+                        : "text-gray-600 hover:text-gray-900"
+                    }`}
+                    title="Map View"
+                  >
+                    <MapPin className="w-4 h-4" />
+                  </button>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-gray-800">{user.name || "User"}</p>
-                  <p className="text-xs text-gray-500">{user.role || "Staff"}</p>
+              </div>
+
+              {/* User & Logout - Desktop */}
+              <div className="hidden lg:flex items-center gap-2 ml-2 pl-2 border-l border-gray-200">
+                <div className="flex items-center gap-2 px-2 py-1 bg-gray-100 rounded-lg">
+                  <div className="w-7 h-7 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full flex items-center justify-center">
+                    <User className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="hidden xl:block">
+                    <p className="text-xs font-semibold text-gray-800 leading-tight">{user.name || "User"}</p>
+                    <p className="text-xs text-gray-500 leading-tight">{user.role || "Staff"}</p>
+                  </div>
                 </div>
+                <button
+                  onClick={() => setShowLogoutConfirm(true)}
+                  className="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-all"
+                  title="Logout"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
               </div>
 
               {/* Mobile Menu Toggle */}
@@ -310,93 +342,40 @@ const maintenanceAssetCount = assets.filter(
               >
                 <Menu className="w-5 h-5 text-gray-700" />
               </button>
-
-              {/* Desktop Controls */}
-              <motion.div
-                className="hidden lg:flex items-center gap-3"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-              >
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                  <input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search buildings..."
-                    className="w-64 xl:w-80 pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-white/50"
-                  />
-                </div>
-
-                <button
-                  onClick={exportToCSV}
-                  disabled={filteredBuildings.length === 0}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
-                >
-                  <Download className="w-4 h-4" />
-                  <span className="hidden xl:inline">Export</span>
-                </button>
-
-                <button
-                  onClick={() => fetchAssets(true)}
-                  disabled={refreshing}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium transition-all disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-                </button>
-                
-                <div className="flex bg-gray-100 rounded-xl overflow-hidden p-1">
-                  {[
-                    { mode: "list", icon: Grid3x3 },
-                    { mode: "map", icon: MapPin }
-                  ].map(({ mode, icon: Icon }) => (
-                    <button
-                      key={mode}
-                      onClick={() => setViewMode(mode)}
-                      className={`p-2.5 rounded-lg transition-all ${
-                        viewMode === mode
-                          ? "bg-white text-blue-600 shadow-sm"
-                          : "text-gray-600 hover:text-gray-900"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </button>
-                  ))}
-                </div>
-
-                {/* Logout Button - Desktop */}
-                <button
-                  onClick={() => setShowLogoutConfirm(true)}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-medium transition-all"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span className="hidden xl:inline">Logout</span>
-                </button>
-              </motion.div>
             </div>
           </div>
 
-          <div className="lg:hidden mb-3">
+          {/* Mobile Stats Below Header */}
+          <div className="md:hidden grid grid-cols-4 gap-2 mt-3">
+            <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" isMobile />
+            <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" isMobile />
+            <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verify" color="green" isMobile />
+            <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="yellow" isMobile />
+          </div>
+
+          {/* Mobile Search */}
+          <div className="lg:hidden mt-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search..."
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 bg-white"
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 bg-white"
               />
             </div>
           </div>
 
+          {/* Mobile Menu */}
           <AnimatePresence>
             {mobileMenuOpen && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                className="lg:hidden mb-3 overflow-hidden"
+                className="lg:hidden mt-3 overflow-hidden"
               >
                 <div className="flex flex-col gap-2 p-3 bg-gray-50 rounded-xl">
-                  {/* User Info Mobile */}
                   <div className="flex items-center gap-3 mb-2 px-4 py-3 bg-white rounded-lg">
                     <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full flex items-center justify-center">
                       <User className="w-5 h-5 text-white" />
@@ -406,22 +385,6 @@ const maintenanceAssetCount = assets.filter(
                       <p className="text-xs text-gray-500">{user.role || "Staff"}</p>
                     </div>
                   </div>
-
-                  <button
-                    onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-                    className="flex items-center justify-between w-full px-4 py-2.5 bg-white hover:bg-gray-100 text-gray-700 rounded-lg text-sm font-medium"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Filter className="w-4 h-4" />
-                      Filters
-                      {(filters.types.size + filters.statuses.size > 0) && (
-                        <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded-full">
-                          {filters.types.size + filters.statuses.size}
-                        </span>
-                      )}
-                    </span>
-                    <ChevronDown className={`w-4 h-4 transition-transform ${mobileFiltersOpen ? 'rotate-180' : ''}`} />
-                  </button>
 
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -467,7 +430,6 @@ const maintenanceAssetCount = assets.filter(
                     </button>
                   </div>
 
-                  {/* Logout Button Mobile */}
                   <button
                     onClick={() => {
                       setMobileMenuOpen(false);
@@ -482,153 +444,47 @@ const maintenanceAssetCount = assets.filter(
               </motion.div>
             )}
           </AnimatePresence>
-
-          <motion.div
-            className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <StatCard icon={<Package />} label="Assets" value={totalAssets} color="blue" />
-            <StatCard icon={<Building2 />} label="Buildings" value={buildings.length} color="purple" />
-<StatCard
-  icon={<Activity />}
-  label="Need Verification"
-  value={verificationPendingCount}
-  color="green"
-/>
-<StatCard
-  icon={<ShieldAlert/>}
-  label="Assets Under Maintenance"
-  value={maintenanceAssetCount}
-  color="yellow"
-/>
-
-          </motion.div>
         </div>
       </header>
 
-      <AnimatePresence>
-        {mobileFiltersOpen && (
-          <motion.div
-            initial={{ opacity: 0, x: -100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -100 }}
-            className="fixed inset-0 z-40 lg:hidden"
-          >
-            <div className="absolute inset-0 bg-black/50" onClick={() => setMobileFiltersOpen(false)} />
-            <div className="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-white shadow-2xl overflow-y-auto">
-              <div className="p-6 space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-bold text-gray-800">Filters</h2>
-                  <button
-                    onClick={() => setMobileFiltersOpen(false)}
-                    className="p-2 hover:bg-gray-100 rounded-lg"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <FilterSection
-                  title="Building Type"
-                  options={["Laboratory", "Office", "Mixed Use",]}
-                  selectedOptions={filters.types}
-                  onToggle={(value) => toggleFilter("types", value)}
-                />
-
-                <FilterSection
-                  title="Status"
-                  options={["Under Maintenance", "Unknown"]}
-                  selectedOptions={filters.statuses}
-                  onToggle={(value) => toggleFilter("statuses", value)}
-                />
-
-                <button
-                  onClick={() => {
-                    setFilters({ types: new Set(), statuses: new Set() });
-                    setMobileFiltersOpen(false);
-                  }}
-                  className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium py-3 rounded-xl"
-                >
-                  Reset Filters
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+      {/* Main Content - List View */}
       {viewMode === "list" && (
-  <div className="flex flex-1">
-    <aside className="hidden lg:block w-80 bg-white/80 backdrop-blur-xl border-r border-gray-200/50 fixed left-0 h-[calc(100vh-180px)] overflow-y-auto">
-      <div className="p-6 space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-800">Filters</h2>
-                {(filters.types.size > 0 || filters.statuses.size > 0) && (
-                  <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">
-                    {filters.types.size + filters.statuses.size}
-                  </span>
-                )}
-              </div>
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
+          <p className="text-gray-600 text-xs sm:text-sm mb-4">
+            Showing <span className="font-bold">{filteredBuildings.length}</span> of {buildings.length} buildings
+          </p>
 
-              <FilterSection
-                title="Building Type"
-                options={["Laboratory", "Office", "Mixed Use",]}
-                selectedOptions={filters.types}
-                onToggle={(value) => toggleFilter("types", value)}
-              />
-
-              <FilterSection
-                title="Status"
-                options={["Under Maintenance", "Unknown"]}
-                selectedOptions={filters.statuses}
-                onToggle={(value) => toggleFilter("statuses", value)}
-              />
-
-              <button
-                onClick={() => setFilters({ types: new Set(), statuses: new Set() })}
-                className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium py-3 rounded-xl"
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+            {filteredBuildings.map((b, i) => (
+              <motion.div
+                key={b.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03 }}
+                onMouseEnter={() => setHighlightBuildingId(b.id)}
+                onMouseLeave={() => setHighlightBuildingId(null)}
               >
-                Reset Filters
-              </button>
-            </div>
-          </aside>
+                <BuildingCard
+                  building={b}
+                  onShowMap={() => {
+                    setFocusBuildingId(b.id);
+                    setViewMode("map");
+                  }}
+                />
+              </motion.div>
+            ))}
 
-          <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 lg:ml-80">
-            <p className="text-gray-600 text-xs sm:text-sm mb-4">
-              Showing <span className="font-bold">{filteredBuildings.length}</span> of {buildings.length}
-            </p>
-
-            <div className="space-y-4">
-              {filteredBuildings.map((b, i) => (
-                <motion.div
-                  key={b.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  onMouseEnter={() => setHighlightBuildingId(b.id)}
-                  onMouseLeave={() => setHighlightBuildingId(null)}
-                >
-                  <BuildingCard
-                    building={b}
-                    onShowMap={() => {
-                      setFocusBuildingId(b.id);
-                      setViewMode("map");
-                    }}
-                  />
-                </motion.div>
-              ))}
-
-              {filteredBuildings.length === 0 && (
-                <div className="text-center py-12">
-                  <Building2 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-500">No buildings found</p>
-                </div>
-              )}
-            </div>
-          </main>
-        </div>
+            {filteredBuildings.length === 0 && (
+              <div className="col-span-full text-center py-12">
+                <Building2 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-500">No buildings found</p>
+              </div>
+            )}
+          </div>
+        </main>
       )}
 
+      {/* Main Content - Map View */}
       {viewMode === "map" && (
         <div className="flex flex-1 flex-col lg:flex-row overflow-hidden">
           <div className="w-full lg:w-96 border-b lg:border-r border-gray-200 overflow-y-auto bg-white/80 p-3 sm:p-5 max-h-[40vh] lg:max-h-none">
@@ -654,11 +510,6 @@ const maintenanceAssetCount = assets.filter(
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm truncate">{b.name}</h4>
                     <p className="text-xs text-gray-500">{b.total} assets</p>
-                    <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs ${
-                      b.status === "Active" ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                    }`}>
-                      {b.status}
-                    </span>
                   </div>
                 </div>
               ))}
@@ -680,7 +531,8 @@ const maintenanceAssetCount = assets.filter(
   );
 }
 
-function StatCard({ icon, label, value, color }) {
+// Compact Stat Component for Top Bar
+function CompactStat({ icon, value, label, color, isMobile }) {
   const colors = {
     blue: "from-blue-500 to-blue-600",
     purple: "from-purple-500 to-purple-600",
@@ -688,94 +540,79 @@ function StatCard({ icon, label, value, color }) {
     yellow: "from-yellow-500 to-yellow-600",
   };
 
-  return (
-    <div className="bg-white/80 backdrop-blur-sm rounded-xl p-3 sm:p-4 border border-gray-200/50">
-      <div className={`p-2 rounded-lg bg-gradient-to-br ${colors[color]} w-fit mb-2`}>
-        {React.cloneElement(icon, { className: "w-4 h-4 sm:w-5 sm:h-5 text-white" })}
+  if (isMobile) {
+    return (
+      <div className="bg-white/80 backdrop-blur-sm rounded-lg p-2 border border-gray-200/50 text-center">
+        <div className={`p-1.5 rounded-md bg-gradient-to-br ${colors[color]} w-fit mx-auto mb-1`}>
+          {React.cloneElement(icon, { className: "w-3.5 h-3.5 text-white" })}
+        </div>
+        <p className="text-base font-bold text-gray-900">{value}</p>
+        <p className="text-[10px] text-gray-600 leading-tight">{label}</p>
       </div>
-      <p className="text-xl sm:text-2xl font-bold text-gray-900">{value}</p>
-      <p className="text-xs sm:text-sm text-gray-600 mt-0.5">{label}</p>
-    </div>
-  );
-}
+    );
+  }
 
-function FilterSection({ title, options, selectedOptions, onToggle }) {
   return (
-    <div>
-      <h3 className="text-sm font-semibold text-gray-700 mb-3">{title}</h3>
-      <div className="space-y-2">
-        {options.map((option) => (
-          <label
-            key={option}
-            className="flex items-center gap-3 text-sm text-gray-700 cursor-pointer hover:text-blue-600"
-          >
-            <input
-              type="checkbox"
-              checked={selectedOptions.has(option)}
-              onChange={() => onToggle(option)}
-              className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-            />
-            <span>{option}</span>
-          </label>
-        ))}
+    <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-1.5 border border-gray-200/50">
+      <div className={`p-1.5 rounded-md bg-gradient-to-br ${colors[color]}`}>
+        {React.cloneElement(icon, { className: "w-3.5 h-3.5 text-white" })}
+      </div>
+      <div>
+        <p className="text-sm font-bold text-gray-900 leading-tight">{value}</p>
+        <p className="text-xs text-gray-600 leading-tight">{label}</p>
       </div>
     </div>
   );
 }
 
+// Building Card Component (Compact & Clean)
 function BuildingCard({ building, onShowMap }) {
   return (
-    <div className="flex flex-col sm:flex-row bg-white rounded-2xl overflow-hidden border border-gray-200 hover:shadow-2xl transition-all">
-      <div className="relative w-full sm:w-60 md:w-72 h-40 sm:h-52 flex-shrink-0 bg-gray-100">
+    <div className="group bg-white rounded-xl overflow-hidden border border-gray-200 hover:shadow-xl hover:border-blue-200 transition-all h-full flex flex-col">
+      <div className="relative h-44 flex-shrink-0 bg-gray-100 overflow-hidden">
         <img
           src={building.image}
           alt={building.name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400&h=300&fit=crop';
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
-          <span className={`px-3 py-1 rounded-full text-xs font-medium text-white ${
-            building.status === "Active" ? "bg-green-500" : "bg-yellow-500"
-          }`}>
-            {building.status}
-          </span>
-          
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+        <div className="absolute bottom-3 left-3 right-3">
+          <h3 className="text-white font-bold text-lg drop-shadow-lg truncate">
+            {building.name}
+          </h3>
         </div>
       </div>
       
-      <div className="flex flex-col justify-between p-4 sm:p-6 flex-1">
-        <div>
-          <div className="flex justify-between items-start mb-2">
-            <h3 className="text-lg sm:text-xl font-bold text-gray-900 group-hover:text-blue-600">
-              {building.name}
-            </h3>
-            <div className="bg-blue-50 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg">
-              <p className="text-blue-700 font-bold text-xs sm:text-sm">{building.total}</p>
-              <p className="text-blue-600 text-xs">Assets</p>
-            </div>
+      <div className="p-4 flex-1 flex flex-col">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-blue-600" />
+            <span className="text-2xl font-bold text-gray-900">{building.total}</span>
           </div>
-          <p className="text-gray-600 text-xs sm:text-sm leading-relaxed">{building.desc}</p>
+          <span className="text-sm text-gray-600">Assets</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 mt-4">
+        <p className="text-gray-600 text-sm leading-relaxed mb-4 flex-1">
+          {building.desc}
+        </p>
+
+        <div className="flex gap-2">
           <button
             onClick={onShowMap}
-            className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 sm:py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm"
+            className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg transition-all flex items-center justify-center gap-2 text-sm"
           >
             <MapPin className="w-4 h-4" />
-            <span className="hidden sm:inline">Show on Map</span>
-            <span className="sm:hidden">Map</span>
+            Map
           </button>
           <a
             href={`/building/${encodeURIComponent(building.name)}`}
-            className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium py-2 sm:py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg text-sm"
+            className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium py-2 rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg text-sm"
           >
             <Grid3x3 className="w-4 h-4" />
-            <span className="hidden sm:inline">View Assets</span>
-            <span className="sm:hidden">Assets</span>
+            View
           </a>
         </div>
       </div>

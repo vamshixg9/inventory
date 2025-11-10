@@ -1,11 +1,11 @@
-// client/src/components/LoginPage.js - WITH ROLE SELECTION
+// client/src/components/LoginPage.js - Staff Login Only
+import { API_BASE_URL } from '../config';
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, User, AlertCircle, Eye, EyeOff, Building2, Sparkles, ArrowRight, Shield, Zap, UserCircle } from "lucide-react";
+import { Lock, User, AlertCircle, Eye, EyeOff, Building2, Sparkles, ArrowRight, Shield, Zap } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function LoginPage() {
-  const [selectedRole, setSelectedRole] = useState("");
   const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -15,30 +15,12 @@ export default function LoginPage() {
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1200);
   const navigate = useNavigate();
 
-  // Role options with demo credentials
-  const roleOptions = [
-    {
-      value: "staff",
-      label: "Staff",
-      email: "s.shimizu@spring8.or.jp",
-      demoUser: "shimizu",
-      demoPass: "shimizu123"
-    },
-    {
-      value: "admin",
-      label: "Admin",
-      email: "h.takano@spring8.or.jp",
-      demoUser: "takano",
-      demoPass: "takano123"
-    },
-    {
-      value: "secretary",
-      label: "Secretary",
-      email: "center_recycle@spring8.or.jp",
-      demoUser: "tada",
-      demoPass: "tada123"
-    }
-  ];
+  // Staff demo credentials
+  const staffCredentials = {
+    email: "s.shimizu@spring8.or.jp",
+    demoUser: "shimizu",
+    demoPass: "shimizu123"
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -52,11 +34,6 @@ export default function LoginPage() {
     e.preventDefault();
     setError("");
 
-    if (!selectedRole) {
-      setError("Please select your role");
-      return;
-    }
-
     if (!userId.trim() || !password.trim()) {
       setError("Please fill in all fields");
       return;
@@ -65,12 +42,12 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/auth/login", {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ userId, password, role: selectedRole }),
+        body: JSON.stringify({ userId, password, role: "staff" }),
       });
 
       const data = await response.json();
@@ -91,8 +68,6 @@ export default function LoginPage() {
   };
 
   const isMobile = windowWidth < 768;
-  const isTablet = windowWidth >= 768 && windowWidth < 1024;
-  const selectedRoleData = roleOptions.find(r => r.value === selectedRole);
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
@@ -168,7 +143,7 @@ export default function LoginPage() {
 
       {/* Main Content - Fully Responsive */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 flex items-center justify-center gap-6 lg:gap-12 flex-col lg:flex-row">
-        {/* Left Side - Branding - Hidden on small mobile, visible on tablet+ */}
+        {/* Left Side - Branding */}
         <motion.div
           initial={{ opacity: 0, x: -50 }}
           animate={{ opacity: mounted ? 1 : 0, x: mounted ? 0 : -50 }}
@@ -214,33 +189,6 @@ export default function LoginPage() {
               Next-Generation Asset Management
             </motion.p>
           </div>
-
-          {/* Features - Hidden on mobile, visible on tablet+ */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="space-y-3 sm:space-y-4 hidden md:block"
-          >
-            {[
-              { icon: Zap, text: "Lightning Fast Performance" },
-              { icon: Shield, text: "Enterprise-Grade Security" },
-              { icon: Sparkles, text: "Beautiful User Experience" },
-            ].map((feature, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.7 + i * 0.1 }}
-                className="flex items-center gap-3 sm:gap-4"
-              >
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-white/10 backdrop-blur-lg border border-white/20 flex items-center justify-center flex-shrink-0">
-                  <feature.icon className="w-5 h-5 sm:w-6 sm:h-6 text-purple-400" />
-                </div>
-                <p className="text-sm sm:text-base text-gray-300 font-medium">{feature.text}</p>
-              </motion.div>
-            ))}
-          </motion.div>
 
           {/* Mobile Features - Compact version for mobile only */}
           <motion.div
@@ -289,7 +237,6 @@ export default function LoginPage() {
                   <span className="text-xs sm:text-sm text-gray-300 font-medium">Welcome Back</span>
                 </motion.div>
                 <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1 sm:mb-2">Sign In</h2>
-                <p className="text-gray-400 text-xs sm:text-sm">Select your role and enter credentials</p>
               </div>
 
               {/* Form - Responsive spacing */}
@@ -312,96 +259,61 @@ export default function LoginPage() {
                   )}
                 </AnimatePresence>
 
-                {/* Role Selection Dropdown - NEW */}
+                {/* User ID Input */}
                 <div className="space-y-1.5 sm:space-y-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-gray-300 ml-1">
-                    Select Your Role
-                  </label>
-                  <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
-                    <div className="relative flex items-center">
-                      <div className="absolute left-3 sm:left-4 z-10">
-                        <UserCircle className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-purple-400 transition-colors" />
-                      </div>
-                      <select
-                        value={selectedRole}
-                        onChange={(e) => setSelectedRole(e.target.value)}
-                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl text-white text-sm sm:text-base focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all group-hover:border-white/20 appearance-none cursor-pointer"
-                        disabled={loading}
-                      >
-                        <option value="" className="bg-slate-900">Select your role...</option>
-                        {roleOptions.map((role) => (
-                          <option key={role.value} value={role.value} className="bg-slate-900">
-                            {role.label}
-                          </option>
-                        ))}
-                      </select>
-                      <div className="absolute right-3 sm:right-4 pointer-events-none">
-                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-                  {selectedRoleData && (
-                    <motion.p
-                      initial={{ opacity: 0, y: -5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="text-xs text-gray-400 ml-1 flex items-center gap-1"
-                    >
-                      <span className="text-purple-400">✉</span>
-                      {selectedRoleData.email}
-                    </motion.p>
-                  )}
-                </div>
-
-                {/* User ID Input - Responsive */}
-                <div className="space-y-1.5 sm:space-y-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-gray-300 ml-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-gray-200 ml-1">
                     User ID
                   </label>
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
                     <div className="relative flex items-center">
                       <div className="absolute left-3 sm:left-4 z-10">
-                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-purple-400 transition-colors" />
+                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-purple-300 transition-colors" />
                       </div>
                       <input
                         type="text"
                         value={userId}
                         onChange={(e) => setUserId(e.target.value)}
                         placeholder="Enter your user ID"
-                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl text-white text-sm sm:text-base placeholder-gray-500 focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all group-hover:border-white/20"
-                        disabled={loading || !selectedRole}
+                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-purple-400/60 focus:bg-white/15 transition-all group-hover:border-white/30"
+                        style={{ 
+                          textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                          WebkitTextFillColor: 'white'
+                        }}
+                        disabled={loading}
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Password Input - Responsive */}
+                {/* Password Input */}
                 <div className="space-y-1.5 sm:space-y-2">
-                  <label className="block text-xs sm:text-sm font-semibold text-gray-300 ml-1">
+                  <label className="block text-xs sm:text-sm font-semibold text-gray-200 ml-1">
                     Password
                   </label>
                   <div className="relative group">
                     <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
                     <div className="relative flex items-center">
                       <div className="absolute left-3 sm:left-4 z-10">
-                        <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 group-hover:text-purple-400 transition-colors" />
+                        <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-purple-300 transition-colors" />
                       </div>
                       <input
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl text-white text-sm sm:text-base placeholder-gray-500 focus:outline-none focus:border-purple-500/50 focus:bg-white/10 transition-all group-hover:border-white/20"
-                        disabled={loading || !selectedRole}
+                        className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-4 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-purple-400/60 focus:bg-white/15 transition-all group-hover:border-white/30"
+                        style={{ 
+                          textShadow: '0 1px 2px rgba(0,0,0,0.3)',
+                          WebkitTextFillColor: 'white'
+                        }}
+                        disabled={loading}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 sm:right-4 text-gray-400 hover:text-white transition-colors z-10"
-                        disabled={loading || !selectedRole}
+                        className="absolute right-3 sm:right-4 text-gray-300 hover:text-white transition-colors z-10"
+                        disabled={loading}
                       >
                         {showPassword ? (
                           <EyeOff className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -416,14 +328,14 @@ export default function LoginPage() {
                 {/* Submit Button - Responsive */}
                 <motion.button
                   type="submit"
-                  disabled={loading || !selectedRole}
-                  whileHover={{ scale: (loading || !selectedRole) ? 1 : 1.02 }}
-                  whileTap={{ scale: (loading || !selectedRole) ? 1 : 0.98 }}
+                  disabled={loading}
+                  whileHover={{ scale: loading ? 1 : 1.02 }}
+                  whileTap={{ scale: loading ? 1 : 0.98 }}
                   className="relative w-full group overflow-hidden"
                 >
                   {/* Animated Background */}
-                  <div className={`absolute inset-0 ${!selectedRole ? 'bg-gray-600' : 'bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600'} rounded-xl sm:rounded-2xl`} />
-                  <div className={`absolute inset-0 ${!selectedRole ? 'bg-gray-600' : 'bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600'} rounded-xl sm:rounded-2xl blur-lg sm:blur-xl opacity-50 group-hover:opacity-75 transition-opacity`} />
+                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-xl sm:rounded-2xl" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-xl sm:rounded-2xl blur-lg sm:blur-xl opacity-50 group-hover:opacity-75 transition-opacity" />
                   <motion.div
                     animate={{
                       x: loading ? ["-100%", "100%"] : "0%",
@@ -462,44 +374,39 @@ export default function LoginPage() {
                 </motion.button>
               </form>
 
-              {/* Demo Credentials - Show only when role is selected */}
-              <AnimatePresence mode="wait">
-                {selectedRoleData && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -20 }}
-                    transition={{ delay: 0.2 }}
-                    className="mt-6 sm:mt-8"
-                  >
-                    <div className="relative">
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl sm:rounded-2xl blur-lg sm:blur-xl" />
-                      <div className="relative bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-4">
-                        <div className="flex items-center gap-2 mb-2 sm:mb-3">
-                          <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400" />
-                          <p className="text-[10px] sm:text-xs text-gray-400 font-semibold uppercase tracking-wider">
-                            Demo Credentials for {selectedRoleData.label}
-                          </p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
-                          <div>
-                            <p className="text-gray-500 mb-1 text-[10px] sm:text-xs">User ID</p>
-                            <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
-                              {selectedRoleData.demoUser}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-gray-500 mb-1 text-[10px] sm:text-xs">Password</p>
-                            <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
-                              {selectedRoleData.demoPass}
-                            </p>
-                          </div>
-                        </div>
+              {/* Demo Credentials - Always visible */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.6 }}
+                className="mt-6 sm:mt-8"
+              >
+                <div className="relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl sm:rounded-2xl blur-lg sm:blur-xl" />
+                  <div className="relative bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-4">
+                    <div className="flex items-center gap-2 mb-2 sm:mb-3">
+                      <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400" />
+                      <p className="text-[10px] sm:text-xs text-gray-400 font-semibold uppercase tracking-wider">
+                        Demo Credentials
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
+                      <div>
+                        <p className="text-gray-500 mb-1 text-[10px] sm:text-xs">User ID</p>
+                        <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
+                          {staffCredentials.demoUser}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-gray-500 mb-1 text-[10px] sm:text-xs">Password</p>
+                        <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
+                          {staffCredentials.demoPass}
+                        </p>
                       </div>
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  </div>
+                </div>
+              </motion.div>
             </div>
           </div>
         </motion.div>

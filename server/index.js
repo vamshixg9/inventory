@@ -1,95 +1,81 @@
-// server/index.js
+// server/index.js - PRODUCTION READY with Supabase Assets
+require('dotenv').config();
+
 const express = require("express");
 const cors = require("cors");
-const fs = require("fs");
 const path = require("path");
 const multer = require("multer");
 const crypto = require("crypto");
+const { createClient } = require("@supabase/supabase-js");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Render automatically sets HOST to the public URL
-const HOST = process.env.HOST || `http://localhost:${PORT}`;
+// Supabase Configuration
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_ANON_KEY;
+
+console.log('🔍 Environment Check:');
+console.log('SUPABASE_URL:', supabaseUrl ? '✅ Loaded' : '❌ Missing');
+console.log('SUPABASE_ANON_KEY:', supabaseKey ? '✅ Loaded' : '❌ Missing');
+
+if (!supabaseUrl || !supabaseKey) {
+  console.error("❌ Missing Supabase credentials!");
+  process.exit(1);
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+// Test Supabase connection
+(async () => {
+  try {
+    const { data, error } = await supabase.from('assets').select('count').limit(1);
+    if (error) {
+      console.log('⚠️ Supabase assets table:', error.message);
+    } else {
+      console.log('✅ Connected to Supabase successfully');
+    }
+  } catch (err) {
+    console.log('⚠️ Could not verify Supabase connection:', err.message);
+  }
+})();
 
 app.use(cors());
 app.use(express.json());
 
-// -------- Uploaded Images --------
-const uploadsDir = path.join(__dirname, "uploads");
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-app.use("/uploads", express.static(uploadsDir));
-
 // -------- Frontend (React Build) --------
 const clientBuildPath = path.join(__dirname, "../client/build");
 
-// Only serve React build if it exists
-if (fs.existsSync(clientBuildPath)) {
+if (require("fs").existsSync(clientBuildPath)) {
   app.use(express.static(clientBuildPath));
-
-  // Serve React SPA for non-API routes
-  app.use((req, res, next) => {
-    if (req.path.startsWith("/api")) return next();
-    res.sendFile(path.join(clientBuildPath, "index.html"));
-  });
-
-  console.log("✅ React build detected — serving frontend + backend");
+  console.log("✅ Serving React frontend from build folder");
 } else {
-  console.log("⚙️ React build not found — Backend API running fine locally!");
+  console.log("⚙️ React build not found — backend only mode");
 }
 
-// -------- Data Files --------
-const dataPath = path.join(__dirname, "data", "final_assets.json");
-const usersPath = path.join(__dirname, "data", "users.json");
-
-// Helper functions
-const readAssets = () => {
-  if (!fs.existsSync(dataPath)) return [];
-  const data = fs.readFileSync(dataPath, "utf-8");
-  return JSON.parse(data);
-};
-
-const writeAssets = (data) => {
-  fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
-};
-
-const readUsers = () => {
-  if (!fs.existsSync(usersPath)) {
-    console.warn("⚠️ users.json not found! Creating default admin user...");
-    const defaultUsers = [
-      {
-        userId: "admin",
-        password: "admin123",
-        name: "Administrator",
-        role: "Admin",
-        email: "admin@spring8.jp"
-      }
-    ];
-    writeUsers(defaultUsers);
-    return defaultUsers;
+// -------- Multer for Image Uploads --------
+const storage = multer.memoryStorage();
+const upload = multer({ 
+  storage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed!'), false);
+    }
   }
-  const data = fs.readFileSync(usersPath, "utf-8");
-  return JSON.parse(data);
-};
+});
 
-const writeUsers = (data) => {
-  const dataDir = path.join(__dirname, "data");
-  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-  fs.writeFileSync(usersPath, JSON.stringify(data, null, 2));
-};
-
-// Simple token generation (for production, use JWT)
-const generateToken = () => {
-  return crypto.randomBytes(32).toString("hex");
-};
-
-// In-memory token storage (for production, use Redis or database)
+// In-memory session storage
 const activeSessions = new Map();
+const generateToken = () => crypto.randomBytes(32).toString("hex");
 
-// ---------------- AUTHENTICATION ROUTES ----------------
+// ============================================
+// AUTHENTICATION ROUTES
+// ============================================
 
-// Login endpoint
-app.post("/api/auth/login", (req, res) => {
+app.post("/api/auth/login", async (req, res) => {
   try {
     const { userId, password } = req.body;
 
@@ -97,53 +83,58 @@ app.post("/api/auth/login", (req, res) => {
       return res.status(400).json({ error: "User ID and password are required" });
     }
 
-    const users = readUsers();
-    const user = users.find(
-      (u) => u.userId === userId && u.password === password
-    );
+    const { data: users, error } = await supabase
+      .from("users")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("password", password)
+      .limit(1);
 
-    if (!user) {
+    if (error) {
+      console.error("Database error:", error);
+      return res.status(500).json({ error: "Database error" });
+    }
+
+    if (!users || users.length === 0) {
       return res.status(401).json({ error: "Invalid user ID or password" });
     }
 
-    // Generate token
+    const user = users[0];
     const token = generateToken();
     
-    // Store session
     activeSessions.set(token, {
-      userId: user.userId,
+      userId: user.user_id,
       name: user.name,
       role: user.role,
       loginTime: new Date().toISOString(),
     });
 
-    // Return user info without password
-    const { password: _, ...userWithoutPassword } = user;
-
-    console.log(`✅ User logged in: ${user.name} (${user.userId})`);
+    console.log(`✅ User logged in: ${user.name} (${user.user_id})`);
 
     res.json({
       success: true,
       token,
-      user: userWithoutPassword,
+      user: {
+        userId: user.user_id,
+        name: user.name,
+        role: user.role,
+        email: user.email
+      },
     });
   } catch (err) {
     console.error("Login error:", err);
-    res.status(500).json({ error: "Login failed. Please try again." });
+    res.status(500).json({ error: "Login failed" });
   }
 });
 
-// Logout endpoint
 app.post("/api/auth/logout", (req, res) => {
   try {
     const token = req.headers.authorization?.replace("Bearer ", "");
-
     if (token && activeSessions.has(token)) {
       const session = activeSessions.get(token);
       console.log(`👋 User logged out: ${session.name}`);
       activeSessions.delete(token);
     }
-
     res.json({ success: true, message: "Logged out successfully" });
   } catch (err) {
     console.error("Logout error:", err);
@@ -151,108 +142,192 @@ app.post("/api/auth/logout", (req, res) => {
   }
 });
 
-// Verify token endpoint (optional - for checking if session is valid)
 app.get("/api/auth/verify", (req, res) => {
   try {
     const token = req.headers.authorization?.replace("Bearer ", "");
-
     if (!token || !activeSessions.has(token)) {
-      return res.status(401).json({ valid: false, error: "Invalid or expired token" });
+      return res.status(401).json({ valid: false, error: "Invalid token" });
     }
-
-    const session = activeSessions.get(token);
-    res.json({ valid: true, user: session });
+    res.json({ valid: true, user: activeSessions.get(token) });
   } catch (err) {
     console.error("Token verification error:", err);
     res.status(500).json({ valid: false, error: "Verification failed" });
   }
 });
 
-// Middleware to protect routes (optional - if you want to enforce auth on API)
-const authMiddleware = (req, res, next) => {
-  const token = req.headers.authorization?.replace("Bearer ", "");
+// ============================================
+// ASSET ROUTES - USING SUPABASE
+// ============================================
 
-  if (!token || !activeSessions.has(token)) {
-    return res.status(401).json({ error: "Unauthorized. Please login." });
-  }
-
-  req.user = activeSessions.get(token);
-  next();
-};
-
-// ---------------- ASSET ROUTES ----------------
-
-// Get assets (currently unprotected, but you can add authMiddleware)
-app.get("/api/assets", (req, res) => {
+// Get assets from Supabase
+app.get("/api/assets", async (req, res) => {
   try {
-    let assets = readAssets();
     const { building, floor } = req.query;
 
+    let query = supabase.from("assets").select("*");
+
     if (building) {
-      assets = assets.filter((a) =>
-        a.building.toLowerCase().includes(building.toLowerCase())
-      );
+      query = query.ilike("building", `%${building}%`);
     }
     if (floor) {
-      assets = assets.filter(
-        (a) => a.floor.toLowerCase() === floor.toLowerCase()
-      );
+      query = query.ilike("floor", floor);
     }
 
-    res.json(assets);
+    const { data: assets, error } = await query;
+
+    if (error) {
+      console.error("Error fetching assets:", error);
+      return res.status(500).json({ error: "Failed to load assets" });
+    }
+
+    // Transform to camelCase for frontend
+    const transformedAssets = assets.map(asset => ({
+      id: asset.id,
+      name: asset.name,
+      room: asset.room,
+      building: asset.building,
+      floor: asset.floor,
+      lat: asset.lat,
+      lon: asset.lon,
+      type: asset.type,
+      status: asset.status,
+      condition: asset.condition,
+      notes: asset.notes,
+      description: asset.description,
+      imageUrl: asset.image_url,
+      last_updated: asset.last_updated,
+    }));
+
+    res.json(transformedAssets);
   } catch (err) {
     console.error("Error reading assets:", err);
     res.status(500).json({ error: "Failed to load assets" });
   }
 });
 
-// Update asset (you can add authMiddleware here if needed)
-app.put("/api/assets/:id", (req, res) => {
+// Update asset in Supabase
+app.put("/api/assets/:id", async (req, res) => {
   try {
     const assetId = req.params.id;
     const updates = req.body;
 
-    const assets = readAssets();
-    const index = assets.findIndex((a) => a.id === assetId);
-    if (index === -1)
-      return res.status(404).json({ error: "Asset not found" });
-
-    assets[index] = {
-      ...assets[index],
-      ...updates,
+    // Transform camelCase to snake_case
+    const dbUpdates = {
+      ...(updates.name && { name: updates.name }),
+      ...(updates.room !== undefined && { room: updates.room }),
+      ...(updates.building && { building: updates.building }),
+      ...(updates.floor && { floor: updates.floor }),
+      ...(updates.lat !== undefined && { lat: updates.lat }),
+      ...(updates.lon !== undefined && { lon: updates.lon }),
+      ...(updates.type && { type: updates.type }),
+      ...(updates.status && { status: updates.status }),
+      ...(updates.condition && { condition: updates.condition }),
+      ...(updates.notes !== undefined && { notes: updates.notes }),
+      ...(updates.description !== undefined && { description: updates.description }),
       last_updated: new Date().toISOString(),
     };
-    writeAssets(assets);
 
-    res.json(assets[index]);
+    const { data, error } = await supabase
+      .from("assets")
+      .update(dbUpdates)
+      .eq("id", assetId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error updating asset:", error);
+      return res.status(500).json({ error: "Failed to update asset" });
+    }
+
+    if (!data) {
+      return res.status(404).json({ error: "Asset not found" });
+    }
+
+    // Transform back to camelCase
+    const transformedAsset = {
+      id: data.id,
+      name: data.name,
+      room: data.room,
+      building: data.building,
+      floor: data.floor,
+      lat: data.lat,
+      lon: data.lon,
+      type: data.type,
+      status: data.status,
+      condition: data.condition,
+      notes: data.notes,
+      description: data.description,
+      imageUrl: data.image_url,
+      last_updated: data.last_updated,
+    };
+
+    console.log(`✅ Asset ${assetId} updated in Supabase`);
+    res.json(transformedAsset);
   } catch (err) {
     console.error("Error updating asset:", err);
     res.status(500).json({ error: "Failed to update asset" });
   }
 });
 
-// -------- Multer for Image Uploads --------
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    cb(null, `asset-${req.params.id}-${Date.now()}${ext}`);
-  },
-});
-
-const upload = multer({ storage });
-
-app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
+// Upload image to Supabase Storage
+app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res) => {
   try {
     const assetId = req.params.id;
-    const assets = readAssets();
-    const index = assets.findIndex((a) => a.id === assetId);
-    if (index === -1) return res.status(404).json({ error: "Asset not found" });
-    if (!req.file) return res.status(400).json({ error: "No image uploaded" });
+    
+    if (!req.file) {
+      return res.status(400).json({ error: "No image uploaded" });
+    }
 
-    const imageUrl = `${HOST}/uploads/${req.file.filename}`;
-    assets[index].imageUrl = imageUrl;
-    writeAssets(assets);
+    // Check if asset exists
+    const { data: asset, error: fetchError } = await supabase
+      .from("assets")
+      .select("id")
+      .eq("id", assetId)
+      .single();
+
+    if (fetchError || !asset) {
+      return res.status(404).json({ error: "Asset not found" });
+    }
+
+    // Generate unique filename
+    const fileExt = path.extname(req.file.originalname);
+    const fileName = `asset-${assetId}-${Date.now()}${fileExt}`;
+
+    // Upload to Supabase Storage
+    const { data: uploadData, error: uploadError } = await supabase.storage
+      .from("asset-images")
+      .upload(fileName, req.file.buffer, {
+        contentType: req.file.mimetype,
+        upsert: true
+      });
+
+    if (uploadError) {
+      console.error("Upload error:", uploadError);
+      return res.status(500).json({ error: "Failed to upload image: " + uploadError.message });
+    }
+
+    // Get public URL
+    const { data: urlData } = supabase.storage
+      .from("asset-images")
+      .getPublicUrl(fileName);
+
+    const imageUrl = urlData.publicUrl;
+
+    // Update asset with new image URL
+    const { error: updateError } = await supabase
+      .from("assets")
+      .update({ 
+        image_url: imageUrl,
+        last_updated: new Date().toISOString()
+      })
+      .eq("id", assetId);
+
+    if (updateError) {
+      console.error("Error updating asset with image URL:", updateError);
+      return res.status(500).json({ error: "Failed to update asset" });
+    }
+
+    console.log(`✅ Image uploaded for asset ${assetId}: ${imageUrl}`);
 
     res.json({ success: true, imageUrl });
   } catch (err) {
@@ -261,9 +336,33 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), (req, res) => {
   }
 });
 
-// -------- Server Start --------
+// Health check
+app.get("/api/health", (req, res) => {
+  res.json({ 
+    status: "healthy", 
+    timestamp: new Date().toISOString(),
+    database: "supabase",
+    sessions: activeSessions.size
+  });
+});
+
+// Serve React app for non-API routes
+app.use((req, res) => {
+  if (!req.path.startsWith('/api')) {
+    if (require("fs").existsSync(clientBuildPath)) {
+      res.sendFile(path.join(clientBuildPath, "index.html"));
+    } else {
+      res.status(404).json({ error: "Frontend not built yet" });
+    }
+  } else {
+    res.status(404).json({ error: "API endpoint not found" });
+  }
+});
+
+// Start server
 app.listen(PORT, () => {
-  console.log(`🚀 Backend running at ${HOST}`);
+  console.log(`🚀 Server running on port ${PORT}`);
   console.log(`🔐 Authentication enabled`);
-  console.log(`📊 Assets API available at ${HOST}/api/assets`);
+  console.log(`📊 Data Source: Supabase (persistent)`);
+  console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 });

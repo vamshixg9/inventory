@@ -1,6 +1,7 @@
 // client/src/pages/BuildingAssetsPage.js
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { API_BASE_URL } from '../config';
 
 export default function BuildingAssetsPage() {
   const { buildingName } = useParams();
@@ -12,7 +13,7 @@ export default function BuildingAssetsPage() {
     const fetchAssets = async () => {
       try {
         const response = await fetch(
-          `http://localhost:5000/api/assets?building=${encodeURIComponent(decodedName)}`
+          `${API_BASE_URL}/assets?building=${encodeURIComponent(decodedName)}`
         );
         const data = await response.json();
         setAssets(data);

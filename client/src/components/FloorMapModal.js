@@ -2,7 +2,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-
+import { API_BASE_URL } from '../config';
 // Room definitions and category colors (from constants.ts)
 const ROOMS = [
   // Offices & Labs (Blue)
@@ -556,7 +556,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
   useEffect(() => {
     if (!buildingName) return;
     
-    fetch(`http://localhost:5000/api/assets?building=${encodeURIComponent(buildingName)}`)
+    fetch(`${API_BASE_URL}/assets?building=${encodeURIComponent(buildingName)}`)
       .then(res => res.json())
       .then(data => {
         setAssets(data || []);

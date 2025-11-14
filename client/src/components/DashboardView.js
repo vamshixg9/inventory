@@ -1,4 +1,4 @@
-// client/src/components/DashboardView.js - COMPLETE WITH PAGINATION & QR SCANNER
+// client/src/components/DashboardView.js - COMPLETE WITH PAGINATION & QR/BARCODE SCANNER
 import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -66,7 +66,7 @@ export default function DashboardView() {
 
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
-    setTimeout(() => setNotification(null), 3000);
+    setTimeout(() => setNotification(null), 4000);
   };
 
   const handleLogout = () => {
@@ -80,55 +80,97 @@ export default function DashboardView() {
     try {
       const trimmedCode = code.trim();
       if (!trimmedCode) {
-        showNotification("Please enter a valid code", "error");
+        showNotification("⚠️ Please enter a valid code", "error");
         return;
       }
 
       setScanning(true);
+      
       const foundAsset = assets.find(asset => 
         asset.id?.toLowerCase() === trimmedCode.toLowerCase() ||
         asset.name?.toLowerCase().includes(trimmedCode.toLowerCase())
       );
 
       if (foundAsset) {
-        showNotification(`Asset found: ${foundAsset.name}`, "success");
+        showNotification(`✅ Asset Found: ${foundAsset.name}`, "success");
         setShowScanner(false);
         setManualCode('');
         stopCamera();
-        navigate(`/building/${encodeURIComponent(foundAsset.building)}`);
+        // Delay so user can see the success message
+        setTimeout(() => {
+          navigate(`/building/${encodeURIComponent(foundAsset.building)}`);
+        }, 1000);
       } else {
-        showNotification("Asset not found", "error");
+        showNotification(`❌ No asset found for code: ${trimmedCode}`, "error");
+        setScanning(false);
       }
     } catch (err) {
       console.error("Error searching asset:", err);
-      showNotification("Search failed", "error");
-    } finally {
+      showNotification("❌ Search failed - please try again", "error");
       setScanning(false);
     }
   };
 
   const startCameraScanner = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { facingMode: "environment" } 
-      });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
-        showNotification("Camera started - point at QR/barcode", "info");
-      }
+      // Dynamically import html5-qrcode to avoid build issues if not installed
+      const { Html5Qrcode } = await import('html5-qrcode');
+      
+      const html5QrCode = new Html5Qrcode("qr-reader-container");
+      
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 1.777778,
+          // IMPORTANT: Remove formatsToSupport to enable ALL formats
+          // When not specified, html5-qrcode scans ALL supported formats including barcodes
+        },
+        (decodedText) => {
+          // Successfully scanned!
+          console.log("Scanned:", decodedText);
+          
+          // Stop camera first
+          html5QrCode.stop().then(() => {
+            // Show detection notification
+            showNotification("🔍 Code detected - searching asset...", "info");
+            
+            // Wait a moment so user sees the notification, then search
+            setTimeout(() => {
+              searchAssetByCode(decodedText);
+            }, 800);
+          }).catch(err => console.error("Stop error:", err));
+        },
+        (errorMessage) => {
+          // Scanning errors (ignore - happens continuously while scanning)
+        }
+      );
+      
+      showNotification("📸 Point at QR/barcode", "info");
     } catch (err) {
       console.error("Camera error:", err);
-      showNotification("Camera access denied - using manual mode", "error");
+      showNotification("❌ Camera not available - using manual mode", "error");
       setScannerMode('manual');
     }
   };
 
-  const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const tracks = videoRef.current.srcObject.getTracks();
-      tracks.forEach(track => track.stop());
-      videoRef.current.srcObject = null;
+  const stopCamera = async () => {
+    try {
+      // Dynamically import to handle if library not installed
+      const { Html5Qrcode } = await import('html5-qrcode');
+      const html5QrCode = new Html5Qrcode("qr-reader-container");
+      
+      if (html5QrCode.isScanning) {
+        await html5QrCode.stop();
+      }
+    } catch (err) {
+      // Fallback to stopping video element
+      if (videoRef.current && videoRef.current.srcObject) {
+        const tracks = videoRef.current.srcObject.getTracks();
+        tracks.forEach(track => track.stop());
+        videoRef.current.srcObject = null;
+      }
     }
   };
 
@@ -247,21 +289,24 @@ export default function DashboardView() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      {/* Notifications */}
+      {/* Notifications - Higher z-index to show above scanner */}
       <AnimatePresence>
         {notification && (
           <motion.div
             initial={{ opacity: 0, y: -50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -50 }}
-            className="fixed top-4 right-4 z-[9999]"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-[99999]"
           >
             <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${
               notification.type === "success" 
                 ? "bg-gradient-to-r from-green-500 to-emerald-500" 
-                : "bg-gradient-to-r from-red-500 to-pink-500"
-            } text-white font-semibold`}>
+                : notification.type === "error"
+                ? "bg-gradient-to-r from-red-500 to-pink-500"
+                : "bg-gradient-to-r from-blue-500 to-indigo-500"
+            } text-white font-semibold min-w-[280px] justify-center`}>
               {notification.type === "success" && <CheckCircle2 className="w-5 h-5" />}
+              {notification.type === "error" && <AlertCircle className="w-5 h-5" />}
               {notification.message}
             </div>
           </motion.div>
@@ -347,39 +392,15 @@ export default function DashboardView() {
 
                 {scannerMode === 'camera' ? (
                   <div className="space-y-4">
-                    <div className="relative aspect-video bg-gray-900 rounded-2xl overflow-hidden border-4 border-gray-200">
-                      <video
-                        ref={videoRef}
-                        className="w-full h-full object-cover"
-                        playsInline
-                      />
-                      {/* Scanner overlay */}
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="relative w-64 h-64">
-                          {/* Corner brackets */}
-                          <div className="absolute top-0 left-0 w-12 h-12 border-t-4 border-l-4 border-indigo-500 rounded-tl-2xl"></div>
-                          <div className="absolute top-0 right-0 w-12 h-12 border-t-4 border-r-4 border-indigo-500 rounded-tr-2xl"></div>
-                          <div className="absolute bottom-0 left-0 w-12 h-12 border-b-4 border-l-4 border-indigo-500 rounded-bl-2xl"></div>
-                          <div className="absolute bottom-0 right-0 w-12 h-12 border-b-4 border-r-4 border-indigo-500 rounded-br-2xl"></div>
-                          {/* Scanning line animation */}
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <div className="w-full h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent animate-pulse"></div>
-                          </div>
-                        </div>
-                      </div>
-                      {/* Instructions */}
-                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
-                        <div className="bg-black/80 backdrop-blur-sm px-5 py-2.5 rounded-full">
-                          <p className="text-white text-sm font-medium flex items-center gap-2">
-                            <ScanLine className="w-4 h-4 animate-pulse" />
-                            Position code within frame
-                          </p>
-                        </div>
-                      </div>
+                    <div id="qr-reader-container" className="relative aspect-video bg-gray-900 rounded-2xl overflow-hidden border-4 border-gray-200">
+                      {/* html5-qrcode will inject its own video and canvas here */}
                     </div>
                     <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
                       <p className="text-sm text-gray-700 text-center">
-                        <span className="font-semibold">Tip:</span> Hold steady and ensure good lighting for best results
+                        <span className="font-semibold"></span> QR codes & all standard barcodes (EAN, UPC, Code128, etc.)
+                      </p>
+                      <p className="text-xs text-gray-600 text-center mt-1">
+                        Hold steady and ensure good lighting for best results
                       </p>
                     </div>
                   </div>
@@ -432,7 +453,7 @@ export default function DashboardView() {
                     </button>
                     <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
                       <p className="text-xs text-gray-600 text-center">
-                        You can search by asset ID, name, or barcode number
+                        💡 You can search by asset ID, name, barcode, or QR code
                       </p>
                     </div>
                   </div>

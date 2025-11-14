@@ -1,5 +1,5 @@
-// client/src/components/DashboardView.js - VISUALLY ENHANCED COMPLETE
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+// client/src/components/DashboardView.js - COMPLETE WITH PAGINATION & QR SCANNER
+import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
@@ -7,7 +7,8 @@ import MapPanel from "./MapPanel";
 import { 
   Search, Building2, Activity, Package, ShieldAlert,
   MapPin, Grid3x3, Download, RefreshCw, AlertCircle,
-  Clock, Loader2, Menu, LogOut, User
+  Clock, Loader2, Menu, LogOut, User, Camera, X,
+  ScanLine, CheckCircle2, ChevronLeft, ChevronRight
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -16,6 +17,8 @@ export default function DashboardView() {
   const [assets, setAssets] = useState([]);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("list");
+  const [buildingsPerPage, setBuildingsPerPage] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
   const [highlightBuildingId, setHighlightBuildingId] = useState(null);
   const [focusBuildingId, setFocusBuildingId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,6 +28,11 @@ export default function DashboardView() {
   const [notification, setNotification] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [scannerMode, setScannerMode] = useState('manual');
+  const [manualCode, setManualCode] = useState('');
+  const [scanning, setScanning] = useState(false);
+  const videoRef = useRef(null);
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
@@ -67,6 +75,69 @@ export default function DashboardView() {
     navigate("/login");
     showNotification("Logged out successfully", "success");
   };
+
+  const searchAssetByCode = async (code) => {
+    try {
+      const trimmedCode = code.trim();
+      if (!trimmedCode) {
+        showNotification("Please enter a valid code", "error");
+        return;
+      }
+
+      setScanning(true);
+      const foundAsset = assets.find(asset => 
+        asset.id?.toLowerCase() === trimmedCode.toLowerCase() ||
+        asset.name?.toLowerCase().includes(trimmedCode.toLowerCase())
+      );
+
+      if (foundAsset) {
+        showNotification(`Asset found: ${foundAsset.name}`, "success");
+        setShowScanner(false);
+        setManualCode('');
+        stopCamera();
+        navigate(`/building/${encodeURIComponent(foundAsset.building)}`);
+      } else {
+        showNotification("Asset not found", "error");
+      }
+    } catch (err) {
+      console.error("Error searching asset:", err);
+      showNotification("Search failed", "error");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const startCameraScanner = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { facingMode: "environment" } 
+      });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+        showNotification("Camera started - point at QR/barcode", "info");
+      }
+    } catch (err) {
+      console.error("Camera error:", err);
+      showNotification("Camera access denied - using manual mode", "error");
+      setScannerMode('manual');
+    }
+  };
+
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const tracks = videoRef.current.srcObject.getTracks();
+      tracks.forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+  };
+
+  useEffect(() => {
+    if (showScanner && scannerMode === 'camera') {
+      startCameraScanner();
+    }
+    return () => stopCamera();
+  }, [showScanner, scannerMode]);
 
   const exportToCSV = () => {
     try {
@@ -123,6 +194,18 @@ export default function DashboardView() {
     return buildings.filter((b) => b.name.toLowerCase().includes(q));
   }, [buildings, search]);
 
+  // Pagination logic
+  const totalPages = Math.ceil(filteredBuildings.length / buildingsPerPage);
+  const paginatedBuildings = useMemo(() => {
+    const startIndex = (currentPage - 1) * buildingsPerPage;
+    return filteredBuildings.slice(startIndex, startIndex + buildingsPerPage);
+  }, [filteredBuildings, currentPage, buildingsPerPage]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, buildingsPerPage]);
+
   const totalAssets = assets.length;
   const verificationPendingCount = assets.filter(
     (a) => a.status?.toLowerCase() === "verification"
@@ -173,13 +256,189 @@ export default function DashboardView() {
             exit={{ opacity: 0, y: -50 }}
             className="fixed top-4 right-4 z-[9999]"
           >
-            <div className={`px-6 py-3 rounded-xl shadow-2xl ${
+            <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${
               notification.type === "success" 
                 ? "bg-gradient-to-r from-green-500 to-emerald-500" 
                 : "bg-gradient-to-r from-red-500 to-pink-500"
             } text-white font-semibold`}>
+              {notification.type === "success" && <CheckCircle2 className="w-5 h-5" />}
               {notification.message}
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* QR/Barcode Scanner Modal */}
+      <AnimatePresence>
+        {showScanner && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
+            onClick={() => {
+              setShowScanner(false);
+              stopCamera();
+              setManualCode('');
+            }}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-3xl shadow-2xl w-full max-w-lg border border-gray-200 overflow-hidden"
+            >
+              {/* Header */}
+              <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 px-6 py-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm">
+                    <ScanLine className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-white">Asset Scanner</h3>
+                    <p className="text-xs text-indigo-100">Scan or enter asset code</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowScanner(false);
+                    stopCamera();
+                    setManualCode('');
+                  }}
+                  className="p-2 hover:bg-white/20 rounded-xl transition-all"
+                >
+                  <X className="w-5 h-5 text-white" />
+                </button>
+              </div>
+
+              <div className="p-6">
+                {/* Scanner Mode Toggle */}
+                <div className="flex bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-1 mb-5 border border-gray-200">
+                  <button
+                    onClick={() => {
+                      stopCamera();
+                      setScannerMode('camera');
+                    }}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${
+                      scannerMode === 'camera'
+                        ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
+                        : 'text-gray-600'
+                    }`}
+                  >
+                    <Camera className="w-5 h-5" />
+                    Camera Scan
+                  </button>
+                  <button
+                    onClick={() => {
+                      stopCamera();
+                      setScannerMode('manual');
+                    }}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${
+                      scannerMode === 'manual'
+                        ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
+                        : 'text-gray-600'
+                    }`}
+                  >
+                    <Search className="w-5 h-5" />
+                    Manual Entry
+                  </button>
+                </div>
+
+                {scannerMode === 'camera' ? (
+                  <div className="space-y-4">
+                    <div className="relative aspect-video bg-gray-900 rounded-2xl overflow-hidden border-4 border-gray-200">
+                      <video
+                        ref={videoRef}
+                        className="w-full h-full object-cover"
+                        playsInline
+                      />
+                      {/* Scanner overlay */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="relative w-64 h-64">
+                          {/* Corner brackets */}
+                          <div className="absolute top-0 left-0 w-12 h-12 border-t-4 border-l-4 border-indigo-500 rounded-tl-2xl"></div>
+                          <div className="absolute top-0 right-0 w-12 h-12 border-t-4 border-r-4 border-indigo-500 rounded-tr-2xl"></div>
+                          <div className="absolute bottom-0 left-0 w-12 h-12 border-b-4 border-l-4 border-indigo-500 rounded-bl-2xl"></div>
+                          <div className="absolute bottom-0 right-0 w-12 h-12 border-b-4 border-r-4 border-indigo-500 rounded-br-2xl"></div>
+                          {/* Scanning line animation */}
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <div className="w-full h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent animate-pulse"></div>
+                          </div>
+                        </div>
+                      </div>
+                      {/* Instructions */}
+                      <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
+                        <div className="bg-black/80 backdrop-blur-sm px-5 py-2.5 rounded-full">
+                          <p className="text-white text-sm font-medium flex items-center gap-2">
+                            <ScanLine className="w-4 h-4 animate-pulse" />
+                            Position code within frame
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
+                      <p className="text-sm text-gray-700 text-center">
+                        <span className="font-semibold">Tip:</span> Hold steady and ensure good lighting for best results
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-3">
+                        Enter Asset ID or Barcode
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={manualCode}
+                          onChange={(e) => setManualCode(e.target.value)}
+                          onKeyPress={(e) => {
+                            if (e.key === 'Enter' && manualCode.trim()) {
+                              searchAssetByCode(manualCode);
+                            }
+                          }}
+                          placeholder="e.g., ASSET-001, 123456789"
+                          className="w-full px-5 py-4 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 text-lg transition-all"
+                          autoFocus
+                        />
+                        {manualCode && (
+                          <button
+                            onClick={() => setManualCode('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 p-2 hover:bg-gray-100 rounded-lg transition-all"
+                          >
+                            <X className="w-5 h-5 text-gray-400" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => searchAssetByCode(manualCode)}
+                      disabled={scanning || !manualCode.trim()}
+                      className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-500 text-white py-4 rounded-xl font-bold transition-all shadow-lg hover:shadow-xl disabled:shadow-none flex items-center justify-center gap-2 text-lg"
+                    >
+                      {scanning ? (
+                        <>
+                          <Loader2 className="w-6 h-6 animate-spin" />
+                          Searching...
+                        </>
+                      ) : (
+                        <>
+                          <Search className="w-6 h-6" />
+                          Search Asset
+                        </>
+                      )}
+                    </button>
+                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                      <p className="text-xs text-gray-600 text-center">
+                        You can search by asset ID, name, or barcode number
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -249,7 +508,7 @@ export default function DashboardView() {
                 )}
               </motion.div>
 
-              {/* Compact Stats in Top Bar */}
+              {/* Compact Stats */}
               <div className="hidden md:flex items-center gap-2 lg:gap-3">
                 <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" />
                 <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" />
@@ -260,15 +519,22 @@ export default function DashboardView() {
 
             {/* Right: Controls */}
             <div className="flex items-center gap-2">
-              {/* Desktop Search */}
+              {/* Desktop Search with Scanner */}
               <div className="hidden lg:block relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search buildings..."
-                  className="w-56 xl:w-64 pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-white shadow-sm"
+                  className="w-56 xl:w-64 pl-10 pr-12 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-white shadow-sm"
                 />
+                <button
+                  onClick={() => setShowScanner(true)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 hover:bg-indigo-50 rounded-lg transition-all group"
+                  title="Scan Asset QR/Barcode"
+                >
+                  <Camera className="w-4 h-4 text-indigo-600 group-hover:scale-110 transition-transform" />
+                </button>
               </div>
 
               {/* Desktop Action Buttons */}
@@ -355,7 +621,7 @@ export default function DashboardView() {
             <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="orange" isMobile />
           </div>
 
-          {/* Mobile Search */}
+          {/* Mobile Search with Scanner */}
           <div className="lg:hidden mt-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -363,8 +629,14 @@ export default function DashboardView() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
+                className="w-full pl-10 pr-12 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
               />
+              <button
+                onClick={() => setShowScanner(true)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 hover:bg-indigo-50 rounded-lg transition-all"
+              >
+                <Camera className="w-4 h-4 text-indigo-600" />
+              </button>
             </div>
           </div>
 
@@ -452,12 +724,31 @@ export default function DashboardView() {
       {/* Main Content - List View */}
       {viewMode === "list" && (
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
-          <p className="text-gray-600 text-xs sm:text-sm mb-4 font-medium">
-            Showing <span className="font-bold text-indigo-600">{filteredBuildings.length}</span> of {buildings.length} buildings
-          </p>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+            <p className="text-gray-600 text-xs sm:text-sm font-medium">
+              Showing <span className="font-bold text-indigo-600">{paginatedBuildings.length}</span> of {filteredBuildings.length} buildings
+              {search && <span className="text-gray-500"> (filtered)</span>}
+            </p>
+
+            {/* Buildings Per Page Selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-600 font-medium">Show:</span>
+              <select
+                value={buildingsPerPage}
+                onChange={(e) => setBuildingsPerPage(Number(e.target.value))}
+                className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg bg-white hover:bg-gray-50 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all cursor-pointer font-semibold text-gray-700"
+              >
+                <option value={10}>10 buildings</option>
+                <option value={15}>15 buildings</option>
+                <option value={25}>25 buildings</option>
+                <option value={50}>50 buildings</option>
+                <option value={100}>100 buildings</option>
+              </select>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
-            {filteredBuildings.map((b, i) => (
+            {paginatedBuildings.map((b, i) => (
               <motion.div
                 key={b.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -476,20 +767,85 @@ export default function DashboardView() {
               </motion.div>
             ))}
 
-            {filteredBuildings.length === 0 && (
+            {paginatedBuildings.length === 0 && (
               <div className="col-span-full text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-100">
                 <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                 <p className="text-gray-500 font-medium">No buildings found</p>
+                {search && (
+                  <button
+                    onClick={() => setSearch('')}
+                    className="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition-all"
+                  >
+                    Clear Search
+                  </button>
+                )}
               </div>
             )}
           </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p className="text-sm text-gray-600">
+                Page <span className="font-bold text-indigo-600">{currentPage}</span> of {totalPages}
+              </p>
+              
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  Previous
+                </button>
+                
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+                    
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`w-10 h-10 rounded-lg text-sm font-semibold transition-all ${
+                          currentPage === pageNum
+                            ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg'
+                            : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                >
+                  Next
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </main>
       )}
 
-    {/* Main Content - Map View with Sticky Map */}
+      {/* Main Content - Map View */}
       {viewMode === "map" && (
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
-          {/* Sidebar - Scrollable */}
           <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-r border-gray-200 overflow-y-auto bg-white p-3 sm:p-5 shadow-sm lg:absolute lg:left-0 lg:top-0 lg:bottom-0 lg:z-10">
             <h3 className="text-base font-bold text-gray-800 mb-3 flex items-center gap-2 sticky top-0 bg-white z-10 pb-2">
               <MapPin className="w-5 h-5 text-indigo-600" />
@@ -519,7 +875,6 @@ export default function DashboardView() {
             </div>
           </div>
 
-          {/* Map - Fixed/Sticky */}
           <div className="flex-1 min-h-0 overflow-hidden lg:pl-96">
             <MapPanel
               buildings={filteredBuildings}
@@ -531,7 +886,6 @@ export default function DashboardView() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

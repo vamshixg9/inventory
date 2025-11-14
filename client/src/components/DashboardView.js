@@ -1,4 +1,4 @@
-// client/src/components/DashboardView.js - PRODUCTION READY
+// client/src/components/DashboardView.js - VISUALLY ENHANCED COMPLETE
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -7,7 +7,7 @@ import MapPanel from "./MapPanel";
 import { 
   Search, Building2, Activity, Package, ShieldAlert,
   MapPin, Grid3x3, Download, RefreshCw, AlertCircle,
-  Clock, X, Loader2, Menu, LogOut, User
+  Clock, Loader2, Menu, LogOut, User
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -133,10 +133,10 @@ export default function DashboardView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-blue-50/30 to-gray-50 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-blue-600 animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 text-base sm:text-lg font-medium">Loading dashboard...</p>
+          <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-indigo-600 animate-spin mx-auto mb-4" />
+          <p className="text-gray-700 text-base sm:text-lg font-semibold">Loading dashboard...</p>
         </div>
       </div>
     );
@@ -144,16 +144,16 @@ export default function DashboardView() {
 
   if (error && assets.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 via-blue-50/30 to-gray-50 p-4">
-        <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8 max-w-md w-full text-center">
-          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-6 h-6 sm:w-8 sm:h-8 text-red-600" />
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 max-w-md w-full text-center border border-gray-100">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <AlertCircle className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2">Connection Error</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Connection Error</h2>
           <p className="text-sm sm:text-base text-gray-600 mb-6">{error}</p>
           <button
             onClick={() => fetchAssets()}
-            className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-xl font-medium hover:from-blue-700 hover:to-blue-800 transition-all w-full sm:w-auto"
+            className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 w-full sm:w-auto"
           >
             Try Again
           </button>
@@ -163,7 +163,7 @@ export default function DashboardView() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-50 via-blue-50/30 to-gray-50">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-indigo-50 via-white to-purple-50">
       {/* Notifications */}
       <AnimatePresence>
         {notification && (
@@ -174,8 +174,10 @@ export default function DashboardView() {
             className="fixed top-4 right-4 z-[9999]"
           >
             <div className={`px-6 py-3 rounded-xl shadow-2xl ${
-              notification.type === "success" ? "bg-green-500" : "bg-red-500"
-            } text-white font-medium`}>
+              notification.type === "success" 
+                ? "bg-gradient-to-r from-green-500 to-emerald-500" 
+                : "bg-gradient-to-r from-red-500 to-pink-500"
+            } text-white font-semibold`}>
               {notification.message}
             </div>
           </motion.div>
@@ -189,7 +191,7 @@ export default function DashboardView() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
             onClick={() => setShowLogoutConfirm(false)}
           >
             <motion.div
@@ -197,24 +199,24 @@ export default function DashboardView() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full"
+              className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full border border-gray-100"
             >
               <div className="text-center">
-                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <LogOut className="w-8 h-8 text-red-600" />
+                <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                  <LogOut className="w-8 h-8 text-white" />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">Logout Confirmation</h3>
                 <p className="text-gray-600 mb-6">Are you sure you want to logout?</p>
                 <div className="flex gap-3">
                   <button
                     onClick={() => setShowLogoutConfirm(false)}
-                    className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-all"
+                    className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleLogout}
-                    className="flex-1 px-4 py-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-xl font-medium transition-all"
+                    className="flex-1 px-4 py-3 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white rounded-xl font-semibold transition-all shadow-lg"
                   >
                     Logout
                   </button>
@@ -226,7 +228,7 @@ export default function DashboardView() {
       </AnimatePresence>
 
       {/* Header */}
-      <header className="bg-white/80 backdrop-blur-xl border-b border-gray-200 shadow-sm sticky top-0 z-50">
+      <header className="bg-white shadow-sm sticky top-0 z-50 border-b border-gray-100">
         <div className="w-full px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between gap-4">
             {/* Left: Title & Stats */}
@@ -236,7 +238,7 @@ export default function DashboardView() {
                 animate={{ opacity: 1, x: 0 }}
                 className="flex-shrink-0"
               >
-                <h1 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
+                <h1 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
                   SPring-8
                 </h1>
                 {lastUpdated && (
@@ -252,7 +254,7 @@ export default function DashboardView() {
                 <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" />
                 <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" />
                 <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verify" color="green" />
-                <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="yellow" />
+                <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="orange" />
               </div>
             </div>
 
@@ -265,7 +267,7 @@ export default function DashboardView() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search buildings..."
-                  className="w-56 xl:w-64 pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-white/50"
+                  className="w-56 xl:w-64 pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-white shadow-sm"
                 />
               </div>
 
@@ -274,7 +276,7 @@ export default function DashboardView() {
                 <button
                   onClick={exportToCSV}
                   disabled={filteredBuildings.length === 0}
-                  className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-all disabled:opacity-50"
+                  className="p-2 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl transition-all disabled:opacity-50 shadow-sm border border-gray-200"
                   title="Export CSV"
                 >
                   <Download className="w-4 h-4" />
@@ -283,18 +285,18 @@ export default function DashboardView() {
                 <button
                   onClick={() => fetchAssets(true)}
                   disabled={refreshing}
-                  className="p-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-all disabled:opacity-50"
+                  className="p-2 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl transition-all disabled:opacity-50 shadow-sm border border-gray-200"
                   title="Refresh"
                 >
                   <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                 </button>
                 
-                <div className="flex bg-gray-100 rounded-lg overflow-hidden p-0.5">
+                <div className="flex bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl overflow-hidden p-0.5 shadow-sm border border-gray-200">
                   <button
                     onClick={() => setViewMode("list")}
-                    className={`p-2 rounded transition-all ${
+                    className={`p-2 rounded-lg transition-all ${
                       viewMode === "list"
-                        ? "bg-white text-blue-600 shadow-sm"
+                        ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
                         : "text-gray-600 hover:text-gray-900"
                     }`}
                     title="List View"
@@ -303,9 +305,9 @@ export default function DashboardView() {
                   </button>
                   <button
                     onClick={() => setViewMode("map")}
-                    className={`p-2 rounded transition-all ${
+                    className={`p-2 rounded-lg transition-all ${
                       viewMode === "map"
-                        ? "bg-white text-blue-600 shadow-sm"
+                        ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
                         : "text-gray-600 hover:text-gray-900"
                     }`}
                     title="Map View"
@@ -317,8 +319,8 @@ export default function DashboardView() {
 
               {/* User & Logout - Desktop */}
               <div className="hidden lg:flex items-center gap-2 ml-2 pl-2 border-l border-gray-200">
-                <div className="flex items-center gap-2 px-2 py-1 bg-gray-100 rounded-lg">
-                  <div className="w-7 h-7 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full flex items-center justify-center">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl border border-indigo-100">
+                  <div className="w-7 h-7 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-full flex items-center justify-center shadow-md">
                     <User className="w-4 h-4 text-white" />
                   </div>
                   <div className="hidden xl:block">
@@ -328,7 +330,7 @@ export default function DashboardView() {
                 </div>
                 <button
                   onClick={() => setShowLogoutConfirm(true)}
-                  className="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-all"
+                  className="p-2 bg-gradient-to-br from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 text-red-600 rounded-xl transition-all shadow-sm border border-red-100"
                   title="Logout"
                 >
                   <LogOut className="w-4 h-4" />
@@ -338,7 +340,7 @@ export default function DashboardView() {
               {/* Mobile Menu Toggle */}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-all"
+                className="lg:hidden p-2 rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 transition-all shadow-sm border border-gray-200"
               >
                 <Menu className="w-5 h-5 text-gray-700" />
               </button>
@@ -350,7 +352,7 @@ export default function DashboardView() {
             <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" isMobile />
             <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" isMobile />
             <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verify" color="green" isMobile />
-            <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="yellow" isMobile />
+            <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="orange" isMobile />
           </div>
 
           {/* Mobile Search */}
@@ -361,7 +363,7 @@ export default function DashboardView() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 bg-white"
+                className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
               />
             </div>
           </div>
@@ -375,9 +377,9 @@ export default function DashboardView() {
                 exit={{ opacity: 0, height: 0 }}
                 className="lg:hidden mt-3 overflow-hidden"
               >
-                <div className="flex flex-col gap-2 p-3 bg-gray-50 rounded-xl">
-                  <div className="flex items-center gap-3 mb-2 px-4 py-3 bg-white rounded-lg">
-                    <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-full flex items-center justify-center">
+                <div className="flex flex-col gap-2 p-3 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl shadow-sm border border-gray-200">
+                  <div className="flex items-center gap-3 mb-2 px-4 py-3 bg-white rounded-xl shadow-sm border border-gray-200">
+                    <div className="w-10 h-10 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-full flex items-center justify-center shadow-md">
                       <User className="w-5 h-5 text-white" />
                     </div>
                     <div>
@@ -389,10 +391,10 @@ export default function DashboardView() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setViewMode("list")}
-                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium ${
+                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${
                         viewMode === "list"
-                          ? "bg-blue-600 text-white shadow-md"
-                          : "bg-white text-gray-700"
+                          ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
+                          : "bg-white text-gray-700 border border-gray-200"
                       }`}
                     >
                       <Grid3x3 className="w-4 h-4" />
@@ -400,10 +402,10 @@ export default function DashboardView() {
                     </button>
                     <button
                       onClick={() => setViewMode("map")}
-                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium ${
+                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${
                         viewMode === "map"
-                          ? "bg-blue-600 text-white shadow-md"
-                          : "bg-white text-gray-700"
+                          ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
+                          : "bg-white text-gray-700 border border-gray-200"
                       }`}
                     >
                       <MapPin className="w-4 h-4" />
@@ -415,7 +417,7 @@ export default function DashboardView() {
                     <button
                       onClick={exportToCSV}
                       disabled={filteredBuildings.length === 0}
-                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-100 text-gray-700 rounded-lg text-sm font-medium disabled:opacity-50"
+                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-semibold disabled:opacity-50 shadow-sm border border-gray-200"
                     >
                       <Download className="w-4 h-4" />
                       Export
@@ -423,7 +425,7 @@ export default function DashboardView() {
                     <button
                       onClick={() => fetchAssets(true)}
                       disabled={refreshing}
-                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-100 text-gray-700 rounded-lg text-sm font-medium"
+                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-semibold shadow-sm border border-gray-200"
                     >
                       <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                       Refresh
@@ -435,7 +437,7 @@ export default function DashboardView() {
                       setMobileMenuOpen(false);
                       setShowLogoutConfirm(true);
                     }}
-                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-sm font-medium"
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-br from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 text-red-600 rounded-xl text-sm font-semibold shadow-sm border border-red-200"
                   >
                     <LogOut className="w-4 h-4" />
                     Logout
@@ -450,11 +452,11 @@ export default function DashboardView() {
       {/* Main Content - List View */}
       {viewMode === "list" && (
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
-          <p className="text-gray-600 text-xs sm:text-sm mb-4">
-            Showing <span className="font-bold">{filteredBuildings.length}</span> of {buildings.length} buildings
+          <p className="text-gray-600 text-xs sm:text-sm mb-4 font-medium">
+            Showing <span className="font-bold text-indigo-600">{filteredBuildings.length}</span> of {buildings.length} buildings
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
             {filteredBuildings.map((b, i) => (
               <motion.div
                 key={b.id}
@@ -475,48 +477,50 @@ export default function DashboardView() {
             ))}
 
             {filteredBuildings.length === 0 && (
-              <div className="col-span-full text-center py-12">
-                <Building2 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-gray-500">No buildings found</p>
+              <div className="col-span-full text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-100">
+                <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                <p className="text-gray-500 font-medium">No buildings found</p>
               </div>
             )}
           </div>
         </main>
       )}
 
-      {/* Main Content - Map View */}
+    {/* Main Content - Map View with Sticky Map */}
       {viewMode === "map" && (
-        <div className="flex flex-1 flex-col lg:flex-row overflow-hidden">
-          <div className="w-full lg:w-96 border-b lg:border-r border-gray-200 overflow-y-auto bg-white/80 p-3 sm:p-5 max-h-[40vh] lg:max-h-none">
-            <h3 className="text-base font-bold text-gray-800 mb-3 flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-blue-600" />
+        <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
+          {/* Sidebar - Scrollable */}
+          <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-r border-gray-200 overflow-y-auto bg-white p-3 sm:p-5 shadow-sm lg:absolute lg:left-0 lg:top-0 lg:bottom-0 lg:z-10">
+            <h3 className="text-base font-bold text-gray-800 mb-3 flex items-center gap-2 sticky top-0 bg-white z-10 pb-2">
+              <MapPin className="w-5 h-5 text-indigo-600" />
               Buildings ({filteredBuildings.length})
             </h3>
             
-            <div className="space-y-2">
+            <div className="space-y-2 pb-4">
               {filteredBuildings.map((b) => (
                 <div
                   key={b.id}
                   className={`flex items-center gap-3 cursor-pointer rounded-xl p-2 sm:p-3 transition-all ${
                     highlightBuildingId === b.id
-                      ? "bg-blue-50 border-2 border-blue-400"
-                      : "bg-white border border-gray-200"
+                      ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
+                      : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
                   }`}
                   onMouseEnter={() => setHighlightBuildingId(b.id)}
                   onMouseLeave={() => setHighlightBuildingId(null)}
                   onClick={() => setFocusBuildingId(b.id)}
                 >
-                  <img src={b.image} alt={b.name} className="w-16 h-16 object-cover rounded-lg" />
+                  <img src={b.image} alt={b.name} className="w-16 h-16 object-cover rounded-lg shadow-sm" />
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-sm truncate">{b.name}</h4>
-                    <p className="text-xs text-gray-500">{b.total} assets</p>
+                    <h4 className="font-semibold text-sm truncate text-gray-900">{b.name}</h4>
+                    <p className="text-xs text-gray-500 font-medium">{b.total} assets</p>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="flex-1 h-[60vh] lg:h-auto">
+          {/* Map - Fixed/Sticky */}
+          <div className="flex-1 min-h-0 overflow-hidden lg:pl-96">
             <MapPanel
               buildings={filteredBuildings}
               focusBuildingId={focusBuildingId}
@@ -527,58 +531,59 @@ export default function DashboardView() {
           </div>
         </div>
       )}
+
     </div>
   );
 }
 
-// Compact Stat Component for Top Bar
+// Compact Stat Component
 function CompactStat({ icon, value, label, color, isMobile }) {
   const colors = {
     blue: "from-blue-500 to-blue-600",
     purple: "from-purple-500 to-purple-600",
-    green: "from-green-500 to-green-600",
-    yellow: "from-yellow-500 to-yellow-600",
+    green: "from-green-500 to-emerald-600",
+    orange: "from-orange-500 to-amber-600",
   };
 
   if (isMobile) {
     return (
-      <div className="bg-white/80 backdrop-blur-sm rounded-lg p-2 border border-gray-200/50 text-center">
-        <div className={`p-1.5 rounded-md bg-gradient-to-br ${colors[color]} w-fit mx-auto mb-1`}>
+      <div className="bg-white rounded-xl p-2 border border-gray-200 text-center shadow-sm">
+        <div className={`p-1.5 rounded-lg bg-gradient-to-br ${colors[color]} w-fit mx-auto mb-1 shadow-md`}>
           {React.cloneElement(icon, { className: "w-3.5 h-3.5 text-white" })}
         </div>
         <p className="text-base font-bold text-gray-900">{value}</p>
-        <p className="text-[10px] text-gray-600 leading-tight">{label}</p>
+        <p className="text-[10px] text-gray-600 leading-tight font-medium">{label}</p>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-1.5 border border-gray-200/50">
-      <div className={`p-1.5 rounded-md bg-gradient-to-br ${colors[color]}`}>
+    <div className="flex items-center gap-2 bg-white rounded-xl px-3 py-1.5 border border-gray-200 shadow-sm">
+      <div className={`p-1.5 rounded-lg bg-gradient-to-br ${colors[color]} shadow-md`}>
         {React.cloneElement(icon, { className: "w-3.5 h-3.5 text-white" })}
       </div>
       <div>
         <p className="text-sm font-bold text-gray-900 leading-tight">{value}</p>
-        <p className="text-xs text-gray-600 leading-tight">{label}</p>
+        <p className="text-xs text-gray-600 leading-tight font-medium">{label}</p>
       </div>
     </div>
   );
 }
 
-// Building Card Component (Compact & Clean)
+// Building Card Component
 function BuildingCard({ building, onShowMap }) {
   return (
-    <div className="group bg-white rounded-xl overflow-hidden border border-gray-200 hover:shadow-xl hover:border-blue-200 transition-all h-full flex flex-col">
+    <div className="group bg-white rounded-2xl overflow-hidden border border-gray-200 hover:border-indigo-300 hover:shadow-2xl transition-all duration-300 h-full flex flex-col">
       <div className="relative h-44 flex-shrink-0 bg-gray-100 overflow-hidden">
         <img
           src={building.image}
           alt={building.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400&h=300&fit=crop';
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
         <div className="absolute bottom-3 left-3 right-3">
           <h3 className="text-white font-bold text-lg drop-shadow-lg truncate">
             {building.name}
@@ -589,10 +594,12 @@ function BuildingCard({ building, onShowMap }) {
       <div className="p-4 flex-1 flex flex-col">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <Package className="w-4 h-4 text-blue-600" />
+            <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-lg shadow-md">
+              <Package className="w-4 h-4 text-white" />
+            </div>
             <span className="text-2xl font-bold text-gray-900">{building.total}</span>
           </div>
-          <span className="text-sm text-gray-600">Assets</span>
+          <span className="text-sm text-gray-600 font-medium">Assets</span>
         </div>
 
         <p className="text-gray-600 text-sm leading-relaxed mb-4 flex-1">
@@ -602,14 +609,14 @@ function BuildingCard({ building, onShowMap }) {
         <div className="flex gap-2">
           <button
             onClick={onShowMap}
-            className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg transition-all flex items-center justify-center gap-2 text-sm"
+            className="flex-1 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 font-semibold py-2 rounded-xl transition-all flex items-center justify-center gap-2 text-sm shadow-sm border border-gray-200"
           >
             <MapPin className="w-4 h-4" />
             Map
           </button>
           <a
             href={`/building/${encodeURIComponent(building.name)}`}
-            className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium py-2 rounded-lg transition-all flex items-center justify-center gap-2 shadow-lg text-sm"
+            className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold py-2 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg hover:shadow-xl text-sm"
           >
             <Grid3x3 className="w-4 h-4" />
             View

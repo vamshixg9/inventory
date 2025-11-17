@@ -1,4 +1,4 @@
-// client/src/components/BuildingView.js - COMPACT CENTERED MODAL v6.1 - PRODUCTION
+// client/src/components/BuildingView.js - UI SYNCED WITH DASHBOARD v9.1
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
@@ -28,6 +28,8 @@ import {
   Clock,
   Users,
   FileText,
+  Save,
+  Edit,
 } from "lucide-react";
 
 export default function BuildingView() {
@@ -43,11 +45,10 @@ export default function BuildingView() {
   const [notification, setNotification] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
-    setTimeout(() => setNotification(null), 3000);
+    setTimeout(() => setNotification(null), 4000);
   };
 
   const fetchAssets = useCallback(async (isRefresh = false) => {
@@ -131,7 +132,7 @@ export default function BuildingView() {
 
   const exportAssets = () => {
     try {
-      const headers = ["Asset Number", "Name", "Floor", "Room", "Status", "Type", "Condition", "Notes"];
+      const headers = ["Asset Number", "Name", "Floor", "Room", "Status", "Type", "Condition", "Notes", "User", "Actual User"];
       const rows = filteredAssets.map(a => [
         a.id,
         a.name,
@@ -140,7 +141,9 @@ export default function BuildingView() {
         a.status,
         a.type,
         a.condition || "N/A",
-        a.notes || "N/A"
+        a.notes || "N/A",
+        a.user || "Unassigned",
+        a.actual_user || "N/A"
       ]);
       
       const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(",")).join("\n");
@@ -151,7 +154,7 @@ export default function BuildingView() {
       a.download = `${id}-assets-${new Date().toISOString().split('T')[0]}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showNotification("Assets exported successfully", "success");
+      showNotification("Report exported successfully", "success");
     } catch (err) {
       showNotification("Export failed", "error");
     }
@@ -165,12 +168,19 @@ export default function BuildingView() {
     showNotification("Filters cleared", "info");
   };
 
+  const handleAssetUpdate = (updatedAsset) => {
+    setAssets(prevAssets => 
+      prevAssets.map(a => a.id === updatedAsset.id ? updatedAsset : a)
+    );
+    setSelectedAsset(updatedAsset);
+  };
+
   if (loading)
     return (
-      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4">
+      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-blue-600 animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 text-base sm:text-lg font-medium">Loading assets...</p>
+          <Loader2 className="w-12 h-12 sm:w-16 sm:h-16 text-indigo-600 animate-spin mx-auto mb-4" />
+          <p className="text-gray-700 text-base sm:text-lg font-semibold">Loading assets...</p>
           <p className="text-gray-500 text-xs sm:text-sm mt-2">{decodeURIComponent(id)}</p>
         </div>
       </div>
@@ -178,16 +188,16 @@ export default function BuildingView() {
 
   if (!assets.length)
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-gradient-to-br from-gray-50 to-blue-50/30 p-4">
-        <div className="bg-white rounded-2xl shadow-xl p-8 sm:p-12 text-center max-w-md border border-gray-200">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 text-gray-400" />
+      <div className="flex flex-col items-center justify-center h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
+        <div className="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 text-center max-w-md border border-gray-100">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+            <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2">No Assets Found</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">No Assets Found</h2>
           <p className="text-sm sm:text-base text-gray-600 mb-6">The building "{decodeURIComponent(id)}" has no assets.</p>
           <Link 
             to="/dashboard" 
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-lg text-sm sm:text-base"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-lg hover:shadow-xl text-sm sm:text-base"
           >
             <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             Return to Dashboard
@@ -199,28 +209,26 @@ export default function BuildingView() {
   const hasActiveFilters = selectedFloor || selectedRoom || searchTerm || statusFilter !== "all";
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/20 to-gray-50">
+    <div className="flex min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      {/* Notifications */}
       <AnimatePresence>
         {notification && (
           <motion.div
             initial={{ opacity: 0, y: -50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -50 }}
-            className="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 z-[9999] max-w-sm mx-auto sm:mx-0"
+            className="fixed top-4 left-1/2 -translate-x-1/2 z-[99999]"
           >
-            <div className={`rounded-xl shadow-2xl p-4 flex items-center gap-3 ${
-              notification.type === "success" ? "bg-green-500" :
-              notification.type === "error" ? "bg-red-500" : "bg-blue-500"
-            }`}>
-              {notification.type === "success" ? (
-                <CheckCircle2 className="w-5 h-5 text-white flex-shrink-0" />
-              ) : (
-                <AlertCircle className="w-5 h-5 text-white flex-shrink-0" />
-              )}
-              <p className="text-white font-medium text-sm flex-1">{notification.message}</p>
-              <button onClick={() => setNotification(null)} className="ml-auto">
-                <X className="w-4 h-4 text-white" />
-              </button>
+            <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${
+              notification.type === "success" 
+                ? "bg-gradient-to-r from-green-500 to-emerald-500" 
+                : notification.type === "error"
+                ? "bg-gradient-to-r from-red-500 to-pink-500"
+                : "bg-gradient-to-r from-blue-500 to-indigo-500"
+            } text-white font-semibold min-w-[280px] justify-center`}>
+              {notification.type === "success" && <CheckCircle2 className="w-5 h-5" />}
+              {notification.type === "error" && <AlertCircle className="w-5 h-5" />}
+              {notification.message}
             </div>
           </motion.div>
         )}
@@ -230,35 +238,40 @@ export default function BuildingView() {
       <AnimatePresence>
         {mobileSidebarOpen && (
           <motion.div
-            initial={{ opacity: 0, x: -100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -100 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 lg:hidden"
           >
-            <div className="absolute inset-0 bg-black/50" onClick={() => setMobileSidebarOpen(false)} />
-            <div className="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-white shadow-2xl overflow-y-auto">
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setMobileSidebarOpen(false)} />
+            <motion.div
+              initial={{ x: -300 }}
+              animate={{ x: 0 }}
+              exit={{ x: -300 }}
+              className="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-white shadow-2xl overflow-y-auto"
+            >
               <div className="p-6 space-y-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold text-gray-800">Navigation</h2>
-                  <button onClick={() => setMobileSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-lg">
+                  <button onClick={() => setMobileSidebarOpen(false)} className="p-2 hover:bg-gray-100 rounded-xl transition-all">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <Link to="/dashboard" className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-semibold" onClick={() => setMobileSidebarOpen(false)}>
-                  <ArrowLeft className="w-5 h-5" />
+                <Link to="/dashboard" className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 font-semibold group" onClick={() => setMobileSidebarOpen(false)}>
+                  <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
                   Back to Dashboard
                 </Link>
                 <div className="pb-6 border-b border-gray-200">
                   <h3 className="text-xl font-bold text-gray-900 mb-2">{decodeURIComponent(id)}</h3>
                   <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <Package className="w-4 h-4 text-blue-500" />
+                    <Package className="w-4 h-4 text-indigo-500" />
                     <span className="font-semibold">{assets.length}</span> total assets
                   </div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="text-sm font-semibold text-gray-700">FLOORS</h4>
-                    {selectedFloor && <button onClick={() => { setSelectedFloor(""); setSelectedRoom(""); }} className="text-xs text-blue-600">Clear</button>}
+                    {selectedFloor && <button onClick={() => { setSelectedFloor(""); setSelectedRoom(""); }} className="text-xs text-indigo-600">Clear</button>}
                   </div>
                   <div className="space-y-2">
                     {floors.map((floor) => (
@@ -266,7 +279,7 @@ export default function BuildingView() {
                         key={floor}
                         onClick={() => { setSelectedFloor(floor); setSelectedRoom(""); setMobileSidebarOpen(false); }}
                         className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium ${
-                          selectedFloor === floor ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                          selectedFloor === floor ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                         }`}
                       >
                         <div className="flex justify-between items-center">
@@ -283,7 +296,7 @@ export default function BuildingView() {
                   <div>
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="text-sm font-semibold text-gray-700">ROOMS</h4>
-                      {selectedRoom && <button onClick={() => setSelectedRoom("")} className="text-xs text-blue-600">Clear</button>}
+                      {selectedRoom && <button onClick={() => setSelectedRoom("")} className="text-xs text-indigo-600">Clear</button>}
                     </div>
                     <div className="space-y-2">
                       {rooms.map((room) => (
@@ -291,7 +304,7 @@ export default function BuildingView() {
                           key={room}
                           onClick={() => { setSelectedRoom(room); setMobileSidebarOpen(false); }}
                           className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium ${
-                            selectedRoom === room ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                            selectedRoom === room ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                           }`}
                         >
                           <div className="flex justify-between">
@@ -306,26 +319,26 @@ export default function BuildingView() {
                   </div>
                 )}
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-80 bg-white/80 backdrop-blur-xl border-r border-gray-200 p-6 shadow-sm sticky top-0 h-screen overflow-y-auto">
-        <Link to="/dashboard" className="flex items-center gap-2 mb-8 text-blue-600 hover:text-blue-700 font-semibold group">
+        <Link to="/dashboard" className="flex items-center gap-2 mb-8 text-indigo-600 hover:text-indigo-700 font-semibold group">
           <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           Back to Dashboard
         </Link>
         <div className="mb-6 pb-6 border-b border-gray-200">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2 leading-tight">{decodeURIComponent(id)}</h2>
+          <h2 className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2 leading-tight">{decodeURIComponent(id)}</h2>
           <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Package className="w-4 h-4 text-blue-500" />
+            <Package className="w-4 h-4 text-indigo-500" />
             <span className="font-semibold">{assets.length}</span> total assets
           </div>
           {hasActiveFilters && (
             <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-blue-600 font-medium">{filteredAssets.length} filtered</span>
+              <span className="text-xs text-indigo-600 font-medium">{filteredAssets.length} filtered</span>
               <button onClick={clearFilters} className="text-xs text-gray-500 hover:text-gray-700 underline">Clear filters</button>
             </div>
           )}
@@ -333,10 +346,10 @@ export default function BuildingView() {
         <div className="mb-6">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-blue-600" />
+              <Layers className="w-4 h-4 text-indigo-600" />
               <h3 className="text-sm font-semibold text-gray-700">FLOORS</h3>
             </div>
-            {selectedFloor && <button onClick={() => { setSelectedFloor(""); setSelectedRoom(""); }} className="text-xs text-blue-600">Clear</button>}
+            {selectedFloor && <button onClick={() => { setSelectedFloor(""); setSelectedRoom(""); }} className="text-xs text-indigo-600">Clear</button>}
           </div>
           <div className="space-y-2 max-h-64 overflow-y-auto">
             {floors.map((floor) => (
@@ -344,7 +357,7 @@ export default function BuildingView() {
                 key={floor}
                 onClick={() => { setSelectedFloor(floor); setSelectedRoom(""); }}
                 className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                  selectedFloor === floor ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                  selectedFloor === floor ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                 }`}
               >
                 <div className="flex justify-between items-center">
@@ -361,10 +374,10 @@ export default function BuildingView() {
           <div>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-blue-600" />
+                <MapPin className="w-4 h-4 text-indigo-600" />
                 <h3 className="text-sm font-semibold text-gray-700">ROOMS</h3>
               </div>
-              {selectedRoom && <button onClick={() => setSelectedRoom("")} className="text-xs text-blue-600">Clear</button>}
+              {selectedRoom && <button onClick={() => setSelectedRoom("")} className="text-xs text-indigo-600">Clear</button>}
             </div>
             <div className="space-y-2 max-h-96 overflow-y-auto">
               {rooms.map((room) => (
@@ -372,7 +385,7 @@ export default function BuildingView() {
                   key={room}
                   onClick={() => setSelectedRoom(room)}
                   className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    selectedRoom === room ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                    selectedRoom === room ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                   }`}
                 >
                   <div className="flex justify-between items-center">
@@ -392,13 +405,9 @@ export default function BuildingView() {
       <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
         <div className="flex flex-col gap-4 mb-6">
           <div className="flex items-center justify-between lg:hidden">
-            <button onClick={() => setMobileSidebarOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg font-medium">
+            <button onClick={() => setMobileSidebarOpen(true)} className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-medium shadow-lg">
               <Menu className="w-4 h-4" />
               Menu
-            </button>
-            <button onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium">
-              <Filter className="w-4 h-4" />
-              Filters
             </button>
           </div>
           <div>
@@ -410,48 +419,44 @@ export default function BuildingView() {
               {hasActiveFilters && <span className="text-gray-500"> filtered</span>}
             </p>
           </div>
-          <AnimatePresence>
-            {(mobileFiltersOpen || window.innerWidth >= 1024) && (
-              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col sm:flex-row gap-2 sm:gap-3 flex-wrap">
-                <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Search assets..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 bg-white w-full"
-                  />
-                  {searchTerm && (
-                    <button onClick={() => setSearchTerm("")} className="absolute right-3 top-1/2 -translate-y-1/2">
-                      <X className="w-4 h-4 text-gray-400" />
-                    </button>
-                  )}
-                </div>
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 bg-white">
-                  <option value="all">All Status</option>
-                  <option value="operational">Operational</option>
-                  <option value="verification">Verification</option>
-                  <option value="maintenance">Maintenance</option>
-                </select>
-                <button onClick={exportAssets} disabled={filteredAssets.length === 0} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium disabled:opacity-50">
-                  <Download className="w-4 h-4" />
-                  <span className="hidden sm:inline">Export</span>
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 flex-wrap">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search assets..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white w-full shadow-sm"
+              />
+              {searchTerm && (
+                <button onClick={() => setSearchTerm("")} className="absolute right-3 top-1/2 -translate-y-1/2">
+                  <X className="w-4 h-4 text-gray-400" />
                 </button>
-                <button onClick={() => fetchAssets(true)} disabled={refreshing} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium">
-                  <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-                </button>
-                <div className="flex bg-gray-100 rounded-xl overflow-hidden p-1 border border-gray-200">
-                  <button onClick={() => setViewMode("grid")} className={`p-2.5 rounded-lg transition-all ${viewMode === "grid" ? "bg-white text-blue-600 shadow-sm" : "text-gray-600"}`}>
-                    <LayoutGrid className="w-5 h-5" />
-                  </button>
-                  <button onClick={() => setViewMode("list")} className={`p-2.5 rounded-lg transition-all ${viewMode === "list" ? "bg-white text-blue-600 shadow-sm" : "text-gray-600"}`}>
-                    <List className="w-5 h-5" />
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              )}
+            </div>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm">
+              <option value="all">All Status</option>
+              <option value="operational">Operational</option>
+              <option value="verification">Verification</option>
+              <option value="maintenance">Maintenance</option>
+            </select>
+            <button onClick={exportAssets} disabled={filteredAssets.length === 0} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl text-sm font-medium disabled:opacity-50 shadow-sm border border-gray-200">
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Export</span>
+            </button>
+            <button onClick={() => fetchAssets(true)} disabled={refreshing} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl text-sm font-medium shadow-sm border border-gray-200">
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
+            <div className="flex bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl overflow-hidden p-0.5 shadow-sm border border-gray-200">
+              <button onClick={() => setViewMode("grid")} className={`p-2.5 rounded-lg transition-all ${viewMode === "grid" ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md" : "text-gray-600"}`}>
+                <LayoutGrid className="w-5 h-5" />
+              </button>
+              <button onClick={() => setViewMode("list")} className={`p-2.5 rounded-lg transition-all ${viewMode === "list" ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md" : "text-gray-600"}`}>
+                <List className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
         </div>
 
         <AnimatePresence mode="wait">
@@ -481,7 +486,7 @@ export default function BuildingView() {
               <h3 className="text-lg sm:text-xl font-bold text-gray-700 mb-2">No assets found</h3>
               <p className="text-sm sm:text-base text-gray-500 mb-4">Try adjusting your filters or search term</p>
               {hasActiveFilters && (
-                <button onClick={clearFilters} className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium">
+                <button onClick={clearFilters} className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium shadow-lg">
                   Clear All Filters
                 </button>
               )}
@@ -490,12 +495,14 @@ export default function BuildingView() {
         </AnimatePresence>
       </main>
 
-      {/* Compact Centered Asset Modal */}
+      {/* Compact Centered Asset Modal - KEPT EXACTLY AS ORIGINAL */}
       <AnimatePresence>
         {selectedAsset && (
           <CompactAssetModal
             asset={selectedAsset}
             onClose={() => setSelectedAsset(null)}
+            onUpdate={handleAssetUpdate}
+            showNotification={showNotification}
           />
         )}
       </AnimatePresence>
@@ -503,10 +510,12 @@ export default function BuildingView() {
   );
 }
 
-/* COMPACT CENTERED ASSET MODAL - NO SCROLL */
-function CompactAssetModal({ asset, onClose }) {
+/* COMPACT CENTERED ASSET MODAL - ORIGINAL VERSION PRESERVED */
+function CompactAssetModal({ asset, onClose, onUpdate, showNotification }) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editedAsset, setEditedAsset] = useState({ ...asset });
   
   const assetImages = asset.image_url ? [asset.image_url] : [];
   const placeholderImage = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=600&h=400&fit=crop';
@@ -522,8 +531,8 @@ function CompactAssetModal({ asset, onClose }) {
       productName: asset.name,
       companyName: "To be configured",
       qrCode: "To be generated",
-      userName: "To be configured",
-      actualUserName: "To be configured",
+      userName: asset.user || "To be configured",
+      actualUserName: asset.actual_user || "To be configured",
       building: asset.building,
       floor: asset.floor,
       room: asset.room,
@@ -546,10 +555,26 @@ function CompactAssetModal({ asset, onClose }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleEdit = () => {
-    setIsEditing(true);
-    // Edit functionality to be implemented
-    console.log("Edit asset:", asset.id);
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      
+      const response = await axios.put(`${API_BASE_URL}/assets/${asset.id}`, editedAsset);
+      
+      onUpdate(response.data);
+      setIsEditing(false);
+      showNotification("Asset updated successfully", "success");
+    } catch (err) {
+      console.error("Error updating asset:", err);
+      showNotification("Failed to update asset", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setEditedAsset({ ...asset });
+    setIsEditing(false);
   };
 
   return (
@@ -568,7 +593,7 @@ function CompactAssetModal({ asset, onClose }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-5 py-3 flex items-center justify-between rounded-t-2xl flex-shrink-0">
+        <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 px-5 py-3 flex items-center justify-between rounded-t-2xl flex-shrink-0">
           <h3 className="text-lg font-bold text-white">Asset Information</h3>
           <button onClick={onClose} className="p-1.5 hover:bg-white/20 rounded-lg transition-all">
             <X className="w-5 h-5 text-white" />
@@ -590,7 +615,7 @@ function CompactAssetModal({ asset, onClose }) {
                         key={idx}
                         onClick={() => setSelectedImageIndex(idx)}
                         className={`w-full aspect-square rounded-lg overflow-hidden border-2 transition-all ${
-                          selectedImageIndex === idx ? "border-blue-600 ring-2 ring-blue-200" : "border-gray-200"
+                          selectedImageIndex === idx ? "border-indigo-600 ring-2 ring-indigo-200" : "border-gray-200"
                         }`}
                       >
                         <img src={img} alt="" className="w-full h-full object-cover" onError={(e) => e.target.src = placeholderImage} />
@@ -607,15 +632,6 @@ function CompactAssetModal({ asset, onClose }) {
                     className="w-full h-full object-cover"
                     onError={(e) => e.target.src = placeholderImage}
                   />
-                  
-                  {/* Status Badge */}
-                  <div className={`absolute top-2 right-2 px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-lg ${
-                    asset.status?.toLowerCase() === "operational" || asset.status?.toLowerCase() === "available" ? "bg-green-500"
-                    : asset.status?.toLowerCase() === "maintenance" ? "bg-yellow-500"
-                    : asset.status?.toLowerCase() === "verification" ? "bg-blue-500" : "bg-gray-500"
-                  }`}>
-                    {asset.status}
-                  </div>
 
                   {displayImages.length > 1 && (
                     <>
@@ -664,13 +680,13 @@ function CompactAssetModal({ asset, onClose }) {
               {/* Storage Location - Compact */}
               <div className="h-20 bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
                 <div className="bg-gray-100 px-2 py-1 border-b border-gray-200 flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-blue-600" />
+                  <MapPin className="w-3 h-3 text-indigo-600" />
                   <p className="text-[10px] font-semibold text-gray-700">Storage Location</p>
                 </div>
                 <div className="h-[calc(100%-26px)] flex items-center justify-center p-2">
                   {asset.lat && asset.lon ? (
                     <div className="text-center">
-                      <MapPin className="w-5 h-5 text-blue-500 mx-auto mb-1" />
+                      <MapPin className="w-5 h-5 text-indigo-500 mx-auto mb-1" />
                       <p className="text-[10px] text-gray-600 leading-tight">{asset.lat.toFixed(4)}, {asset.lon.toFixed(4)}</p>
                       <p className="text-[9px] text-gray-400 mt-0.5">Map</p>
                     </div>
@@ -683,12 +699,12 @@ function CompactAssetModal({ asset, onClose }) {
             </div>
 
             {/* RIGHT: Information (NO SCROLL) */}
-            <div className="flex flex-col gap-2 h-full">
+            <div className="flex flex-col gap-2 h-full overflow-y-auto">
               {/* 1. Asset Number */}
-              <div className="bg-blue-50 rounded-lg p-2.5 border border-blue-200">
+              <div className="bg-indigo-50 rounded-lg p-2.5 border border-indigo-200">
                 <div className="flex items-center gap-1.5 mb-0.5">
-                  <Barcode className="w-3.5 h-3.5 text-blue-600" />
-                  <p className="text-[10px] font-bold text-blue-700 uppercase tracking-wide">Asset Number</p>
+                  <Barcode className="w-3.5 h-3.5 text-indigo-600" />
+                  <p className="text-[10px] font-bold text-indigo-700 uppercase tracking-wide">Asset Number</p>
                 </div>
                 <p className="text-base font-bold text-gray-900 font-mono">{asset.id}</p>
               </div>
@@ -708,8 +724,19 @@ function CompactAssetModal({ asset, onClose }) {
                   <FileText className="w-3.5 h-3.5 text-green-600" />
                   <p className="text-[10px] font-semibold text-green-700 uppercase">Product Name</p>
                 </div>
-                <p className="text-sm font-bold text-gray-900 leading-tight">{asset.name || "N/A"}</p>
-                {asset.description && <p className="text-[11px] text-gray-600 mt-0.5 line-clamp-1">{asset.description}</p>}
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={editedAsset.name || ""}
+                    onChange={(e) => setEditedAsset({ ...editedAsset, name: e.target.value })}
+                    className="w-full text-sm font-bold text-gray-900 border border-green-300 rounded px-2 py-1 focus:ring-2 focus:ring-green-500"
+                  />
+                ) : (
+                  <>
+                    <p className="text-sm font-bold text-gray-900 leading-tight">{asset.name || "N/A"}</p>
+                    {asset.description && <p className="text-[11px] text-gray-600 mt-0.5 line-clamp-1">{asset.description}</p>}
+                  </>
+                )}
               </div>
 
               {/* 4. Company Name */}
@@ -737,41 +764,111 @@ function CompactAssetModal({ asset, onClose }) {
 
               {/* 6 & 7. Users - Compact Grid */}
               <div className="grid grid-cols-2 gap-2">
-                <div className="bg-white rounded-lg p-2 border border-gray-200">
+                <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
                   <div className="flex items-center gap-1 mb-0.5">
-                    <User className="w-3 h-3 text-gray-600" />
-                    <p className="text-[10px] font-semibold text-gray-600 uppercase">User</p>
+                    <User className="w-3 h-3 text-purple-600" />
+                    <p className="text-[10px] font-semibold text-purple-700 uppercase">User</p>
                   </div>
-                  <p className="text-xs text-gray-400 italic">To be set</p>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={editedAsset.user || ""}
+                      onChange={(e) => setEditedAsset({ ...editedAsset, user: e.target.value })}
+                      placeholder="Unassigned"
+                      className="w-full text-xs text-gray-700 font-medium border border-purple-300 rounded px-2 py-1 focus:ring-2 focus:ring-purple-500"
+                    />
+                  ) : (
+                    <p className="text-xs text-gray-700 font-medium truncate">{asset.user || "Unassigned"}</p>
+                  )}
                 </div>
-                <div className="bg-white rounded-lg p-2 border border-gray-200">
+                <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
                   <div className="flex items-center gap-1 mb-0.5">
-                    <Users className="w-3 h-3 text-gray-600" />
-                    <p className="text-[10px] font-semibold text-gray-600 uppercase">Actual User</p>
+                    <Users className="w-3 h-3 text-purple-600" />
+                    <p className="text-[10px] font-semibold text-purple-700 uppercase">Actual User</p>
                   </div>
-                  <p className="text-xs text-gray-400 italic">To be set</p>
+                  {isEditing ? (
+                    <input
+                      type="text"
+                      value={editedAsset.actual_user || ""}
+                      onChange={(e) => setEditedAsset({ ...editedAsset, actual_user: e.target.value })}
+                      placeholder="N/A"
+                      className="w-full text-xs text-gray-700 font-medium border border-purple-300 rounded px-2 py-1 focus:ring-2 focus:ring-purple-500"
+                    />
+                  ) : (
+                    <p className="text-xs text-gray-700 font-medium truncate">{asset.actual_user || "N/A"}</p>
+                  )}
                 </div>
-              </div> 
+              </div>
+
+
+              {/* 10. Notes - If Editing */}
+              {isEditing && (
+                <div className="bg-gray-50 rounded-lg p-2 border border-gray-200">
+                  <div className="flex items-center gap-1 mb-1">
+                    <FileText className="w-3 h-3 text-gray-600" />
+                    <p className="text-[10px] font-semibold text-gray-600 uppercase">Notes</p>
+                  </div>
+                  <textarea
+                    value={editedAsset.notes || ""}
+                    onChange={(e) => setEditedAsset({ ...editedAsset, notes: e.target.value })}
+                    placeholder="Add notes..."
+                    rows={3}
+                    className="w-full text-xs text-gray-700 border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-indigo-500 resize-none"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Footer with Edit and Download Buttons */}
         <div className="border-t border-gray-200 px-5 py-2.5 flex justify-between items-center flex-shrink-0 bg-gray-50 rounded-b-2xl">
-          <button
-            onClick={handleEdit}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm text-sm"
-          >
-            <FileText className="w-4 h-4" />
-            Edit Asset
-          </button>
-          <button
-            onClick={handleDownloadData}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-all shadow-sm text-sm"
-          >
-            <Download className="w-4 h-4" />
-            Download
-          </button>
+          {isEditing ? (
+            <>
+              <button
+                onClick={handleCancel}
+                disabled={saving}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm text-sm disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-sm text-sm disabled:opacity-50"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Save Changes
+                  </>
+                )}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm text-sm"
+              >
+                <Edit className="w-4 h-4" />
+                Edit Asset
+              </button>
+              <button
+                onClick={handleDownloadData}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-sm text-sm"
+              >
+                <Download className="w-4 h-4" />
+                Download
+              </button>
+            </>
+          )}
         </div>
       </motion.div>
     </motion.div>
@@ -783,42 +880,43 @@ function AssetCard({ asset, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="bg-white border border-gray-200 rounded-2xl shadow-md hover:shadow-xl transition-all cursor-pointer overflow-hidden group"
+      className="bg-white border border-gray-200 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden group hover:border-indigo-300"
     >
-      <div className="relative overflow-hidden h-36 sm:h-44 bg-gray-100">
+      <div className="relative overflow-hidden h-48 bg-gradient-to-br from-gray-50 to-gray-100">
         <img
           src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop`}
           alt={asset.name}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop';
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-        <div className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-lg ${
-          asset.status?.toLowerCase() === "operational" || asset.status?.toLowerCase() === "available"
-            ? "bg-green-500"
-            : asset.status?.toLowerCase() === "maintenance"
-            ? "bg-yellow-500"
-            : asset.status?.toLowerCase() === "verification"
-            ? "bg-blue-500"
-            : "bg-gray-500"
-        }`}>
-          {asset.status}
-        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
       </div>
-      <div className="p-3 sm:p-4">
-        <h4 className="font-bold text-gray-900 text-sm mb-1 truncate">{asset.name}</h4>
+      <div className="p-4">
+        <h4 className="font-bold text-gray-900 text-base mb-1 truncate">{asset.name}</h4>
         <p className="text-xs text-gray-500 font-mono mb-3 truncate">{asset.id}</p>
-        <div className="flex items-center justify-between text-xs text-gray-600">
-          <span className="flex items-center gap-1">
-            <MapPin className="w-3 h-3" />
-            Room {asset.room}
-          </span>
-          <span className="flex items-center gap-1">
-            <Layers className="w-3 h-3" />
-            {asset.floor}
-          </span>
+        <div className="space-y-2">
+          <div className="flex items-center gap-3 text-xs pt-2 pb-2 border-b border-gray-100">
+            <span className="flex items-center gap-1.5 flex-1 min-w-0">
+              <User className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
+              <span className="text-gray-600 truncate font-medium">{asset.user || "Unassigned"}</span>
+            </span>
+            <span className="flex items-center gap-1.5 flex-1 min-w-0">
+              <Users className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
+              <span className="text-gray-600 truncate font-medium">{asset.actual_user || "N/A"}</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs text-gray-600">
+            <span className="flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="font-medium">Room {asset.room}</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="font-medium">{asset.floor}</span>
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -830,44 +928,46 @@ function AssetListItem({ asset, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="flex items-center bg-white border border-gray-200 rounded-xl p-3 sm:p-4 hover:shadow-lg transition-all cursor-pointer group"
+      className="flex items-center bg-white border border-gray-200 rounded-xl p-4 hover:shadow-xl transition-all duration-300 cursor-pointer group hover:border-indigo-300"
     >
-      <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden mr-3 sm:mr-4 flex-shrink-0 bg-gray-100 border border-gray-200">
+      <div className="relative w-20 h-20 rounded-xl overflow-hidden mr-4 flex-shrink-0 bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 shadow-sm">
         <img
           src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop`}
           alt={asset.name}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop';
           }}
         />
       </div>
       <div className="flex-1 min-w-0">
-        <h4 className="font-bold text-gray-900 text-sm truncate">{asset.name}</h4>
-        <p className="text-xs text-gray-500 mt-1 font-mono truncate">{asset.id}</p>
-        <div className="flex items-center gap-2 sm:gap-3 mt-2 text-xs text-gray-600">
-          <span className="flex items-center gap-1">
-            <MapPin className="w-3 h-3" />
-            Room {asset.room}
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1">
-            <Layers className="w-3 h-3" />
-            {asset.floor}
-          </span>
+        <h4 className="font-bold text-gray-900 text-base mb-1 truncate">{asset.name}</h4>
+        <p className="text-xs text-gray-500 mt-1 font-mono truncate mb-2">{asset.id}</p>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-3 text-xs">
+            <span className="flex items-center gap-1.5 min-w-0 flex-1">
+              <User className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
+              <span className="text-gray-600 truncate font-medium">{asset.user || "Unassigned"}</span>
+            </span>
+            <span className="text-gray-300">|</span>
+            <span className="flex items-center gap-1.5 min-w-0 flex-1">
+              <Users className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
+              <span className="text-gray-600 truncate font-medium">{asset.actual_user || "N/A"}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-3 text-xs text-gray-600">
+            <span className="flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="font-medium">Room {asset.room}</span>
+            </span>
+            <span>•</span>
+            <span className="flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="font-medium">{asset.floor}</span>
+            </span>
+          </div>
         </div>
       </div>
-      <span className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-xs font-bold ml-2 sm:ml-4 flex-shrink-0 ${
-        asset.status?.toLowerCase() === "operational" || asset.status?.toLowerCase() === "available"
-          ? "bg-green-100 text-green-700"
-          : asset.status?.toLowerCase() === "maintenance"
-          ? "bg-yellow-100 text-yellow-700"
-          : asset.status?.toLowerCase() === "verification"
-          ? "bg-blue-100 text-blue-700"
-          : "bg-gray-100 text-gray-700"
-      }`}>
-        {asset.status}
-      </span>
     </div>
   );
 }

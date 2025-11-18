@@ -27,8 +27,12 @@ import {
   Menu,
   ChevronDown,
 } from "lucide-react";
+// client/src/components/BuildingView.js
+import AIAssistant from './Chatbot';
+import { useNavigate } from "react-router-dom";
 
 export default function BuildingView() {
+  const navigate = useNavigate();
   const { id } = useParams();
   const [assets, setAssets] = useState([]);
   const [selectedFloor, setSelectedFloor] = useState("");
@@ -675,6 +679,11 @@ export default function BuildingView() {
           />
         )}
       </AnimatePresence>
+
+      <AIAssistant 
+        assets={assets} 
+        onNavigate={navigate}
+      />
     </div>
   );
 }

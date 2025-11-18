@@ -10,6 +10,8 @@ import {
   Clock, X, Loader2, Menu, LogOut, User
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import AIAssistant from './Chatbot';
+
 
 export default function DashboardView() {
   const navigate = useNavigate();
@@ -527,7 +529,14 @@ export default function DashboardView() {
           </div>
         </div>
       )}
+
+      <AIAssistant 
+        assets={assets} 
+        onNavigate={navigate}
+      />
     </div>
+
+    
   );
 }
 

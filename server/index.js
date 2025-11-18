@@ -1,4 +1,5 @@
 // server/index.js - PRODUCTION READY with Supabase Assets
+// TYPE FIELD REMOVED FROM ALL API RESPONSES
 require('dotenv').config();
 
 const express = require("express");
@@ -156,7 +157,7 @@ app.get("/api/auth/verify", (req, res) => {
 });
 
 // ============================================
-// ASSET ROUTES - USING SUPABASE
+// ASSET ROUTES - USING SUPABASE (TYPE REMOVED)
 // ============================================
 
 // Get assets from Supabase
@@ -180,7 +181,7 @@ app.get("/api/assets", async (req, res) => {
       return res.status(500).json({ error: "Failed to load assets" });
     }
 
-    // Transform to camelCase for frontend
+    // Transform to camelCase for frontend - TYPE FIELD REMOVED
     const transformedAssets = assets.map(asset => ({
       id: asset.id,
       name: asset.name,
@@ -189,13 +190,15 @@ app.get("/api/assets", async (req, res) => {
       floor: asset.floor,
       lat: asset.lat,
       lon: asset.lon,
-      type: asset.type,
       status: asset.status,
       condition: asset.condition,
       notes: asset.notes,
       description: asset.description,
       imageUrl: asset.image_url,
+      user: asset.user,
+      actual_user: asset.actual_user,
       last_updated: asset.last_updated,
+      created_at: asset.created_at,
     }));
 
     res.json(transformedAssets);
@@ -211,7 +214,7 @@ app.put("/api/assets/:id", async (req, res) => {
     const assetId = req.params.id;
     const updates = req.body;
 
-    // Transform camelCase to snake_case
+    // Transform camelCase to snake_case - TYPE FIELD REMOVED
     const dbUpdates = {
       ...(updates.name && { name: updates.name }),
       ...(updates.room !== undefined && { room: updates.room }),
@@ -219,11 +222,12 @@ app.put("/api/assets/:id", async (req, res) => {
       ...(updates.floor && { floor: updates.floor }),
       ...(updates.lat !== undefined && { lat: updates.lat }),
       ...(updates.lon !== undefined && { lon: updates.lon }),
-      ...(updates.type && { type: updates.type }),
       ...(updates.status && { status: updates.status }),
       ...(updates.condition && { condition: updates.condition }),
       ...(updates.notes !== undefined && { notes: updates.notes }),
       ...(updates.description !== undefined && { description: updates.description }),
+      ...(updates.user !== undefined && { user: updates.user }),
+      ...(updates.actual_user !== undefined && { actual_user: updates.actual_user }),
       last_updated: new Date().toISOString(),
     };
 
@@ -243,7 +247,7 @@ app.put("/api/assets/:id", async (req, res) => {
       return res.status(404).json({ error: "Asset not found" });
     }
 
-    // Transform back to camelCase
+    // Transform back to camelCase - TYPE FIELD REMOVED
     const transformedAsset = {
       id: data.id,
       name: data.name,
@@ -252,13 +256,15 @@ app.put("/api/assets/:id", async (req, res) => {
       floor: data.floor,
       lat: data.lat,
       lon: data.lon,
-      type: data.type,
       status: data.status,
       condition: data.condition,
       notes: data.notes,
       description: data.description,
       imageUrl: data.image_url,
+      user: data.user,
+      actual_user: data.actual_user,
       last_updated: data.last_updated,
+      created_at: data.created_at,
     };
 
     console.log(`✅ Asset ${assetId} updated in Supabase`);

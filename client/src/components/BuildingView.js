@@ -1,4 +1,4 @@
-// client/src/components/BuildingView.js - UI SYNCED WITH DASHBOARD v9.1
+// client/src/components/BuildingView.js - COMPLETE (TYPE REMOVED FROM CSV EXPORT)
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
@@ -17,7 +17,6 @@ import {
   Package,
   Loader2,
   Download,
-  Filter,
   CheckCircle2,
   Menu,
   ChevronLeft,
@@ -130,16 +129,16 @@ export default function BuildingView() {
     return filtered;
   }, [assets, selectedFloor, selectedRoom, searchTerm, statusFilter]);
 
+  // CSV EXPORT - TYPE FIELD REMOVED
   const exportAssets = () => {
     try {
-      const headers = ["Asset Number", "Name", "Floor", "Room", "Status", "Type", "Condition", "Notes", "User", "Actual User"];
+      const headers = ["Asset Number", "Name", "Floor", "Room", "Status", "Condition", "Notes", "User", "Actual User"];
       const rows = filteredAssets.map(a => [
         a.id,
         a.name,
         a.floor,
         a.room,
         a.status,
-        a.type,
         a.condition || "N/A",
         a.notes || "N/A",
         a.user || "Unassigned",
@@ -495,7 +494,7 @@ export default function BuildingView() {
         </AnimatePresence>
       </main>
 
-      {/* Compact Centered Asset Modal - KEPT EXACTLY AS ORIGINAL */}
+      {/* Asset Modal */}
       <AnimatePresence>
         {selectedAsset && (
           <CompactAssetModal
@@ -510,7 +509,7 @@ export default function BuildingView() {
   );
 }
 
-/* COMPACT CENTERED ASSET MODAL - ORIGINAL VERSION PRESERVED */
+/* COMPACT ASSET MODAL */
 function CompactAssetModal({ asset, onClose, onUpdate, showNotification }) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
@@ -536,7 +535,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification }) {
       building: asset.building,
       floor: asset.floor,
       room: asset.room,
-      type: asset.type,
       status: asset.status,
       condition: asset.condition || "N/A",
       description: asset.description || "N/A",

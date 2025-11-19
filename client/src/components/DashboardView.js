@@ -78,6 +78,16 @@ export default function DashboardView() {
     showNotification("Logged out successfully", "success");
   };
 
+  const handleNavigateToAsset = (building, floor, room, assetId) => {
+    navigate(`/building/${encodeURIComponent(building)}`, {
+      state: {
+        targetFloor: floor,
+        targetRoom: room,
+        targetAssetId: assetId
+      }
+    });
+  };
+
   const searchAssetByCode = async (code) => {
     try {
       const trimmedCode = code.trim();
@@ -912,7 +922,7 @@ export default function DashboardView() {
 
       <AIAssistant 
         assets={assets} 
-        onNavigate={navigate}
+        onNavigate={handleNavigateToAsset}
       />
     </div>
 

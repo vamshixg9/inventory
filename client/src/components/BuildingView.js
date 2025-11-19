@@ -1,6 +1,6 @@
 // client/src/components/BuildingView.js - COMPLETE (TYPE REMOVED FROM CSV EXPORT)
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
 import { motion, AnimatePresence } from "framer-motion";
@@ -36,6 +36,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function BuildingView() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
   const [assets, setAssets] = useState([]);
   const [selectedFloor, setSelectedFloor] = useState("");
@@ -52,6 +53,28 @@ export default function BuildingView() {
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 4000);
+  };
+
+  const handleNavigateToAsset = (building, floor, room, assetId) => {
+    // If already in this building, just select the floor/room/asset
+    if (id === building) {
+      setSelectedFloor(floor);
+      setSelectedRoom(room);
+      const asset = assets.find(a => a.id === assetId);
+      if (asset) {
+        setSelectedAsset(asset);
+        showNotification(`✅ Found: ${asset.name}`, "success");
+      }
+    } else {
+      // Navigate to the building with state
+      navigate(`/building/${encodeURIComponent(building)}`, {
+        state: {
+          targetFloor: floor,
+          targetRoom: room,
+          targetAssetId: assetId
+        }
+      });
+    }
   };
 
   const fetchAssets = useCallback(async (isRefresh = false) => {
@@ -79,6 +102,27 @@ export default function BuildingView() {
   useEffect(() => {
     fetchAssets();
   }, [fetchAssets]);
+
+  // Handle navigation from chatbot - auto-select floor, room, and asset
+  useEffect(() => {
+    if (location.state?.targetFloor && location.state?.targetRoom && location.state?.targetAssetId && assets.length > 0) {
+      const { targetFloor, targetRoom, targetAssetId } = location.state;
+      
+      // Auto-select the floor and room
+      setSelectedFloor(targetFloor);
+      setSelectedRoom(targetRoom);
+      
+      // Find and select the asset
+      const asset = assets.find(a => a.id === targetAssetId);
+      if (asset) {
+        setSelectedAsset(asset);
+        showNotification(`✅ Found: ${asset.name}`, "success");
+      }
+      
+      // Clear the navigation state so it doesn't retrigger
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state, assets]);
 
   const floors = useMemo(() => {
     const unique = new Set(assets.map((a) => a.floor || "Unknown"));
@@ -122,7 +166,7 @@ export default function BuildingView() {
       filtered = filtered.filter(
         (a) =>
           a.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          a.id?.toLowerCase().includes(searchTerm.toLowerCase())
+          String(a.id).toLowerCase().includes(searchTerm.toLowerCase())
       );
 
     if (statusFilter !== "all")
@@ -512,7 +556,7 @@ export default function BuildingView() {
 
       <AIAssistant 
         assets={assets} 
-        onNavigate={navigate}
+        onNavigate={handleNavigateToAsset}
       />
     </div>
   );

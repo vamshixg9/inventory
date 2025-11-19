@@ -1,10 +1,11 @@
-// client/src/App.js
+// client/src/App.js - UPDATED WITH ASSET DETAILS ROUTE
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "./components/LoginPage";
 import DashboardView from "./components/DashboardView";
 import BuildingView from "./components/BuildingView";
 import BuildingAssetsPage from "./pages/BuildingAssetsPage";
+import AssetDetailsPage from "./pages/AssetDetailsPage";
 
 // Protected Route Component
 function ProtectedRoute({ children }) {
@@ -50,6 +51,16 @@ function App() {
           element={
             <ProtectedRoute>
               <BuildingAssetsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* 📋 Asset Full Details Page - NEW ROUTE - Protected */}
+        <Route
+          path="/asset/:assetId"
+          element={
+            <ProtectedRoute>
+              <AssetDetailsPage />
             </ProtectedRoute>
           }
         />

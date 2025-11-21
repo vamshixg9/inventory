@@ -3,8 +3,46 @@ import React, { useState, useMemo, useEffect } from "react";
 import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_BASE_URL } from '../config';
-// Room definitions and category colors (from constants.ts)
-const ROOMS = [
+// Room definitions for 1F (First Floor)
+const ROOMS_1F = [
+  // Left side - Bottom to Top
+  { id: "101", name: "試料測定室", coordinates: "10,180 75,180 75,290 10,290", category: "office" },
+  { id: "102", name: "廊下", coordinates: "10,100 75,100 75,175 10,175", category: "circulation" },
+  { id: "103", name: "X線実験準備室", coordinates: "10,10 75,10 75,95 10,95", category: "office" },
+  
+  // Main vertical corridor
+  { id: "hallway-main-1f", name: "廊下", coordinates: "80,10 110,10 110,290 80,290", category: "circulation" },
+  
+  // Center-left column - Bottom to Top
+  { id: "104", name: "NMR室", coordinates: "115,180 185,180 185,290 115,290", category: "office" },
+  { id: "105", name: "天秤室", coordinates: "115,138 185,138 185,175 115,175", category: "office" },
+  { id: "106", name: "ソフト室", coordinates: "115,103 185,103 185,133 115,133", category: "office" },
+  { id: "107", name: "測定室", coordinates: "115,75 185,75 185,98 115,98", category: "office" },
+  { id: "stairs-1-1f", name: "階段", coordinates: "115,40 150,40 150,70 115,70", category: "utility" },
+  { id: "toilets-1f", name: "便所", coordinates: "155,10 185,10 185,70 155,70", category: "utility" },
+  
+  // Center column - Bottom to Top (larger rooms)
+  { id: "108", name: "実験室", coordinates: "190,180 305,180 305,290 190,290", category: "office" },
+  { id: "109", name: "クリーン控室", coordinates: "190,103 305,103 305,175 190,175", category: "office" },
+  { id: "110", name: "リフレッシュコーナー", coordinates: "190,75 305,75 305,98 190,98", category: "common" },
+  { id: "111", name: "化学準備室", coordinates: "190,10 305,10 305,70 190,70", category: "office" },
+  
+  // Center-right column - Bottom to Top
+  { id: "112", name: "実験・計算室", coordinates: "310,180 395,180 395,290 310,290", category: "office" },
+  { id: "113", name: "ドラフト室", coordinates: "310,138 395,138 395,175 310,175", category: "office" },
+  { id: "114", name: "機器分析室", coordinates: "310,103 395,103 395,133 310,133", category: "office" },
+  { id: "115", name: "試料調整室", coordinates: "310,75 395,75 395,98 310,98", category: "office" },
+  { id: "116", name: "恒温・恒湿室", coordinates: "310,10 395,10 395,70 310,70", category: "office" },
+  
+  // Far right column - Bottom to Top (larger bottom room)
+  { id: "117", name: "有機合成実験室", coordinates: "400,138 490,138 490,290 400,290", category: "office" },
+  { id: "118", name: "会議・応接室", coordinates: "400,103 490,103 490,133 400,133", category: "office" },
+  { id: "119", name: "倉庫", coordinates: "400,75 490,75 490,98 400,98", category: "utility" },
+  { id: "120", name: "RI・P3実験室", coordinates: "400,10 490,10 490,70 400,70", category: "office" },
+];
+
+// Room definitions for 2F (Second Floor)
+const ROOMS_2F = [
   // Offices & Labs (Blue)
   { id: "201-1", name: "研究室 201-1", coordinates: "10,190 80,190 80,290 10,290", category: "office" },
   { id: "203", name: "応接室", coordinates: "115,110 185,110 185,150 115,150", category: "office" },
@@ -27,6 +65,13 @@ const ROOMS = [
   { id: "toilets", name: "便所", coordinates: "115,50 150,50 150,70 115,70", category: "utility" },
   { id: "stairs-2", name: "階段(2)", coordinates: "460,110 490,110 490,150 460,150", category: "utility" },
 ];
+
+// Get rooms based on floor
+const getRoomsForFloor = (floor) => {
+  if (floor === "1F") return ROOMS_1F;
+  if (floor === "2F") return ROOMS_2F;
+  return [];
+};
 
 const CATEGORY_COLORS = {
   office: { fill: "#3b82f6", label: "Office" },
@@ -551,7 +596,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [loading, setLoading] = useState(true);
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
 
-  const hasLayout = buildingName === "High Throughput Building" && selectedFloor === "2F";
+  const hasLayout = buildingName === "High Throughput Building" && (selectedFloor === "1F" || selectedFloor === "2F");
 
   useEffect(() => {
     if (!buildingName) return;
@@ -578,9 +623,13 @@ export default function FloorMapModal({ buildingName, onClose }) {
     return assets.filter(a => a.floor === selectedFloor);
   }, [assets, selectedFloor]);
 
+  const currentRooms = useMemo(() => {
+    return getRoomsForFloor(selectedFloor);
+  }, [selectedFloor]);
+
   const selectedRoom = useMemo(() => {
-    return ROOMS.find(r => r.id === selectedRoomId);
-  }, [selectedRoomId]);
+    return currentRooms.find(r => r.id === selectedRoomId);
+  }, [selectedRoomId, currentRooms]);
 
   const roomAssets = useMemo(() => {
     if (!selectedRoom) return [];
@@ -681,7 +730,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             <div className="bg-gray-800 rounded-lg sm:rounded-xl shadow-lg w-full h-full border border-gray-700 flex items-center justify-center">
               {hasLayout ? (
                 <LayoutMap
-                  rooms={ROOMS}
+                  rooms={currentRooms}
                   selectedRoomId={selectedRoomId}
                   hoveredRoomId={hoveredRoomId}
                   onRoomClick={setSelectedRoomId}

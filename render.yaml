@@ -11,9 +11,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: SUPABASE_URL
-        value: https://sfyhbpiwomdjijmkytbs.supabase.co
+        value: https://emzivuvgcfvzepfihqts.supabase.co
         sync: false
       - key: SUPABASE_ANON_KEY
-        value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWhicGl3b21kamlqbWt5dGJzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI3MzM2NzQsImV4cCI6MjA3ODMwOTY3NH0.Ak5MskgWnY5vWhJYWgk47VuoRycfhyg1t4t26Fy5Rgs
+        value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVteml2dXZnY2Z2emVwZmlocXRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE4OTMwMDcsImV4cCI6MjA3NzQ2OTAwN30.2aMyWxJwUnxLq5Hnbmz3yowF5-NmJ-A5SEaKndiSP9E
         sync: false
     healthCheckPath: /api/health

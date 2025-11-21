@@ -1,5 +1,5 @@
 // server/index.js - PRODUCTION READY with Supabase Assets
-// TYPE FIELD REMOVED FROM ALL API RESPONSES
+// TYPE FIELD REMOVED FROM ALL API RESPONSES + SINGLE ASSET ENDPOINT ADDED
 require('dotenv').config();
 
 const express = require("express");
@@ -160,7 +160,7 @@ app.get("/api/auth/verify", (req, res) => {
 // ASSET ROUTES - USING SUPABASE (TYPE REMOVED)
 // ============================================
 
-// Get assets from Supabase
+// Get all assets from Supabase
 app.get("/api/assets", async (req, res) => {
   try {
     const { building, floor } = req.query;
@@ -194,7 +194,7 @@ app.get("/api/assets", async (req, res) => {
       condition: asset.condition,
       notes: asset.notes,
       description: asset.description,
-      imageUrl: asset.image_url,
+      image_url: asset.image_url,
       user: asset.user,
       actual_user: asset.actual_user,
       last_updated: asset.last_updated,
@@ -205,6 +205,57 @@ app.get("/api/assets", async (req, res) => {
   } catch (err) {
     console.error("Error reading assets:", err);
     res.status(500).json({ error: "Failed to load assets" });
+  }
+});
+
+// ✨ NEW: Get single asset by ID from Supabase
+app.get("/api/assets/:id", async (req, res) => {
+  try {
+    const assetId = req.params.id;
+
+    const { data: asset, error } = await supabase
+      .from("assets")
+      .select("*")
+      .eq("id", assetId)
+      .single();
+
+    if (error) {
+      console.error("Error fetching asset:", error);
+      if (error.code === 'PGRST116') {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+      return res.status(500).json({ error: "Failed to load asset" });
+    }
+
+    if (!asset) {
+      return res.status(404).json({ error: "Asset not found" });
+    }
+
+    // Transform to camelCase for frontend - TYPE FIELD REMOVED
+    const transformedAsset = {
+      id: asset.id,
+      name: asset.name,
+      room: asset.room,
+      building: asset.building,
+      floor: asset.floor,
+      lat: asset.lat,
+      lon: asset.lon,
+      status: asset.status,
+      condition: asset.condition,
+      notes: asset.notes,
+      description: asset.description,
+      image_url: asset.image_url,
+      user: asset.user,
+      actual_user: asset.actual_user,
+      last_updated: asset.last_updated,
+      created_at: asset.created_at,
+    };
+
+    console.log(`✅ Fetched asset ${assetId}`);
+    res.json(transformedAsset);
+  } catch (err) {
+    console.error("Error reading asset:", err);
+    res.status(500).json({ error: "Failed to load asset" });
   }
 });
 
@@ -260,7 +311,7 @@ app.put("/api/assets/:id", async (req, res) => {
       condition: data.condition,
       notes: data.notes,
       description: data.description,
-      imageUrl: data.image_url,
+      image_url: data.image_url,
       user: data.user,
       actual_user: data.actual_user,
       last_updated: data.last_updated,

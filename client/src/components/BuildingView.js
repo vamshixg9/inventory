@@ -32,13 +32,13 @@ import {
 } from "lucide-react";
 // client/src/components/BuildingView.js
 import AIAssistant from './Chatbot';
-import { useNavigate } from "react-router-dom";
+// import { useNavigate } from "react-router-dom";
 
 export default function BuildingView() {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   const [assets, setAssets] = useState([]);
   const [selectedFloor, setSelectedFloor] = useState("");
   const [selectedRoom, setSelectedRoom] = useState("");
@@ -268,10 +268,10 @@ export default function BuildingView() {
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[99999]"
           >
             <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${notification.type === "success"
-                ? "bg-gradient-to-r from-green-500 to-emerald-500"
-                : notification.type === "error"
-                  ? "bg-gradient-to-r from-red-500 to-pink-500"
-                  : "bg-gradient-to-r from-blue-500 to-indigo-500"
+              ? "bg-gradient-to-r from-green-500 to-emerald-500"
+              : notification.type === "error"
+                ? "bg-gradient-to-r from-red-500 to-pink-500"
+                : "bg-gradient-to-r from-blue-500 to-indigo-500"
               } text-white font-semibold min-w-[280px] justify-center`}>
               {notification.type === "success" && <CheckCircle2 className="w-5 h-5" />}
               {notification.type === "error" && <AlertCircle className="w-5 h-5" />}

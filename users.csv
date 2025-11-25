@@ -1,6 +1,0 @@
-user_id,password,name,role,email
-shimizu,shimizu123,Shimizu,staff,s.shimizu@spring8.or.jp
-takano,takano123,Takano,admin,h.takano@spring8.or.jp
-tada,tada123,Tada,secretary,center_recycle@spring8.or.jp
-admin,1111,Admin,admin,admin@spring8.jp
-staff,1111,Staff,staff,staff@spring8.jp

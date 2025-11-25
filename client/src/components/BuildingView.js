@@ -660,7 +660,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
               <div className="h-20 bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
                 <div className="bg-gray-100 px-2 py-1 border-b border-gray-200 flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-indigo-600" />
-                  <p className="text-[10px] font-semibold text-gray-700">Storage Location</p>
+                  <p className="text-[10px] font-semibold text-gray-700">保管場所の地図 (SP-8全景、光都プラザ、相生info)</p>
                 </div>
                 <div className="h-[calc(100%-26px)] flex items-center justify-center p-2">
                   {asset.lat && asset.lon ? (
@@ -683,7 +683,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
               <div className="bg-indigo-50 rounded-lg p-2.5 border border-indigo-200">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <Barcode className="w-3.5 h-3.5 text-indigo-600" />
-                  <p className="text-[10px] font-bold text-indigo-700 uppercase tracking-wide">Asset Number</p>
+                  <p className="text-[10px] font-bold text-indigo-700 uppercase tracking-wide">資産 2・Asset Number (資産番号)</p>
                 </div>
                 <p className="text-base font-bold text-gray-900 font-mono">{asset.id}</p>
               </div>
@@ -692,7 +692,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
               <div className="bg-white rounded-lg p-2 border border-gray-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <Building2 className="w-3 h-3 text-gray-600" />
-                  <p className="text-[10px] font-semibold text-gray-600 uppercase">Management Location</p>
+                  <p className="text-[10px] font-semibold text-gray-600 uppercase">資産 7・Management Location (管理箇所)</p>
                 </div>
                 <p className="text-xs text-gray-400 italic">To be configured</p>
               </div>
@@ -701,7 +701,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
               <div className="bg-green-50 rounded-lg p-2.5 border border-green-200">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <FileText className="w-3.5 h-3.5 text-green-600" />
-                  <p className="text-[10px] font-semibold text-green-700 uppercase">Product Name</p>
+                  <p className="text-[10px] font-semibold text-green-700 uppercase">資産 4・Product Name (品名)</p>
                 </div>
                 <p className="text-sm font-bold text-gray-900 leading-tight">{asset.name || "N/A"}</p>
                 {asset.description && <p className="text-[11px] text-gray-600 mt-0.5 line-clamp-1">{asset.description}</p>}
@@ -711,7 +711,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
               <div className="bg-white rounded-lg p-2 border border-gray-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <Building2 className="w-3 h-3 text-gray-600" />
-                  <p className="text-[10px] font-semibold text-gray-600 uppercase">Company Name</p>
+                  <p className="text-[10px] font-semibold text-gray-600 uppercase">資産 5・Company Name (業者名)</p>
                 </div>
                 <p className="text-xs text-gray-400 italic">To be configured</p>
               </div>
@@ -735,7 +735,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
                   <div className="flex items-center gap-1 mb-0.5">
                     <User className="w-3 h-3 text-purple-600" />
-                    <p className="text-[10px] font-semibold text-purple-700 uppercase">User</p>
+                    <p className="text-[10px] font-semibold text-purple-700 uppercase">資産 13・User (使用者名)</p>
                   </div>
                   <p className="text-xs text-gray-700 font-medium truncate">{asset.user || "Unassigned"}</p>
                 </div>

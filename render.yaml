@@ -16,4 +16,7 @@ services:
       - key: SUPABASE_ANON_KEY
         value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVteml2dXZnY2Z2emVwZmlocXRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE4OTMwMDcsImV4cCI6MjA3NzQ2OTAwN30.2aMyWxJwUnxLq5Hnbmz3yowF5-NmJ-A5SEaKndiSP9E
         sync: false
+      - key: REACT_APP_API_KEY
+        value: AIzaSyCpix7xLx4HBi19x6BkjN-OUWDtHPTcsNY
+        sync: false
     healthCheckPath: /api/health

@@ -564,14 +564,14 @@ export default function DashboardView() {
               </div>
 
               {/* Dedicated Scan Button */}
-              <button
+              {/* <button
                 onClick={() => setShowScanner(true)}
                 className="hidden lg:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md"
                 title="Scan Asset QR/Barcode"
               >
                 <Camera className="w-4 h-4" />
                 <span>Scan</span>
-              </button>
+              </button> */}
 
               {/* Desktop Action Buttons */}
               <div className="hidden lg:flex items-center gap-2">
@@ -772,13 +772,13 @@ export default function DashboardView() {
             </p>
 
             {/* Scan Mode Button - Prominent */}
-            {/* <button
+            <button
               onClick={() => setShowScanner(true)}
               className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
             >
               <ScanLine className="w-4 h-4" />
               Scan Mode
-            </button> */}
+            </button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">

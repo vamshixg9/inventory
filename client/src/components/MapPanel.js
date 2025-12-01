@@ -210,17 +210,7 @@ export default function MapPanel({
               </div>
               
               <!-- Status Badge -->
-              <span style="
-                background: ${b.status === 'Active' ? '#d1fae5' : '#fef3c7'};
-                color: ${b.status === 'Active' ? '#065f46' : '#92400e'};
-                padding: 3px 8px;
-                border-radius: 9999px;
-                font-size: 9px;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.3px;
-                white-space: nowrap;
-              ">${b.status || 'Active'}</span>
+              
             </div>
             
             <!-- Action Button -->

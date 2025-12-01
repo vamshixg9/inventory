@@ -480,9 +480,8 @@ export default function BuildingView() {
             </div>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm">
               <option value="all">All Status</option>
-              <option value="operational">Operational</option>
-              <option value="verification">Verification</option>
-              <option value="maintenance">Maintenance</option>
+              <option value="Verified">Verified</option>
+              <option value="Unverified">Unverified</option>
             </select>
             <button onClick={exportAssets} disabled={filteredAssets.length === 0} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl text-sm font-medium disabled:opacity-50 shadow-sm border border-gray-200">
               <Download className="w-4 h-4" />

@@ -310,9 +310,9 @@ function LayoutMap({
                       ? Math.min(8, Math.max(4, 100 / Math.sqrt(Math.max(1, roomAssets.length)))) // Adaptive size
                       : 4;
                     const statusColor =
-                      asset.status === "Operational"
+                      asset.status === "Verified"
                         ? "#10b981"
-                        : asset.status === "Maintenance"
+                        : asset.status === "Unverified"
                         ? "#f59e0b"
                         : "#6b7280";
 
@@ -405,8 +405,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
             }}
           />
           <div className={`absolute top-3 right-3 px-3 py-1.5 rounded-full text-xs font-bold text-white shadow-lg ${
-            selectedAsset.status?.toLowerCase() === "operational" ? "bg-green-500" : 
-            selectedAsset.status?.toLowerCase() === "maintenance" ? "bg-yellow-500" : "bg-gray-500"
+            selectedAsset.status?.toLowerCase() === "Verified" ? "bg-green-500" : 
+            selectedAsset.status?.toLowerCase() === "Unverified" ? "bg-yellow-500" : "bg-gray-500"
           }`}>
             {selectedAsset.status}
           </div>
@@ -513,8 +513,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
         {filteredAssets.length > 0 ? (
           <ul className="space-y-2 overflow-y-auto pr-2 flex-1 custom-scrollbar">
             {filteredAssets.map(asset => {
-              const statusColor = asset.status === 'Operational' ? 'bg-green-500' : 
-                                  asset.status === 'Maintenance' ? 'bg-yellow-500' : 'bg-gray-500';
+              const statusColor = asset.status === 'Verified' ? 'bg-green-500' : 
+                                  asset.status === 'Unverified' ? 'bg-yellow-500' : 'bg-gray-500';
               return (
                 <li 
                   key={asset.id} 
@@ -527,8 +527,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
                     <p className="text-xs font-mono text-gray-500 truncate mt-0.5">{asset.id}</p>
                     <div className="flex items-center gap-2 mt-1">
                       <span className={`text-[10px] px-1.5 py-0.5 rounded ${
-                        asset.status === 'Operational' ? 'bg-green-500/20 text-green-300' :
-                        asset.status === 'Maintenance' ? 'bg-yellow-500/20 text-yellow-300' :
+                        asset.status === 'Verified' ? 'bg-green-500/20 text-green-300' :
+                        asset.status === 'Unverified' ? 'bg-yellow-500/20 text-yellow-300' :
                         'bg-gray-500/20 text-gray-300'
                       }`}>
                         {asset.status}
@@ -770,16 +770,13 @@ export default function FloorMapModal({ buildingName, onClose }) {
           <div className="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm flex-wrap justify-center sm:justify-start">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-green-500"></div>
-              <span className="text-gray-300">Operational</span>
+              <span className="text-gray-300">Verified</span>
             </div>
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-              <span className="text-gray-300">Maintenance</span>
+              <span className="text-gray-300">Unverified</span>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-gray-500"></div>
-              <span className="text-gray-300">Other</span>
-            </div>
+            
           </div>
           <p className="text-xs sm:text-sm text-gray-400">
             {selectedAsset ? (

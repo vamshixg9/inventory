@@ -262,10 +262,10 @@ export default function DashboardView() {
 
   const totalAssets = assets.length;
   const verificationPendingCount = assets.filter(
-    (a) => a.status?.toLowerCase() === "verification"
+    (a) => a.status?.toLowerCase() === "Verified"
   ).length;
   const maintenanceAssetCount = assets.filter(
-    (a) => a.status?.toLowerCase().includes("maintenance")
+    (a) => a.status?.toLowerCase().includes("Unverified")
   ).length;
 
   if (loading) {
@@ -545,8 +545,8 @@ export default function DashboardView() {
               <div className="hidden md:flex items-center gap-2 lg:gap-3">
                 <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" />
                 <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" />
-                <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verify" color="green" />
-                <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="orange" />
+                <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verified" color="green" />
+                <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Unverified" color="orange" />
               </div>
             </div>
 
@@ -650,8 +650,8 @@ export default function DashboardView() {
           <div className="md:hidden grid grid-cols-4 gap-2 mt-3">
             <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" isMobile />
             <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" isMobile />
-            <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verify" color="green" isMobile />
-            <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Maint." color="orange" isMobile />
+            <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verified" color="green" isMobile />
+            <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Unverified" color="orange" isMobile />
           </div>
 
           {/* Mobile Search with Scanner */}

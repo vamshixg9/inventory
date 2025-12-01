@@ -255,19 +255,71 @@ export default function AssetDetailsPage() {
 
   // Handle PDF Print
   const handlePrintPDF = () => {
+    // Get all photos for printing
+    const assetPhotos = asset.image_url ? [asset.image_url] : [];
+    const photosHtml = assetPhotos.length > 0 
+      ? `
+        <div class="photos-section">
+          <h2>Asset Photos</h2>
+          <div class="photos-grid">
+            ${assetPhotos.map((photo, idx) => `
+              <div class="photo-item">
+                <img src="${photo}" alt="Asset photo ${idx + 1}" onerror="this.style.display='none'" />
+                <div class="photo-label">Photo ${idx + 1}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `
+      : '<div class="no-photos"><p>No photos available for this asset</p></div>';
+
     const printContent = `
       <html>
       <head>
         <title>Asset: ${asset.name}</title>
         <style>
-          body { font-family: Arial, sans-serif; padding: 30px; max-width: 800px; margin: 0 auto; }
-          h1 { color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; }
-          .section { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
-          .label { font-weight: bold; color: #666; font-size: 11px; text-transform: uppercase; }
-          .value { font-size: 16px; margin-top: 4px; color: #333; }
-          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+          * { box-sizing: border-box; }
+          body { font-family: Arial, sans-serif; padding: 30px; max-width: 900px; margin: 0 auto; color: #333; }
+          h1 { color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; margin-bottom: 0; }
+          h2 { color: #4f46e5; font-size: 18px; margin-top: 30px; margin-bottom: 15px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+          .section { margin-bottom: 15px; padding-bottom: 10px; }
+          .label { font-weight: bold; color: #666; font-size: 11px; text-transform: uppercase; margin-bottom: 4px; }
+          .value { font-size: 15px; color: #333; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+          .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
           .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
           .asset-id { font-size: 24px; font-weight: bold; font-family: monospace; color: #4f46e5; }
+          .status-badge { 
+            display: inline-block; 
+            padding: 4px 12px; 
+            border-radius: 20px; 
+            font-size: 12px; 
+            font-weight: bold;
+          }
+          .status-completed { background: #d1fae5; color: #065f46; }
+          .status-pending { background: #fef3c7; color: #92400e; }
+          .status-verified { background: #dbeafe; color: #1e40af; }
+          .status-unverified { background: #fee2e2; color: #991b1b; }
+          .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+          .photos-section { margin-top: 30px; page-break-before: auto; }
+          .photos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 15px; }
+          .photo-item { text-align: center; }
+          .photo-item img { 
+            max-width: 100%; 
+            max-height: 300px; 
+            border: 1px solid #e5e7eb; 
+            border-radius: 8px;
+            object-fit: contain;
+          }
+          .photo-label { font-size: 12px; color: #666; margin-top: 8px; }
+          .no-photos { background: #f3f4f6; padding: 20px; text-align: center; color: #6b7280; border-radius: 8px; margin-top: 15px; }
+          .notes-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 15px; }
+          .footer { margin-top: 40px; font-size: 10px; color: #999; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 15px; }
+          @media print {
+            body { padding: 20px; }
+            .photos-section { page-break-inside: avoid; }
+            .photo-item { page-break-inside: avoid; }
+          }
         </style>
       </head>
       <body>
@@ -275,58 +327,135 @@ export default function AssetDetailsPage() {
           <h1>Asset Report</h1>
           <div class="asset-id">${String(asset.id)}</div>
         </div>
-        <div class="section">
-          <div class="label">資産番号 (Asset Number)</div>
-          <div class="value">${String(asset.id)}</div>
+
+        <div class="card">
+          <div class="grid">
+            <div class="section">
+              <div class="label">資産番号 (Asset Number)</div>
+              <div class="value" style="font-size: 20px; font-weight: bold; font-family: monospace;">${String(asset.id)}</div>
+            </div>
+            <div class="section">
+              <div class="label">品名 (Product Name)</div>
+              <div class="value" style="font-size: 18px; font-weight: bold;">${asset.name}</div>
+            </div>
+          </div>
         </div>
-        <div class="section">
-          <div class="label">品名 (Product Name)</div>
-          <div class="value">${asset.name}</div>
-        </div>
+
+        <h2>Status Information</h2>
         <div class="grid">
           <div class="section">
+            <div class="label">Inventory Status</div>
+            <div class="value">
+              <span class="status-badge ${asset.inventory_status === 'completed' ? 'status-completed' : 'status-pending'}">
+                ${asset.inventory_status === 'completed' ? 'Completed' : 'Pending'}
+              </span>
+            </div>
+          </div>
+          <div class="section">
+            <div class="label">Verification Status</div>
+            <div class="value">
+              <span class="status-badge ${asset.status === 'Verified' ? 'status-verified' : 'status-unverified'}">
+                ${asset.status || 'Unverified'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <h2>Location Details</h2>
+        <div class="grid-3">
+          <div class="section">
             <div class="label">Building</div>
-            <div class="value">${asset.building}</div>
+            <div class="value">${asset.building || 'N/A'}</div>
           </div>
           <div class="section">
             <div class="label">Floor</div>
-            <div class="value">${asset.floor}</div>
+            <div class="value">${asset.floor || 'N/A'}</div>
           </div>
           <div class="section">
             <div class="label">Room</div>
-            <div class="value">${asset.room}</div>
-          </div>
-          <div class="section">
-            <div class="label">使用者名 (User)</div>
-            <div class="value">${asset.user || 'Unassigned'}</div>
+            <div class="value">${asset.room || 'N/A'}</div>
           </div>
         </div>
         <div class="section">
-          <div class="label">Description</div>
-          <div class="value">${asset.description || 'No description'}</div>
+          <div class="label">Installation Location</div>
+          <div class="value">${asset.installation_location || `${asset.building || ''} ${asset.floor || ''} Room ${asset.room || ''}`}</div>
         </div>
-        <div class="section">
-          <div class="label">Notes</div>
-          <div class="value">${asset.notes || 'No notes'}</div>
-        </div>
+
+        <h2>User Information</h2>
         <div class="grid">
           <div class="section">
-            <div class="label">Created</div>
-            <div class="value">${new Date(asset.created_at).toLocaleDateString()}</div>
+            <div class="label">使用者名 (Registered User)</div>
+            <div class="value">${asset.user || 'Unassigned'}</div>
+          </div>
+          <div class="section">
+            <div class="label">実使用者名 (Actual User)</div>
+            <div class="value">${asset.actual_user || 'Not specified'}</div>
+          </div>
+        </div>
+
+        <h2>Asset Details</h2>
+        <div class="grid">
+          <div class="section">
+            <div class="label">会社名 (Company Name)</div>
+            <div class="value">${asset.company_name || 'Not specified'}</div>
+          </div>
+          <div class="section">
+            <div class="label">Invoice Number</div>
+            <div class="value">${asset.invoice_number || 'Not specified'}</div>
+          </div>
+          <div class="section">
+            <div class="label">Parent Asset ID</div>
+            <div class="value">${asset.parent_asset_id || 'None'}</div>
+          </div>
+          <div class="section">
+            <div class="label">Management Location</div>
+            <div class="value">${asset.management_location || 'Not specified'}</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="label">Description</div>
+          <div class="value">${asset.description || 'No description available'}</div>
+        </div>
+
+        ${asset.notes ? `
+        <div class="notes-box">
+          <div class="label">Notes / Remarks</div>
+          <div class="value">${asset.notes}</div>
+        </div>
+        ` : ''}
+
+        <h2>Dates</h2>
+        <div class="grid">
+          <div class="section">
+            <div class="label">Created Date</div>
+            <div class="value">${asset.created_at ? new Date(asset.created_at).toLocaleDateString() : 'N/A'}</div>
           </div>
           <div class="section">
             <div class="label">Last Updated</div>
-            <div class="value">${new Date(asset.last_updated).toLocaleDateString()}</div>
+            <div class="value">${asset.last_updated ? new Date(asset.last_updated).toLocaleDateString() : 'N/A'}</div>
           </div>
         </div>
-        <p style="margin-top: 40px; font-size: 10px; color: #999; text-align: center;">Generated: ${new Date().toLocaleString()} | SPring-8 Asset Management</p>
+
+        ${photosHtml}
+
+        <div class="footer">
+          <p>Generated: ${new Date().toLocaleString()} | SPring-8 Asset Management System</p>
+          <p>Asset ID: ${String(asset.id)} | Document for official use only</p>
+        </div>
       </body>
       </html>
     `;
-    const printWindow = window.open('', '_blank');
+    const printWindow = window.open('', '', 'width=900,height=700');
     printWindow.document.write(printContent);
     printWindow.document.close();
-    printWindow.print();
+    // Wait for images to load before printing
+    printWindow.onload = () => {
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 500);
+    };
   };
 
   const handleDownloadData = () => {

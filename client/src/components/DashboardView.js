@@ -552,23 +552,26 @@ export default function DashboardView() {
 
             {/* Right: Controls */}
             <div className="flex items-center gap-2">
-              {/* Desktop Search with Scanner */}
+              {/* Desktop Search */}
               <div className="hidden lg:block relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search buildings..."
-                  className="w-56 xl:w-64 pl-10 pr-12 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-white shadow-sm"
+                  className="w-56 xl:w-64 pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all bg-white shadow-sm"
                 />
-                <button
-                  onClick={() => setShowScanner(true)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 hover:bg-indigo-50 rounded-lg transition-all group"
-                  title="Scan Asset QR/Barcode"
-                >
-                  <Camera className="w-4 h-4 text-indigo-600 group-hover:scale-110 transition-transform" />
-                </button>
               </div>
+
+              {/* Dedicated Scan Button */}
+              <button
+                onClick={() => setShowScanner(true)}
+                className="hidden lg:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md"
+                title="Scan Asset QR/Barcode"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Scan</span>
+              </button>
 
               {/* Desktop Action Buttons */}
               <div className="hidden lg:flex items-center gap-2">
@@ -654,21 +657,25 @@ export default function DashboardView() {
             <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Unverified" color="orange" isMobile />
           </div>
 
-          {/* Mobile Search with Scanner */}
+          {/* Mobile Search */}
           <div className="lg:hidden mt-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search..."
-                className="w-full pl-10 pr-12 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
-              />
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search..."
+                  className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
+                />
+              </div>
+              {/* Mobile Scan Button */}
               <button
                 onClick={() => setShowScanner(true)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 hover:bg-indigo-50 rounded-lg transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md"
               >
-                <Camera className="w-4 h-4 text-indigo-600" />
+                <Camera className="w-4 h-4" />
+                <span>Scan</span>
               </button>
             </div>
           </div>
@@ -757,31 +764,25 @@ export default function DashboardView() {
       {/* Main Content - List View */}
       {viewMode === "list" && (
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
+          {/* Search and Scan Mode Buttons */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
             <p className="text-gray-600 text-xs sm:text-sm font-medium">
-              Showing <span className="font-bold text-indigo-600">{paginatedBuildings.length}</span> of {filteredBuildings.length} buildings
+              Showing <span className="font-bold text-indigo-600">{filteredBuildings.length}</span> buildings
               {search && <span className="text-gray-500"> (filtered)</span>}
             </p>
 
-            {/* Buildings Per Page Selector */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-gray-600 font-medium">Show:</span>
-              <select
-                value={buildingsPerPage}
-                onChange={(e) => setBuildingsPerPage(Number(e.target.value))}
-                className="px-3 py-1.5 text-sm border border-gray-200 rounded-lg bg-white hover:bg-gray-50 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all cursor-pointer font-semibold text-gray-700"
-              >
-                <option value={10}>10 buildings</option>
-                <option value={15}>15 buildings</option>
-                <option value={25}>25 buildings</option>
-                <option value={50}>50 buildings</option>
-                <option value={100}>100 buildings</option>
-              </select>
-            </div>
+            {/* Scan Mode Button - Prominent */}
+            {/* <button
+              onClick={() => setShowScanner(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
+            >
+              <ScanLine className="w-4 h-4" />
+              Scan Mode
+            </button> */}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
-            {paginatedBuildings.map((b, i) => (
+            {filteredBuildings.map((b, i) => (
               <motion.div
                 key={b.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -800,7 +801,7 @@ export default function DashboardView() {
               </motion.div>
             ))}
 
-            {paginatedBuildings.length === 0 && (
+            {filteredBuildings.length === 0 && (
               <div className="col-span-full text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-100">
                 <Building2 className="w-12 h-12 text-gray-300 mx-auto mb-4" />
                 <p className="text-gray-500 font-medium">No buildings found</p>

@@ -183,7 +183,7 @@ app.get("/api/assets", async (req, res) => {
 
     // Transform to camelCase for frontend - TYPE FIELD REMOVED
     const transformedAssets = assets.map(asset => ({
-      id: asset.id,
+      id: String(asset.id), // Ensure ID is string to preserve leading zeros
       name: asset.name,
       room: asset.room,
       building: asset.building,
@@ -191,12 +191,21 @@ app.get("/api/assets", async (req, res) => {
       lat: asset.lat,
       lon: asset.lon,
       status: asset.status,
-      condition: asset.condition,
       notes: asset.notes,
       description: asset.description,
       image_url: asset.image_url,
       user: asset.user,
       actual_user: asset.actual_user,
+      inventory_status: asset.inventory_status || 'pending',
+      inventory_date: asset.inventory_date,
+      management_location: asset.management_location,
+      company_name: asset.company_name,
+      invoice_number: asset.invoice_number,
+      installation_location: asset.installation_location,
+      parent_asset_id: asset.parent_asset_id,
+      qr_code: asset.qr_code,
+      qr_code_url: asset.qr_code_url,
+      change_history: asset.change_history,
       last_updated: asset.last_updated,
       created_at: asset.created_at,
     }));
@@ -233,7 +242,7 @@ app.get("/api/assets/:id", async (req, res) => {
 
     // Transform to camelCase for frontend - TYPE FIELD REMOVED
     const transformedAsset = {
-      id: asset.id,
+      id: String(asset.id), // Ensure ID is string to preserve leading zeros
       name: asset.name,
       room: asset.room,
       building: asset.building,
@@ -241,12 +250,21 @@ app.get("/api/assets/:id", async (req, res) => {
       lat: asset.lat,
       lon: asset.lon,
       status: asset.status,
-      condition: asset.condition,
       notes: asset.notes,
       description: asset.description,
       image_url: asset.image_url,
       user: asset.user,
       actual_user: asset.actual_user,
+      inventory_status: asset.inventory_status || 'pending',
+      inventory_date: asset.inventory_date,
+      management_location: asset.management_location,
+      company_name: asset.company_name,
+      invoice_number: asset.invoice_number,
+      installation_location: asset.installation_location,
+      parent_asset_id: asset.parent_asset_id,
+      qr_code: asset.qr_code,
+      qr_code_url: asset.qr_code_url,
+      change_history: asset.change_history,
       last_updated: asset.last_updated,
       created_at: asset.created_at,
     };
@@ -265,7 +283,7 @@ app.put("/api/assets/:id", async (req, res) => {
     const assetId = req.params.id;
     const updates = req.body;
 
-    // Transform camelCase to snake_case - TYPE FIELD REMOVED
+    // Transform camelCase to snake_case - TYPE FIELD REMOVED, CONDITION REMOVED
     const dbUpdates = {
       ...(updates.name && { name: updates.name }),
       ...(updates.room !== undefined && { room: updates.room }),
@@ -274,13 +292,22 @@ app.put("/api/assets/:id", async (req, res) => {
       ...(updates.lat !== undefined && { lat: updates.lat }),
       ...(updates.lon !== undefined && { lon: updates.lon }),
       ...(updates.status && { status: updates.status }),
-      ...(updates.condition && { condition: updates.condition }),
       ...(updates.notes !== undefined && { notes: updates.notes }),
+      ...(updates.inventory_status !== undefined && { inventory_status: updates.inventory_status }),
+      ...(updates.inventory_date !== undefined && { inventory_date: updates.inventory_date }),
       ...(updates.description !== undefined && { description: updates.description }),
       ...(updates.user !== undefined && { user: updates.user }),
       ...(updates.actual_user !== undefined && { actual_user: updates.actual_user }),
+      ...(updates.management_location !== undefined && { management_location: updates.management_location }),
+      ...(updates.company_name !== undefined && { company_name: updates.company_name }),
+      ...(updates.invoice_number !== undefined && { invoice_number: updates.invoice_number }),
+      ...(updates.installation_location !== undefined && { installation_location: updates.installation_location }),
+      ...(updates.parent_asset_id !== undefined && { parent_asset_id: updates.parent_asset_id }),
+      ...(updates.change_history !== undefined && { change_history: updates.change_history }),
       last_updated: new Date().toISOString(),
     };
+
+    console.log(`📝 Updating asset ${assetId} with:`, dbUpdates);
 
     const { data, error } = await supabase
       .from("assets")
@@ -298,9 +325,9 @@ app.put("/api/assets/:id", async (req, res) => {
       return res.status(404).json({ error: "Asset not found" });
     }
 
-    // Transform back to camelCase - TYPE FIELD REMOVED
+    // Transform back to camelCase - TYPE FIELD REMOVED, CONDITION REMOVED
     const transformedAsset = {
-      id: data.id,
+      id: String(data.id), // Ensure ID is string to preserve leading zeros
       name: data.name,
       room: data.room,
       building: data.building,
@@ -308,12 +335,21 @@ app.put("/api/assets/:id", async (req, res) => {
       lat: data.lat,
       lon: data.lon,
       status: data.status,
-      condition: data.condition,
       notes: data.notes,
       description: data.description,
       image_url: data.image_url,
       user: data.user,
       actual_user: data.actual_user,
+      inventory_status: data.inventory_status || 'pending',
+      inventory_date: data.inventory_date,
+      management_location: data.management_location,
+      company_name: data.company_name,
+      invoice_number: data.invoice_number,
+      installation_location: data.installation_location,
+      parent_asset_id: data.parent_asset_id,
+      qr_code: data.qr_code,
+      qr_code_url: data.qr_code_url,
+      change_history: data.change_history,
       last_updated: data.last_updated,
       created_at: data.created_at,
     };

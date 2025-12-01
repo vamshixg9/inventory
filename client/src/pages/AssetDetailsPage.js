@@ -25,6 +25,12 @@ import {
   Info,
   ChevronLeft,
   ChevronRight,
+  CheckCircle2,
+  Printer,
+  RotateCcw,
+  Camera,
+  Upload,
+  Image,
 } from "lucide-react";
 
 export default function AssetDetailsPage() {
@@ -37,6 +43,19 @@ export default function AssetDetailsPage() {
   const [editedAsset, setEditedAsset] = useState(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [notification, setNotification] = useState(null);
+  const [inventoryStatus, setInventoryStatus] = useState('pending');
+  const [showImageZoom, setShowImageZoom] = useState(false); // Image zoom modal
+  const [showPhotoUpload, setShowPhotoUpload] = useState(false); // Photo upload modal
+  const [selectedPhotoType, setSelectedPhotoType] = useState('full'); // Photo type: full, closeup, qr
+  const [uploading, setUploading] = useState(false);
+  const [changeHistory, setChangeHistory] = useState([]); // Track recent changes
+
+  // Photo types with labels (Japanese/English)
+  const photoTypes = [
+    { id: 'full', label: '全体写真 (Full View)', color: 'indigo' },
+    { id: 'closeup', label: 'アップ写真 (Close-up)', color: 'green' },
+    { id: 'qr', label: 'QRコード (QR Code)', color: 'purple' },
+  ];
 
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
@@ -51,8 +70,30 @@ export default function AssetDetailsPage() {
     try {
       setLoading(true);
       const response = await axios.get(`${API_BASE_URL}/assets/${assetId}`);
+      console.log('Fetched asset data:', response.data);
+      console.log('Change history from server:', response.data.change_history);
+      
       setAsset(response.data);
       setEditedAsset(response.data);
+      setInventoryStatus(response.data.inventory_status || 'pending');
+      
+      // Load change history from the asset data
+      try {
+        const historyData = response.data.change_history;
+        let history = [];
+        if (historyData) {
+          if (typeof historyData === 'string') {
+            history = JSON.parse(historyData);
+          } else if (Array.isArray(historyData)) {
+            history = historyData;
+          }
+        }
+        console.log('Parsed change history:', history);
+        setChangeHistory(Array.isArray(history) ? history.slice(0, 3) : []);
+      } catch (e) {
+        console.error('Error parsing change history:', e);
+        setChangeHistory([]);
+      }
     } catch (err) {
       console.error("Error fetching asset details:", err);
       showNotification("Failed to load asset details", "error");
@@ -64,14 +105,98 @@ export default function AssetDetailsPage() {
   const handleSave = async () => {
     try {
       setSaving(true);
-      const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, editedAsset);
+      
+      // Detect what fields changed
+      const changedFields = [];
+      const fieldLabels = {
+        name: '品名 (Product Name)',
+        room: 'Room',
+        building: 'Building',
+        floor: 'Floor',
+        status: 'Status',
+        user: '使用者 (User)',
+        actual_user: '実際使用者 (Actual User)',
+        management_location: '管理箇所 (Management Location)',
+        company_name: '業者名 (Company Name)',
+        invoice_number: '伝票番号 (Invoice Number)',
+        installation_location: '設置場所 (Installation Location)',
+        parent_asset_id: 'Parent Asset',
+        description: 'Description',
+        notes: 'Notes',
+      };
+      
+      Object.keys(fieldLabels).forEach(key => {
+        const oldVal = asset[key] || '';
+        const newVal = editedAsset[key] || '';
+        if (oldVal !== newVal) {
+          changedFields.push({
+            field: fieldLabels[key],
+            from: oldVal || '(empty)',
+            to: newVal || '(empty)'
+          });
+        }
+      });
+      
+      // Generate change history entry
+      const changeTime = new Date().toISOString();
+      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const userName = userData.name || 'Unknown';
+      
+      // Build new change history entry
+      const newHistoryEntry = changedFields.length > 0 ? {
+        date: changeTime,
+        user: userName,
+        changes: changedFields.map(c => c.field).join(', ')
+      } : null;
+      
+      // Parse existing change_history and add new entry
+      let existingHistory = [];
+      try {
+        existingHistory = asset.change_history ? JSON.parse(asset.change_history) : [];
+      } catch (e) {
+        existingHistory = [];
+      }
+      
+      if (newHistoryEntry) {
+        existingHistory = [newHistoryEntry, ...existingHistory].slice(0, 10); // Keep last 10 changes
+      }
+      
+      // Only send the fields that can be updated
+      const updateData = {
+        name: editedAsset.name,
+        room: editedAsset.room,
+        building: editedAsset.building,
+        floor: editedAsset.floor,
+        status: editedAsset.status,
+        notes: editedAsset.notes,
+        description: editedAsset.description,
+        user: editedAsset.user,
+        actual_user: editedAsset.actual_user,
+        management_location: editedAsset.management_location,
+        company_name: editedAsset.company_name,
+        invoice_number: editedAsset.invoice_number,
+        installation_location: editedAsset.installation_location,
+        parent_asset_id: editedAsset.parent_asset_id,
+        change_history: JSON.stringify(existingHistory),
+      };
+      
+      console.log('Sending update:', updateData);
+      console.log('Changed fields:', changedFields);
+      
+      const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
+      console.log('Update response:', response.data);
+      
+      // Update local change history for display
+      setChangeHistory(existingHistory.slice(0, 3));
+      
       setAsset(response.data);
       setEditedAsset(response.data);
       setIsEditing(false);
-      showNotification("Asset updated successfully", "success");
+      showNotification(`Asset updated successfully (${changedFields.length} field(s) changed)`, "success");
     } catch (err) {
       console.error("Error updating asset:", err);
-      showNotification("Failed to update asset", "error");
+      const errorMessage = err.response?.data?.error || "Failed to update asset";
+      showNotification(errorMessage, "error");
     } finally {
       setSaving(false);
     }
@@ -82,14 +207,135 @@ export default function AssetDetailsPage() {
     setIsEditing(false);
   };
 
+  // Handle Inventory Complete
+  const handleInventoryComplete = async () => {
+    try {
+      setSaving(true);
+      const updateData = {
+        inventory_status: 'completed',
+        inventory_date: new Date().toISOString()
+      };
+      console.log('Updating inventory for asset:', assetId, updateData);
+      const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
+      console.log('Inventory update response:', response.data);
+      setInventoryStatus('completed');
+      setAsset({ ...asset, inventory_status: 'completed', inventory_date: new Date().toISOString() });
+      showNotification("✅ Inventory completed!", "success");
+    } catch (err) {
+      console.error("Error updating inventory:", err);
+      const errorMessage = err.response?.data?.error || "Failed to update inventory";
+      showNotification(errorMessage, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Handle Undo Inventory
+  const handleUndoInventory = async () => {
+    try {
+      setSaving(true);
+      const updateData = {
+        inventory_status: 'pending',
+        inventory_date: null
+      };
+      console.log('Undoing inventory for asset:', assetId, updateData);
+      const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
+      console.log('Undo inventory response:', response.data);
+      setInventoryStatus('pending');
+      setAsset({ ...asset, inventory_status: 'pending', inventory_date: null });
+      showNotification("↩️ Inventory status reset", "info");
+    } catch (err) {
+      console.error("Error undoing inventory:", err);
+      const errorMessage = err.response?.data?.error || "Failed to undo inventory";
+      showNotification(errorMessage, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Handle PDF Print
+  const handlePrintPDF = () => {
+    const printContent = `
+      <html>
+      <head>
+        <title>Asset: ${asset.name}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 30px; max-width: 800px; margin: 0 auto; }
+          h1 { color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; }
+          .section { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+          .label { font-weight: bold; color: #666; font-size: 11px; text-transform: uppercase; }
+          .value { font-size: 16px; margin-top: 4px; color: #333; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+          .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+          .asset-id { font-size: 24px; font-weight: bold; font-family: monospace; color: #4f46e5; }
+        </style>
+      </head>
+      <body>
+        <div class="header-info">
+          <h1>Asset Report</h1>
+          <div class="asset-id">${String(asset.id)}</div>
+        </div>
+        <div class="section">
+          <div class="label">資産番号 (Asset Number)</div>
+          <div class="value">${String(asset.id)}</div>
+        </div>
+        <div class="section">
+          <div class="label">品名 (Product Name)</div>
+          <div class="value">${asset.name}</div>
+        </div>
+        <div class="grid">
+          <div class="section">
+            <div class="label">Building</div>
+            <div class="value">${asset.building}</div>
+          </div>
+          <div class="section">
+            <div class="label">Floor</div>
+            <div class="value">${asset.floor}</div>
+          </div>
+          <div class="section">
+            <div class="label">Room</div>
+            <div class="value">${asset.room}</div>
+          </div>
+          <div class="section">
+            <div class="label">使用者名 (User)</div>
+            <div class="value">${asset.user || 'Unassigned'}</div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="label">Description</div>
+          <div class="value">${asset.description || 'No description'}</div>
+        </div>
+        <div class="section">
+          <div class="label">Notes</div>
+          <div class="value">${asset.notes || 'No notes'}</div>
+        </div>
+        <div class="grid">
+          <div class="section">
+            <div class="label">Created</div>
+            <div class="value">${new Date(asset.created_at).toLocaleDateString()}</div>
+          </div>
+          <div class="section">
+            <div class="label">Last Updated</div>
+            <div class="value">${new Date(asset.last_updated).toLocaleDateString()}</div>
+          </div>
+        </div>
+        <p style="margin-top: 40px; font-size: 10px; color: #999; text-align: center;">Generated: ${new Date().toLocaleString()} | SPring-8 Asset Management</p>
+      </body>
+      </html>
+    `;
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
   const handleDownloadData = () => {
     const data = {
-      assetNumber: asset.id,
+      assetNumber: String(asset.id),
       invoiceNumber: asset.invoice_number || "To be configured",
       managementLocation: asset.management_location || "To be configured",
       productName: asset.name,
       companyName: asset.company_name || "To be configured",
-      purchaseAmount: asset.purchase_amount || "To be configured",
       qrCode: asset.qr_code || "To be generated",
       userName: asset.user || "To be configured",
       actualUserName: asset.actual_user || "To be configured",
@@ -115,6 +361,45 @@ export default function AssetDetailsPage() {
     a.click();
     URL.revokeObjectURL(url);
     showNotification("Asset data downloaded successfully", "success");
+  };
+
+  // Handle Photo Upload with type selection
+  const handlePhotoUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      setUploading(true);
+      const formData = new FormData();
+      formData.append('image', file); // Server expects 'image' field name
+      
+      // Upload to server
+      const response = await axios.post(`${API_BASE_URL}/assets/${assetId}/upload-image`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      
+      const uploadTime = new Date().toLocaleString('ja-JP', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      
+      showNotification(`📸 ${photoTypes.find(t => t.id === selectedPhotoType)?.label || 'Photo'} uploaded at ${uploadTime}`, "success");
+      setShowPhotoUpload(false);
+      
+      // Refresh asset to get new image
+      fetchAssetDetails();
+    } catch (err) {
+      console.error("Error uploading photo:", err);
+      const errorMessage = err.response?.data?.error || "Failed to upload photo";
+      showNotification(errorMessage, "error");
+    } finally {
+      setUploading(false);
+    }
   };
 
   if (loading) {
@@ -182,6 +467,131 @@ export default function AssetDetailsPage() {
         </motion.div>
       )}
 
+      {/* Image Zoom Modal */}
+      {showImageZoom && (
+        <div 
+          className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-4"
+          onClick={() => setShowImageZoom(false)}
+        >
+          <button 
+            className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition-all"
+            onClick={() => setShowImageZoom(false)}
+          >
+            <X className="w-6 h-6 text-white" />
+          </button>
+          <div className="relative max-w-5xl max-h-[90vh] w-full h-full flex items-center justify-center">
+            <img
+              src={displayImages[selectedImageIndex]}
+              alt={asset?.name}
+              className="max-w-full max-h-full object-contain"
+              onClick={(e) => e.stopPropagation()}
+            />
+            {displayImages.length > 1 && (
+              <>
+                <button 
+                  onClick={(e) => { e.stopPropagation(); prevImage(); }}
+                  className="absolute left-4 p-3 bg-white/20 hover:bg-white/30 rounded-full transition-all"
+                >
+                  <ChevronLeft className="w-6 h-6 text-white" />
+                </button>
+                <button 
+                  onClick={(e) => { e.stopPropagation(); nextImage(); }}
+                  className="absolute right-4 p-3 bg-white/20 hover:bg-white/30 rounded-full transition-all"
+                >
+                  <ChevronRight className="w-6 h-6 text-white" />
+                </button>
+              </>
+            )}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 px-4 py-2 rounded-lg text-white text-sm">
+              {selectedImageIndex + 1} / {displayImages.length}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Photo Upload Modal */}
+      {showPhotoUpload && (
+        <div 
+          className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4"
+          onClick={() => setShowPhotoUpload(false)}
+        >
+          <div 
+            className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <Camera className="w-5 h-5 text-indigo-600" />
+                写真のアップロード (Upload Photo)
+              </h3>
+              <button 
+                onClick={() => setShowPhotoUpload(false)}
+                className="p-1 hover:bg-gray-100 rounded-full transition-all"
+              >
+                <X className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+            
+            {/* Photo Type Selection */}
+            <div className="mb-4">
+              <p className="text-sm font-medium text-gray-700 mb-2">写真の種類を選択 (Select Photo Type):</p>
+              <div className="grid grid-cols-3 gap-2">
+                {photoTypes.map((type) => (
+                  <button
+                    key={type.id}
+                    onClick={() => setSelectedPhotoType(type.id)}
+                    className={`p-3 rounded-lg border-2 transition-all text-center ${
+                      selectedPhotoType === type.id
+                        ? `border-${type.color}-500 bg-${type.color}-50 text-${type.color}-700`
+                        : 'border-gray-200 hover:border-gray-300 text-gray-600'
+                    }`}
+                  >
+                    <div className="flex flex-col items-center gap-1">
+                      {type.id === 'full' && <Image className="w-5 h-5" />}
+                      {type.id === 'closeup' && <Camera className="w-5 h-5" />}
+                      {type.id === 'qr' && <Barcode className="w-5 h-5" />}
+                      <span className="text-xs font-medium">{type.label.split(' ')[0]}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            {/* Upload Button */}
+            <div className="space-y-3">
+              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-all">
+                <div className="flex flex-col items-center gap-2 text-gray-500">
+                  <Upload className="w-8 h-8" />
+                  <span className="text-sm font-medium">クリックして写真を選択</span>
+                  <span className="text-xs text-gray-400">Click to select photo</span>
+                </div>
+                <input 
+                  type="file" 
+                  accept="image/*" 
+                  capture="environment"
+                  className="hidden" 
+                  onChange={handlePhotoUpload}
+                  disabled={uploading}
+                />
+              </label>
+              
+              {/* Upload Info */}
+              <div className="bg-blue-50 rounded-lg p-3 text-xs text-blue-700">
+                <p className="font-medium mb-1">📸 撮影日時は自動記録されます</p>
+                <p className="text-blue-600">Photo timestamp will be recorded automatically</p>
+              </div>
+              
+              {uploading && (
+                <div className="flex items-center justify-center gap-2 text-indigo-600">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span className="text-sm font-medium">Uploading...</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="bg-white/80 backdrop-blur-xl border-b border-gray-200 sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -201,6 +611,37 @@ export default function AssetDetailsPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {/* Inventory Buttons */}
+              {!isEditing && (
+                <>
+                  {inventoryStatus === 'completed' ? (
+                    <button
+                      onClick={handleUndoInventory}
+                      disabled={saving}
+                      className="flex items-center gap-2 px-4 py-2 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded-lg font-medium transition-all shadow-sm disabled:opacity-50"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span className="hidden sm:inline">Undo Inventory</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleInventoryComplete}
+                      disabled={saving}
+                      className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-all shadow-sm disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span className="hidden sm:inline">{saving ? 'Updating...' : 'Inventory Complete'}</span>
+                    </button>
+                  )}
+                  <button
+                    onClick={handlePrintPDF}
+                    className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span className="hidden sm:inline">Print PDF</span>
+                  </button>
+                </>
+              )}
               {isEditing ? (
                 <>
                   <button
@@ -231,13 +672,6 @@ export default function AssetDetailsPage() {
                 </>
               ) : (
                 <>
-                  <button
-                    onClick={handleDownloadData}
-                    className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span className="hidden sm:inline">Download</span>
-                  </button>
                   <button
                     onClick={() => setIsEditing(true)}
                     className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-sm"
@@ -288,15 +722,34 @@ export default function AssetDetailsPage() {
                       </div>
                     )}
                     
-                    {/* RIGHT: Main Image */}
-                    <div className="flex-1 relative aspect-video rounded overflow-hidden bg-gray-100">
+                    {/* RIGHT: Main Image - Click to zoom */}
+                    <div 
+                      className="flex-1 relative aspect-video rounded overflow-hidden bg-gray-100 cursor-zoom-in group"
+                      onClick={() => setShowImageZoom(true)}
+                    >
                       <img
                         src={displayImages[selectedImageIndex]}
                         alt={asset.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => e.target.src = placeholderImage}
                       />
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
+                        <span className="bg-black/50 text-white px-3 py-1.5 rounded-full text-xs font-medium">
+                          Click to zoom
+                        </span>
+                      </div>
                     </div>
+                  </div>
+                  
+                  {/* Add Photo Button */}
+                  <div className="mt-2 pt-2 border-t border-gray-100">
+                    <button
+                      onClick={() => setShowPhotoUpload(true)}
+                      className="w-full flex items-center justify-center gap-2 py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-sm font-medium transition-all"
+                    >
+                      <Camera className="w-4 h-4" />
+                      写真を追加 (Add Photo)
+                    </button>
                   </div>
                 </div>
 
@@ -329,32 +782,61 @@ export default function AssetDetailsPage() {
                     <p className="text-xs font-bold text-yellow-800">資産 36・Recent Changes (変更履歴 最大3件)</p>
                   </div>
                   <div className="space-y-1.5 max-h-32 overflow-y-auto">
-                    {/* Change 1 - Most Recent */}
-                    <div className="bg-white rounded p-1.5 border border-yellow-100">
-                      <div className="flex items-center justify-between mb-0.5">
-                        <p className="text-[9px] text-gray-500">
-                          {new Date(asset.last_updated || asset.created_at).toLocaleDateString('ja-JP', { 
-                            year: 'numeric',
-                            month: '2-digit', 
-                            day: '2-digit'
-                          })}
-                        </p>
-                        <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-semibold">Latest</span>
-                      </div>
-                      <p className="text-[10px] text-gray-700 line-clamp-2">{asset.notes || "No recent changes recorded"}</p>
-                    </div>
-                    
-                    {/* Change 2 - Placeholder */}
-                    <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-60">
-                      <p className="text-[9px] text-gray-400 mb-0.5">No previous change #2</p>
-                      <p className="text-[10px] text-gray-500 italic">History will appear here</p>
-                    </div>
-                    
-                    {/* Change 3 - Placeholder */}
-                    <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-40">
-                      <p className="text-[9px] text-gray-400 mb-0.5">No previous change #3</p>
-                      <p className="text-[10px] text-gray-500 italic">History will appear here</p>
-                    </div>
+                    {changeHistory.length === 0 ? (
+                      <>
+                        <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-60">
+                          <p className="text-[9px] text-gray-400 mb-0.5">No change #1</p>
+                          <p className="text-[10px] text-gray-500 italic">Changes will appear here after edits</p>
+                        </div>
+                        <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-40">
+                          <p className="text-[9px] text-gray-400 mb-0.5">No change #2</p>
+                          <p className="text-[10px] text-gray-500 italic">History will appear here</p>
+                        </div>
+                        <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-30">
+                          <p className="text-[9px] text-gray-400 mb-0.5">No change #3</p>
+                          <p className="text-[10px] text-gray-500 italic">History will appear here</p>
+                        </div>
+                      </>
+                    ) : (
+                      [0, 1, 2].map(i => {
+                        if (i < changeHistory.length) {
+                          const change = changeHistory[i];
+                          const dateStr = new Date(change.date).toLocaleString('ja-JP', {
+                            month: '2-digit',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          });
+                          
+                          return (
+                            <div 
+                              key={i} 
+                              className={`bg-white rounded p-1.5 border border-yellow-100 ${i === 1 ? 'opacity-80' : i === 2 ? 'opacity-60' : ''}`}
+                            >
+                              <div className="flex items-center justify-between mb-0.5">
+                                <p className="text-[9px] text-gray-500">{dateStr}</p>
+                                {i === 0 && (
+                                  <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-semibold">Latest</span>
+                                )}
+                                {i > 0 && (
+                                  <span className="text-[8px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">#{i + 1}</span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-gray-700 line-clamp-2">
+                                <span className="font-medium text-indigo-600">{change.user}</span>: {change.changes}
+                              </p>
+                            </div>
+                          );
+                        } else {
+                          return (
+                            <div key={i} className={`bg-white rounded p-1.5 border border-yellow-100 ${i === 1 ? 'opacity-40' : 'opacity-30'}`}>
+                              <p className="text-[9px] text-gray-400 mb-0.5">No change #{i + 1}</p>
+                              <p className="text-[10px] text-gray-500 italic">History will appear here</p>
+                            </div>
+                          );
+                        }
+                      })
+                    )}
                   </div>
                 </div>
 
@@ -421,8 +903,8 @@ export default function AssetDetailsPage() {
                     </div>
                   </div>
                   
-                  {/* Invoice Number and Purchase Amount Row */}
-                  <div className="grid grid-cols-2 gap-2 mt-2">
+                  {/* Invoice Number Row */}
+                  <div className="mt-2">
                     <div className="bg-teal-50 rounded p-2 border border-teal-200">
                       <p className="text-[10px] font-bold text-teal-700 mb-0.5">資産 3・Invoice Number (伝票番号)</p>
                       {isEditing ? (
@@ -435,22 +917,6 @@ export default function AssetDetailsPage() {
                         />
                       ) : (
                         <p className="text-xs font-semibold text-gray-900 font-mono">{asset.invoice_number || "To be configured"}</p>
-                      )}
-                    </div>
-                    <div className="bg-emerald-50 rounded p-2 border border-emerald-200">
-                      <p className="text-[10px] font-bold text-emerald-700 mb-0.5">資産 10・Purchase Amount (購入金額)</p>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editedAsset.purchase_amount || ""}
-                          onChange={(e) => setEditedAsset({ ...editedAsset, purchase_amount: e.target.value })}
-                          placeholder="999,000"
-                          className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
-                        />
-                      ) : (
-                        <p className="text-xs font-semibold text-gray-900">
-                          {asset.purchase_amount ? `¥${parseInt(asset.purchase_amount).toLocaleString()}` : "To be configured"}
-                        </p>
                       )}
                     </div>
                   </div>

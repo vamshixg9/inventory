@@ -595,6 +595,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [loading, setLoading] = useState(true);
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
+  const [inventoryFilter, setInventoryFilter] = useState("all"); // all, inventoried, not-inventoried
 
   const hasLayout = buildingName === "High Throughput Building" && (selectedFloor === "1F" || selectedFloor === "2F");
 
@@ -620,8 +621,17 @@ export default function FloorMapModal({ buildingName, onClose }) {
   }, [assets]);
 
   const floorAssets = useMemo(() => {
-    return assets.filter(a => a.floor === selectedFloor);
-  }, [assets, selectedFloor]);
+    let filtered = assets.filter(a => a.floor === selectedFloor);
+    
+    // Apply inventory filter
+    if (inventoryFilter === "inventoried") {
+      filtered = filtered.filter(a => a.inventory_status === "completed");
+    } else if (inventoryFilter === "not-inventoried") {
+      filtered = filtered.filter(a => a.inventory_status !== "completed");
+    }
+    
+    return filtered;
+  }, [assets, selectedFloor, inventoryFilter]);
 
   const currentRooms = useMemo(() => {
     return getRoomsForFloor(selectedFloor);
@@ -676,6 +686,40 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
           
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+            {/* Inventory Filter Buttons */}
+            <div className="hidden sm:flex items-center gap-1 bg-white bg-opacity-10 rounded-lg p-1">
+              <button
+                onClick={() => setInventoryFilter("all")}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  inventoryFilter === "all" 
+                    ? "bg-white text-blue-700" 
+                    : "text-white hover:bg-white hover:bg-opacity-20"
+                }`}
+              >
+                All
+              </button>
+              <button
+                onClick={() => setInventoryFilter("inventoried")}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  inventoryFilter === "inventoried" 
+                    ? "bg-green-500 text-white" 
+                    : "text-white hover:bg-white hover:bg-opacity-20"
+                }`}
+              >
+                ✓ Inventoried
+              </button>
+              <button
+                onClick={() => setInventoryFilter("not-inventoried")}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                  inventoryFilter === "not-inventoried" 
+                    ? "bg-orange-500 text-white" 
+                    : "text-white hover:bg-white hover:bg-opacity-20"
+                }`}
+              >
+                ○ Pending
+              </button>
+            </div>
+
             <div className="relative">
               <button
                 onClick={() => setFloorDropdownOpen(!floorDropdownOpen)}

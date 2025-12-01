@@ -175,7 +175,8 @@ export default function BuildingView() {
         (a) => a.status?.toLowerCase() === statusFilter.toLowerCase()
       );
 
-    return filtered;
+    // Sort by asset number (ID) - treating as string to preserve leading zeros
+    return filtered.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
   }, [assets, selectedFloor, selectedRoom, searchTerm, statusFilter]);
 
   // CSV EXPORT - TYPE FIELD REMOVED
@@ -558,9 +559,11 @@ export default function BuildingView() {
   );
 }
 
-/* COMPACT ASSET MODAL - ONLY FOOTER BUTTON CHANGED */
+/* COMPACT ASSET MODAL - WITH INVENTORY BUTTONS */
 function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigate }) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [inventoryStatus, setInventoryStatus] = useState(asset.inventory_status || 'pending');
+  const [updating, setUpdating] = useState(false);
 
   const assetImages = asset.image_url ? [asset.image_url] : [];
   const placeholderImage = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=600&h=400&fit=crop';
@@ -569,34 +572,111 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   const nextImage = () => setSelectedImageIndex((prev) => (prev + 1) % displayImages.length);
   const prevImage = () => setSelectedImageIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length);
 
-  const handleDownloadData = () => {
-    const data = {
-      assetNumber: asset.id,
-      managementLocation: "To be configured",
-      productName: asset.name,
-      companyName: "To be configured",
-      qrCode: "To be generated",
-      userName: asset.user || "To be configured",
-      actualUserName: asset.actual_user || "To be configured",
-      building: asset.building,
-      floor: asset.floor,
-      room: asset.room,
-      status: asset.status,
-      condition: asset.condition || "N/A",
-      description: asset.description || "N/A",
-      notes: asset.notes || "N/A",
-      lastUpdated: asset.last_updated,
-      createdAt: asset.created_at,
-      coordinates: asset.lat && asset.lon ? `${asset.lat}, ${asset.lon}` : "N/A"
-    };
+  // Handle Inventory Complete
+  const handleInventoryComplete = async () => {
+    try {
+      setUpdating(true);
+      const updateData = {
+        inventory_status: 'completed',
+        inventory_date: new Date().toISOString()
+      };
+      console.log('Updating inventory status for asset:', asset.id, updateData);
+      const response = await axios.put(`${API_BASE_URL}/assets/${asset.id}`, updateData);
+      console.log('Inventory update response:', response.data);
+      setInventoryStatus('completed');
+      onUpdate({ ...asset, inventory_status: 'completed', inventory_date: new Date().toISOString() });
+      showNotification("✅ Inventory completed!", "success");
+    } catch (err) {
+      console.error("Error updating inventory:", err);
+      const errorMessage = err.response?.data?.error || "Failed to update inventory";
+      showNotification(errorMessage, "error");
+    } finally {
+      setUpdating(false);
+    }
+  };
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `asset-${asset.id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  // Handle Undo Inventory
+  const handleUndoInventory = async () => {
+    try {
+      setUpdating(true);
+      const updateData = {
+        inventory_status: 'pending',
+        inventory_date: null
+      };
+      console.log('Undoing inventory status for asset:', asset.id, updateData);
+      const response = await axios.put(`${API_BASE_URL}/assets/${asset.id}`, updateData);
+      console.log('Undo inventory response:', response.data);
+      setInventoryStatus('pending');
+      onUpdate({ ...asset, inventory_status: 'pending', inventory_date: null });
+      showNotification("↩️ Inventory status reset", "info");
+    } catch (err) {
+      console.error("Error undoing inventory:", err);
+      const errorMessage = err.response?.data?.error || "Failed to undo inventory";
+      showNotification(errorMessage, "error");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Handle PDF Print
+  const handlePrintPDF = () => {
+    const printContent = `
+      <html>
+      <head>
+        <title>Asset: ${asset.name}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 20px; }
+          h1 { color: #4f46e5; }
+          .section { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+          .label { font-weight: bold; color: #666; font-size: 12px; }
+          .value { font-size: 14px; margin-top: 4px; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        </style>
+      </head>
+      <body>
+        <h1>Asset Report</h1>
+        <div class="section">
+          <div class="label">Asset Number (資産番号)</div>
+          <div class="value">${String(asset.id)}</div>
+        </div>
+        <div class="section">
+          <div class="label">Product Name (品名)</div>
+          <div class="value">${asset.name}</div>
+        </div>
+        <div class="grid">
+          <div class="section">
+            <div class="label">Building</div>
+            <div class="value">${asset.building}</div>
+          </div>
+          <div class="section">
+            <div class="label">Floor</div>
+            <div class="value">${asset.floor}</div>
+          </div>
+          <div class="section">
+            <div class="label">Room</div>
+            <div class="value">${asset.room}</div>
+          </div>
+          <div class="section">
+            <div class="label">User (使用者名)</div>
+            <div class="value">${asset.user || 'Unassigned'}</div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="label">Notes</div>
+          <div class="value">${asset.notes || 'No notes'}</div>
+        </div>
+        <div class="section">
+          <div class="label">Last Updated</div>
+          <div class="value">${new Date(asset.last_updated).toLocaleDateString()}</div>
+        </div>
+        <p style="margin-top: 30px; font-size: 10px; color: #999;">Generated: ${new Date().toLocaleString()}</p>
+      </body>
+      </html>
+    `;
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.print();
   };
 
   const handleViewFullDetails = () => {
@@ -678,27 +758,60 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                   <p className="text-[10px] font-semibold text-yellow-700">Recent Changes (Last 3)</p>
                 </div>
                 <div className="p-2 space-y-1.5 overflow-y-auto max-h-32">
-                  {/* Change 1 - Most Recent */}
-                  <div className="bg-white rounded p-1.5 border border-yellow-100">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <p className="text-[9px] text-gray-500">
-                        {new Date(asset.last_updated || asset.created_at).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric'
-                        })}
-                      </p>
-                      <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-semibold">Latest</span>
-                    </div>
-                    <p className="text-[10px] text-gray-700 line-clamp-2">{asset.notes || "No recent changes recorded"}</p>
-                  </div>
-
-                  {/* Change 2 - Placeholder */}
-                  <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-60">
-                    <p className="text-[9px] text-gray-400 mb-0.5">No previous changes</p>
-                    <p className="text-[10px] text-gray-500 italic">Change history will appear here</p>
-                  </div>
-
+                  {(() => {
+                    // Parse change history from change_history field
+                    let history = [];
+                    try {
+                      if (asset.change_history) {
+                        history = typeof asset.change_history === 'string' 
+                          ? JSON.parse(asset.change_history) 
+                          : asset.change_history;
+                      }
+                    } catch (e) {
+                      history = [];
+                    }
+                    
+                    if (!Array.isArray(history) || history.length === 0) {
+                      return (
+                        <>
+                          <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-60">
+                            <p className="text-[9px] text-gray-400 mb-0.5">No changes recorded</p>
+                            <p className="text-[10px] text-gray-500 italic">Edit history will appear here</p>
+                          </div>
+                          <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-40">
+                            <p className="text-[9px] text-gray-400 mb-0.5">No previous changes</p>
+                            <p className="text-[10px] text-gray-500 italic">History will appear here</p>
+                          </div>
+                        </>
+                      );
+                    }
+                    
+                    return history.slice(0, 2).map((change, idx) => {
+                      const dateStr = new Date(change.date).toLocaleString('ja-JP', {
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      });
+                      
+                      return (
+                        <div 
+                          key={idx} 
+                          className={`bg-white rounded p-1.5 border border-yellow-100 ${idx === 1 ? 'opacity-70' : ''}`}
+                        >
+                          <div className="flex items-center justify-between mb-0.5">
+                            <p className="text-[9px] text-gray-500">{dateStr}</p>
+                            {idx === 0 && (
+                              <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-semibold">Latest</span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-gray-700 line-clamp-2">
+                            <span className="font-medium text-indigo-600">{change.user}</span>: {change.changes}
+                          </p>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
 
@@ -797,15 +910,36 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
           </div>
         </div>
 
-        {/* Footer with View Full Details and Download Buttons */}
+        {/* Footer with Inventory, PDF Print, and View Full Details Buttons */}
         <div className="border-t border-gray-200 px-5 py-2.5 flex justify-between items-center flex-shrink-0 bg-gray-50 rounded-b-2xl">
-          <button
-            onClick={handleDownloadData}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm text-sm"
-          >
-            <Download className="w-4 h-4" />
-            Download
-          </button>
+          <div className="flex items-center gap-2">
+            {inventoryStatus === 'completed' ? (
+              <button
+                onClick={handleUndoInventory}
+                disabled={updating}
+                className="flex items-center gap-2 px-4 py-2 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded-lg font-medium transition-all shadow-sm text-sm disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+                Undo Inventory
+              </button>
+            ) : (
+              <button
+                onClick={handleInventoryComplete}
+                disabled={updating}
+                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-all shadow-sm text-sm disabled:opacity-50"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                {updating ? 'Updating...' : 'Inventory Complete'}
+              </button>
+            )}
+            <button
+              onClick={handlePrintPDF}
+              className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm text-sm"
+            >
+              <FileText className="w-4 h-4" />
+              Print PDF
+            </button>
+          </div>
           <button
             onClick={handleViewFullDetails}
             className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-sm text-sm"
@@ -820,45 +954,40 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   );
 }
 
-/* Asset Card Component */
+/* Asset Card Component - Compact with proper aspect ratio */
 function AssetCard({ asset, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="bg-white border border-gray-200 rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden group hover:border-indigo-300"
+      className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden group hover:border-indigo-300"
     >
-      <div className="relative overflow-hidden h-48 bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="relative overflow-hidden h-32 bg-gradient-to-br from-gray-50 to-gray-100">
         <img
           src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop`}
           alt={asset.name}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500 ease-out"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop';
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
       </div>
-      <div className="p-4">
-        <h4 className="font-bold text-gray-900 text-base mb-1 truncate">{asset.name}</h4>
-        <p className="text-xs text-gray-500 font-mono mb-3 truncate">{asset.id}</p>
-        <div className="space-y-2">
-          <div className="flex items-center gap-3 text-xs pt-2 pb-2 border-b border-gray-100">
-            <span className="flex items-center gap-1.5 flex-1 min-w-0">
-              <User className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
+      <div className="p-3">
+        <h4 className="font-bold text-gray-900 text-sm mb-0.5 truncate">{asset.name}</h4>
+        <p className="text-[10px] text-gray-500 font-mono mb-2 truncate">ID: {String(asset.id)}</p>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-[10px]">
+            <span className="flex items-center gap-1 flex-1 min-w-0">
+              <User className="w-3 h-3 text-purple-500 flex-shrink-0" />
               <span className="text-gray-600 truncate font-medium">{asset.user || "Unassigned"}</span>
             </span>
-            <span className="flex items-center gap-1.5 flex-1 min-w-0">
-              <Users className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium">{asset.actual_user || "N/A"}</span>
-            </span>
           </div>
-          <div className="flex items-center justify-between text-xs text-gray-600">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+          <div className="flex items-center justify-between text-[10px] text-gray-600">
+            <span className="flex items-center gap-1">
+              <MapPin className="w-3 h-3 text-indigo-500" />
               <span className="font-medium">Room {asset.room}</span>
             </span>
-            <span className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-500" />
+            <span className="flex items-center gap-1">
+              <Layers className="w-3 h-3 text-indigo-500" />
               <span className="font-medium">{asset.floor}</span>
             </span>
           </div>
@@ -868,49 +997,38 @@ function AssetCard({ asset, onClick }) {
   );
 }
 
-/* Asset List Item Component */
+/* Asset List Item Component - Compact with proper aspect ratio */
 function AssetListItem({ asset, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="flex items-center bg-white border border-gray-200 rounded-xl p-4 hover:shadow-xl transition-all duration-300 cursor-pointer group hover:border-indigo-300"
+      className="flex items-center bg-white border border-gray-200 rounded-lg p-2 hover:shadow-md transition-all duration-300 cursor-pointer group hover:border-indigo-300"
     >
-      <div className="relative w-20 h-20 rounded-xl overflow-hidden mr-4 flex-shrink-0 bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 shadow-sm">
+      <div className="relative w-14 h-14 rounded-lg overflow-hidden mr-3 flex-shrink-0 bg-gray-100 border border-gray-200">
         <img
           src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop`}
           alt={asset.name}
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop';
           }}
         />
       </div>
       <div className="flex-1 min-w-0">
-        <h4 className="font-bold text-gray-900 text-base mb-1 truncate">{asset.name}</h4>
-        <p className="text-xs text-gray-500 mt-1 font-mono truncate mb-2">{asset.id}</p>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-3 text-xs">
-            <span className="flex items-center gap-1.5 min-w-0 flex-1">
-              <User className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium">{asset.user || "Unassigned"}</span>
-            </span>
-            <span className="text-gray-300">|</span>
-            <span className="flex items-center gap-1.5 min-w-0 flex-1">
-              <Users className="w-3.5 h-3.5 text-purple-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium">{asset.actual_user || "N/A"}</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-3 text-xs text-gray-600">
-            <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-indigo-500" />
-              <span className="font-medium">Room {asset.room}</span>
-            </span>
-            <span>•</span>
-            <span className="flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-indigo-500" />
-              <span className="font-medium">{asset.floor}</span>
-            </span>
-          </div>
+        <h4 className="font-bold text-gray-900 text-sm truncate">{asset.name}</h4>
+        <p className="text-[10px] text-gray-500 font-mono truncate">ID: {String(asset.id)}</p>
+        <div className="flex items-center gap-2 text-[10px] text-gray-600 mt-1">
+          <span className="flex items-center gap-1">
+            <User className="w-3 h-3 text-purple-500" />
+            <span className="truncate">{asset.user || "Unassigned"}</span>
+          </span>
+          <span>•</span>
+          <span className="flex items-center gap-1">
+            <MapPin className="w-3 h-3 text-indigo-500" />
+            <span>{asset.room}</span>
+          </span>
+          <span>•</span>
+          <span>{asset.floor}</span>
         </div>
       </div>
     </div>

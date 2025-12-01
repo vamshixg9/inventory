@@ -309,12 +309,6 @@ function LayoutMap({
                     const assetRadius = isCurrentZoomedRoom
                       ? Math.min(8, Math.max(4, 100 / Math.sqrt(Math.max(1, roomAssets.length)))) // Adaptive size
                       : 4;
-                    const statusColor =
-                      asset.status === "Verified"
-                        ? "#10b981"
-                        : asset.status === "Unverified"
-                        ? "#f59e0b"
-                        : "#6b7280";
 
                     return (
                       <g
@@ -329,7 +323,7 @@ function LayoutMap({
                           cx={pos.x}
                           cy={pos.y}
                           r={assetRadius / currentScale}
-                          fill={statusColor}
+                          fill={asset.inventory_status === "completed" ? "#10b981" : "#f59e0b"}
                           stroke={isAssetSelected ? "#60a5fa" : "white"}
                           strokeWidth={(isAssetSelected ? 2.5 : 1) / currentScale}
                           className="group-hover/asset:stroke-cyan-300 transition-all"
@@ -595,7 +589,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [loading, setLoading] = useState(true);
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
-  const [inventoryFilter, setInventoryFilter] = useState("all"); // all, inventoried, not-inventoried
+  const [inventoryFilter, setInventoryFilter] = useState("all"); // all, Verified, Unverified
 
   const hasLayout = buildingName === "High Throughput Building" && (selectedFloor === "1F" || selectedFloor === "2F");
 
@@ -624,9 +618,9 @@ export default function FloorMapModal({ buildingName, onClose }) {
     let filtered = assets.filter(a => a.floor === selectedFloor);
     
     // Apply inventory filter
-    if (inventoryFilter === "inventoried") {
+    if (inventoryFilter === "Verified") {
       filtered = filtered.filter(a => a.inventory_status === "completed");
-    } else if (inventoryFilter === "not-inventoried") {
+    } else if (inventoryFilter === "Unverified") {
       filtered = filtered.filter(a => a.inventory_status !== "completed");
     }
     
@@ -699,24 +693,24 @@ export default function FloorMapModal({ buildingName, onClose }) {
                 All
               </button>
               <button
-                onClick={() => setInventoryFilter("inventoried")}
+                onClick={() => setInventoryFilter("Verified")}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                  inventoryFilter === "inventoried" 
+                  inventoryFilter === "Verified" 
                     ? "bg-green-500 text-white" 
                     : "text-white hover:bg-white hover:bg-opacity-20"
                 }`}
               >
-                ✓ Inventoried
+                ✓ Verified
               </button>
               <button
-                onClick={() => setInventoryFilter("not-inventoried")}
+                onClick={() => setInventoryFilter("Unverified")}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                  inventoryFilter === "not-inventoried" 
+                  inventoryFilter === "Unverified" 
                     ? "bg-orange-500 text-white" 
                     : "text-white hover:bg-white hover:bg-opacity-20"
                 }`}
               >
-                ○ Pending
+                ○ Unverified
               </button>
             </div>
 

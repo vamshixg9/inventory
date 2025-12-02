@@ -1,7 +1,8 @@
 // client/src/components/FloorMapModal.js - IMPROVED ASSET VISIBILITY & ORGANIZATION
 import React, { useState, useMemo, useEffect } from "react";
-import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building } from "lucide-react";
+import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building, CheckCircle, RotateCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import axios from 'axios';
 import { API_BASE_URL } from '../config';
 // Room definitions for 1F (First Floor)
 const ROOMS_1F = [
@@ -361,8 +362,92 @@ function LayoutMap({
 
 
 // Room/Asset Info Panel - Shows room list or selected asset details
-function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) {
+function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, onAssetUpdate, showNotification }) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [inventoryStatus, setInventoryStatus] = useState(selectedAsset?.inventory_status || 'pending');
+  const [updating, setUpdating] = useState(false);
+  const [showUndo, setShowUndo] = useState(false);
+  const [undoTimer, setUndoTimer] = useState(null);
+  const [justCompleted, setJustCompleted] = useState(false);
+
+  // Reset state when selected asset changes
+  useEffect(() => {
+    if (selectedAsset) {
+      setInventoryStatus(selectedAsset.inventory_status || 'pending');
+      setShowUndo(false);
+      setJustCompleted(false);
+      if (undoTimer) {
+        clearTimeout(undoTimer);
+        setUndoTimer(null);
+      }
+    }
+  }, [selectedAsset?.id]);
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (undoTimer) {
+        clearTimeout(undoTimer);
+      }
+    };
+  }, [undoTimer]);
+
+  // Handle Inventory Complete
+  const handleInventoryComplete = async () => {
+    if (!selectedAsset) return;
+    try {
+      setUpdating(true);
+      const updateData = {
+        inventory_status: 'completed',
+        inventory_date: new Date().toISOString()
+      };
+      await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, updateData);
+      setInventoryStatus('completed');
+      setJustCompleted(true);
+      setShowUndo(true);
+      onAssetUpdate({ ...selectedAsset, inventory_status: 'completed', inventory_date: new Date().toISOString() });
+      showNotification("✅ Inventory completed!", "success");
+
+      // 30-second timer
+      const timer = setTimeout(() => {
+        setShowUndo(false);
+        setJustCompleted(false);
+      }, 30000);
+      setUndoTimer(timer);
+    } catch (err) {
+      console.error("Error updating inventory:", err);
+      showNotification(err.response?.data?.error || "Failed to update inventory", "error");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Handle Undo Inventory
+  const handleUndoInventory = async () => {
+    if (!selectedAsset) return;
+    try {
+      setUpdating(true);
+      const updateData = {
+        inventory_status: 'pending',
+        inventory_date: null
+      };
+      await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, updateData);
+      setInventoryStatus('pending');
+      setShowUndo(false);
+      setJustCompleted(false);
+      if (undoTimer) {
+        clearTimeout(undoTimer);
+        setUndoTimer(null);
+      }
+      onAssetUpdate({ ...selectedAsset, inventory_status: 'pending', inventory_date: null });
+      showNotification("↩️ Inventory reset to pending", "info");
+    } catch (err) {
+      console.error("Error undoing inventory:", err);
+      showNotification(err.response?.data?.error || "Failed to undo inventory", "error");
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   const filteredAssets = useMemo(() => {
     if (!searchTerm.trim()) return assets;
@@ -378,18 +463,18 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
     const categoryInfo = room ? CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' } : null;
     
     return (
-      <div className="bg-white rounded-xl p-4 sm:p-6 border border-gray-200 h-full flex flex-col overflow-y-auto shadow-sm">
+      <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white overflow-y-auto">
         {/* Back button */}
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 mb-4 text-sm font-medium"
+          className="flex items-center gap-2 text-blue-400 hover:text-blue-300 mb-4 text-sm font-medium"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to room
         </button>
 
         {/* Asset Image */}
-        <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-200 bg-gray-100 mb-4 flex-shrink-0" style={{ height: '130px' }}>
+        <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-700 bg-gray-900 mb-4 flex-shrink-0" style={{ height: '130px' }}>
           <img
             src={selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
             alt={selectedAsset.name}
@@ -398,30 +483,57 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
               e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop';
             }}
           />
-          <div className={`absolute top-3 right-3 px-3 py-1.5 rounded-full text-xs font-bold text-white shadow-lg ${
-            selectedAsset.status?.toLowerCase() === "verified" ? "bg-green-500" : 
-            selectedAsset.status?.toLowerCase() === "unverified" ? "bg-orange-500" : "bg-gray-500"
-          }`}>
-            {selectedAsset.status}
-          </div>
         </div>
 
         {/* Asset Details */}
         <div className="space-y-4">
           <div>
-            <h3 className="text-xl font-bold text-gray-900">{selectedAsset.name}</h3>
-            <p className="text-sm text-gray-500 font-mono mt-1">ID: {selectedAsset.id}</p>
+            <h3 className="text-xl font-bold text-white">{selectedAsset.name}</h3>
+            <p className="text-sm text-gray-400 font-mono mt-1">ID: {selectedAsset.id}</p>
           </div>
 
           {/* Inventory Status Badge */}
           <div className="flex items-center gap-2">
             <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-              selectedAsset.inventory_status === 'completed' 
-                ? 'bg-green-100 text-green-700 border border-green-200' 
-                : 'bg-orange-100 text-orange-700 border border-orange-200'
+              inventoryStatus === 'completed' 
+                ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
+                : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
             }`}>
-              {selectedAsset.inventory_status === 'completed' ? '✓ Inventory Completed' : '⏳ Inventory Pending'}
+              {inventoryStatus === 'completed' ? '✓ Inventory Completed' : '⏳ Inventory Pending'}
             </span>
+          </div>
+
+          {/* Inventory Action Buttons */}
+          <div className="flex flex-col gap-2">
+            {inventoryStatus !== 'completed' && (
+              <button
+                onClick={handleInventoryComplete}
+                disabled={updating}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+              >
+                {updating ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <CheckCircle className="w-4 h-4" />
+                )}
+                Mark Completed
+              </button>
+            )}
+            
+            {inventoryStatus === 'completed' && (
+              <button
+                onClick={handleUndoInventory}
+                disabled={updating}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+              >
+                {updating ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <RotateCcw className="w-4 h-4" />
+                )}
+                Undo
+              </button>
+            )}
           </div>
 
           {/* Info Grid - Important Details */}
@@ -434,9 +546,9 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
 
           {/* Category Info */}
           {categoryInfo && (
-            <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
-              <p className="text-xs text-gray-500 mb-1">Room Category</p>
-              <span style={{backgroundColor: `${categoryInfo.fill}20`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs font-medium">
+            <div className="bg-gray-900 rounded-lg p-3 border border-gray-700">
+              <p className="text-xs text-gray-400 mb-1">Room Category</p>
+              <span style={{backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs font-medium">
                 {categoryInfo.label}
               </span>
             </div>
@@ -444,22 +556,22 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
 
           {/* Description */}
           {selectedAsset.description && (
-            <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-              <h5 className="text-sm font-semibold text-gray-700 mb-2">Description</h5>
-              <p className="text-sm text-gray-600">{selectedAsset.description}</p>
+            <div className="bg-gray-900 rounded-lg p-4 border border-gray-700">
+              <h5 className="text-sm font-semibold text-gray-300 mb-2">Description</h5>
+              <p className="text-sm text-gray-400">{selectedAsset.description}</p>
             </div>
           )}
 
           {/* Notes */}
           {selectedAsset.notes && (
-            <div className="bg-indigo-50 rounded-lg p-4 border border-indigo-200">
-              <h5 className="text-sm font-semibold text-indigo-700 mb-2">Notes</h5>
-              <p className="text-sm text-indigo-600">{selectedAsset.notes}</p>
+            <div className="bg-blue-900/30 rounded-lg p-4 border border-blue-700">
+              <h5 className="text-sm font-semibold text-blue-300 mb-2">Notes</h5>
+              <p className="text-sm text-blue-200">{selectedAsset.notes}</p>
             </div>
           )}
 
           {/* Last Updated */}
-          <div className="text-xs text-gray-500 pt-3 border-t border-gray-200">
+          <div className="text-xs text-gray-500 pt-3 border-t border-gray-700">
             Last updated: {new Date(selectedAsset.last_updated).toLocaleDateString()}
           </div>
         </div>
@@ -470,10 +582,10 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
   // Show room asset list if no asset is selected
   if (!room) {
     return (
-      <div className="bg-white rounded-xl p-4 sm:p-6 h-full flex flex-col justify-center items-center text-center border border-gray-200 shadow-sm">
-        <Layers className="w-12 h-12 text-gray-400 mb-3" />
-        <h3 className="text-lg sm:text-xl font-bold text-gray-900">No Room Selected</h3>
-        <p className="text-gray-500 mt-2 text-xs sm:text-sm">Click a room on the map to see its details.</p>
+      <div className="bg-gray-800 rounded-xl p-4 sm:p-6 h-full flex flex-col justify-center items-center text-center border border-gray-700">
+        <Layers className="w-12 h-12 text-gray-600 mb-3" />
+        <h3 className="text-lg sm:text-xl font-bold text-white">No Room Selected</h3>
+        <p className="text-gray-400 mt-2 text-xs sm:text-sm">Click a room on the map to see its details.</p>
       </div>
     );
   }
@@ -481,11 +593,11 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
   const categoryInfo = CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' };
   
   return (
-    <div className="bg-white rounded-xl p-4 sm:p-6 border border-gray-200 h-full flex flex-col shadow-sm">
+    <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white">
       <div>
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 truncate">{room.name}</h2>
-        <p className="text-xs sm:text-sm text-gray-500 mt-1">
-          Category: <span style={{backgroundColor: `${categoryInfo.fill}20`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
+        <h2 className="text-xl sm:text-2xl font-bold truncate">{room.name}</h2>
+        <p className="text-xs sm:text-sm text-gray-400 mt-1">
+          Category: <span style={{backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
         </p>
       </div>
 
@@ -493,24 +605,24 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
       {assets.length > 5 && (
         <div className="mt-3 sm:mt-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
             <input
               type="text"
               placeholder="Search assets..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+              className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
             />
           </div>
         </div>
       )}
 
-      <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-200 flex-grow flex flex-col min-h-0">
-        <h4 className="text-base sm:text-lg font-semibold mb-3 flex items-center justify-between text-gray-900">
+      <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-700 flex-grow flex flex-col min-h-0">
+        <h4 className="text-base sm:text-lg font-semibold mb-3 flex items-center justify-between">
           <span className="flex items-center gap-2">
-            <Package className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600" /> Assets
+            <Package className="w-4 h-4 sm:w-5 sm:h-5" /> Assets
           </span>
-          <span className="text-sm font-bold bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-2.5 py-1 rounded-full">
+          <span className="text-sm font-bold bg-blue-600 px-2.5 py-1 rounded-full">
             {filteredAssets.length}
           </span>
         </h4>
@@ -518,39 +630,24 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
         {filteredAssets.length > 0 ? (
           <ul className="space-y-2 overflow-y-auto pr-2 flex-1 custom-scrollbar">
             {filteredAssets.map(asset => {
-              const statusColor = asset.status === 'Verified' ? 'bg-green-500' : 
-                                  asset.status === 'Unverified' ? 'bg-orange-500' : 'bg-gray-500';
+              const inventoryStatusColor = asset.inventory_status === 'completed' ? 'bg-green-500' : 'bg-orange-500';
               return (
                 <li 
                   key={asset.id} 
                   onClick={() => onAssetSelect(asset)}
-                  className="text-sm p-2 sm:p-3 bg-gray-50 rounded-xl border border-gray-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition-all cursor-pointer flex items-start gap-2 sm:gap-3 shadow-sm"
+                  className="text-gray-400 text-xs sm:text-sm p-2 sm:p-3 bg-gray-900/50 rounded-lg border border-gray-700 hover:border-blue-600 hover:bg-gray-900/70 transition-all cursor-pointer flex items-start gap-2 sm:gap-3"
                 >
-                  <div className={`w-2 h-2 rounded-full ${statusColor} mt-1.5 flex-shrink-0`}></div>
+                  <div className={`w-2 h-2 rounded-full ${inventoryStatusColor} mt-1.5 flex-shrink-0`}></div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-900 leading-tight truncate">{asset.name}</p>
+                    <p className="font-semibold text-gray-200 leading-tight truncate">{asset.name}</p>
                     <p className="text-xs font-mono text-gray-500 truncate mt-0.5">{asset.id}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded ${
-                        asset.status === 'Verified' ? 'bg-green-100 text-green-700' :
-                        asset.status === 'Unverified' ? 'bg-orange-100 text-orange-700' :
-                        'bg-gray-100 text-gray-600'
-                      }`}>
-                        {asset.status}
-                      </span>
-                      {asset.type && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">
-                          {asset.type}
-                        </span>
-                      )}
-                    </div>
                   </div>
                 </li>
               );
             })}
           </ul>
         ) : (
-          <div className="text-gray-500 text-xs sm:text-sm flex-1 flex flex-col items-center justify-center">
+          <div className="text-gray-400 text-xs sm:text-sm flex-1 flex flex-col items-center justify-center">
             <Package className="w-8 h-8 opacity-30 mb-2" />
             <p>{searchTerm ? 'No matching assets found' : 'No assets in this room'}</p>
           </div>
@@ -563,15 +660,15 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
           width: 6px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-          background: #f3f4f6;
+          background: #1f2937;
           border-radius: 3px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: #d1d5db;
+          background: #4b5563;
           border-radius: 3px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: #9ca3af;
+          background: #6b7280;
         }
       `}</style>
     </div>
@@ -581,12 +678,12 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
 // Info Card Component
 function InfoCard({ icon, label, value }) {
   return (
-    <div className="bg-gray-50 rounded-xl p-3 border border-gray-200">
+    <div className="bg-gray-900 rounded-lg p-3 border border-gray-700">
       <div className="flex items-center gap-2 mb-1">
-        <div className="text-indigo-600">{React.cloneElement(icon, { className: "w-4 h-4" })}</div>
+        <div className="text-blue-400">{React.cloneElement(icon, { className: "w-4 h-4" })}</div>
         <span className="text-xs font-medium text-gray-500">{label}</span>
       </div>
-      <p className="text-sm font-semibold text-gray-900 truncate">{value}</p>
+      <p className="text-sm font-semibold text-gray-200 truncate">{value}</p>
     </div>
   );
 }
@@ -601,8 +698,23 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [loading, setLoading] = useState(true);
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
   const [inventoryFilter, setInventoryFilter] = useState("all"); // all, Verified, Unverified
+  const [notification, setNotification] = useState(null);
 
   const hasLayout = buildingName === "High Throughput Building" && (selectedFloor === "1F" || selectedFloor === "2F");
+
+  // Show notification helper
+  const showNotification = (message, type = "info") => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  // Handle asset update from inventory actions
+  const handleAssetUpdate = (updatedAsset) => {
+    setAssets(prevAssets => 
+      prevAssets.map(a => a.id === updatedAsset.id ? updatedAsset : a)
+    );
+    setSelectedAsset(updatedAsset);
+  };
 
   useEffect(() => {
     if (!buildingName) return;
@@ -661,9 +773,9 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-gray-200">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto"></div>
+      <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
           <p className="mt-4 text-gray-600 text-sm sm:text-base">Loading floor map...</p>
         </div>
       </div>
@@ -671,12 +783,30 @@ export default function FloorMapModal({ buildingName, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
+      {/* Notification Toast */}
+      <AnimatePresence>
+        {notification && (
+          <motion.div
+            initial={{ opacity: 0, y: -50 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -50 }}
+            className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-[60] px-6 py-3 rounded-xl shadow-2xl text-white font-medium ${
+              notification.type === 'success' ? 'bg-green-500' :
+              notification.type === 'error' ? 'bg-red-500' :
+              'bg-blue-500'
+            }`}
+          >
+            {notification.message}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.9 }}
-        className="bg-white rounded-xl sm:rounded-2xl shadow-2xl w-full max-w-7xl h-[95vh] sm:h-[90vh] flex flex-col overflow-hidden border border-gray-200"
+        className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl sm:rounded-2xl shadow-2xl w-full max-w-7xl h-[95vh] sm:h-[90vh] flex flex-col overflow-hidden border border-gray-700"
       >
         {/* Header */}
         <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between flex-shrink-0">
@@ -775,8 +905,8 @@ export default function FloorMapModal({ buildingName, onClose }) {
         {/* Content - Responsive Layout */}
         <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
           {/* Floor Plan */}
-          <div className="flex-1 bg-gradient-to-br from-gray-50 to-gray-100 p-2 sm:p-4 lg:p-6 overflow-hidden flex items-center justify-center">
-            <div className="bg-white rounded-xl sm:rounded-2xl shadow-lg w-full h-full border border-gray-200 flex items-center justify-center">
+          <div className="flex-1 bg-gray-900 p-2 sm:p-4 lg:p-6 overflow-hidden flex items-center justify-center">
+            <div className="bg-gray-800 rounded-lg sm:rounded-xl shadow-lg w-full h-full border border-gray-700 flex items-center justify-center">
               {hasLayout ? (
                 <LayoutMap
                   rooms={currentRooms}
@@ -789,12 +919,12 @@ export default function FloorMapModal({ buildingName, onClose }) {
                   selectedAssetId={selectedAsset?.id}
                 />
               ) : (
-                <div className="flex flex-col items-center justify-center h-full text-gray-500">
+                <div className="flex flex-col items-center justify-center h-full text-gray-400">
                   <Layers className="w-12 h-12 mb-3 opacity-50" />
                   <p className="text-sm sm:text-base text-center px-4">
                     No layout available for {buildingName} - {selectedFloor}
                   </p>
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-gray-500 mt-2">
                     Total assets: {floorAssets.length}
                   </p>
                 </div>
@@ -803,37 +933,39 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
 
           {/* Room/Asset Info Panel */}
-          <div className="w-full lg:w-96 bg-white border-t lg:border-t-0 lg:border-l border-gray-200 overflow-y-auto max-h-[40vh] lg:max-h-none p-2 sm:p-4">
+          <div className="w-full lg:w-96 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-700 overflow-y-auto max-h-[40vh] lg:max-h-none p-2 sm:p-4">
             <RoomAssetPanel 
               room={selectedRoom} 
               assets={roomAssets}
               selectedAsset={selectedAsset}
               onAssetSelect={handleAssetClick}
               onBack={handleBackToRoom}
+              onAssetUpdate={handleAssetUpdate}
+              showNotification={showNotification}
             />
           </div>
         </div>
 
         {/* Footer Legend */}
-        <div className="bg-gradient-to-r from-gray-50 to-gray-100 px-4 sm:px-6 py-2 sm:py-3 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 flex-shrink-0">
+        <div className="bg-gray-800 px-4 sm:px-6 py-2 sm:py-3 border-t border-gray-700 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 flex-shrink-0">
           <div className="flex items-center gap-3 sm:gap-6 text-xs sm:text-sm flex-wrap justify-center sm:justify-start">
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-green-500 shadow-sm"></div>
-              <span className="text-gray-600">Verified</span>
+              <div className="w-3 h-3 rounded-full bg-green-500"></div>
+              <span className="text-gray-300">Verified</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-orange-500 shadow-sm"></div>
-              <span className="text-gray-600">Unverified</span>
+              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+              <span className="text-gray-300">Unverified</span>
             </div>
             
           </div>
-          <p className="text-xs sm:text-sm text-gray-500">
+          <p className="text-xs sm:text-sm text-gray-400">
             {selectedAsset ? (
-              <>Viewing: <span className="font-semibold text-gray-700">{selectedAsset.name}</span></>
+              <>Viewing: <span className="font-semibold text-gray-200">{selectedAsset.name}</span></>
             ) : selectedRoomId ? (
-              <>Room: <span className="font-semibold text-gray-700">{roomAssets.length}</span> assets</>
+              <>Room: <span className="font-semibold text-gray-200">{roomAssets.length}</span> assets</>
             ) : (
-              <>Total: <span className="font-semibold text-gray-700">{floorAssets.length}</span> assets on {selectedFloor}</>
+              <>Total: <span className="font-semibold text-gray-200">{floorAssets.length}</span> assets on {selectedFloor}</>
             )}
           </p>
         </div>

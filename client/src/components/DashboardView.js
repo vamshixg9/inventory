@@ -274,10 +274,10 @@ export default function DashboardView() {
   // Statistics
   const totalAssets = assets.length;
   const verificationPendingCount = assets.filter(
-    (a) => a.status?.toLowerCase() === "verified"
+    (a) => a.inventory_status === "completed"
   ).length;
   const maintenanceAssetCount = assets.filter(
-    (a) => a.status?.toLowerCase().includes("unverified")
+    (a) => a.inventory_status !== "completed"
   ).length;
 
   // Loading State
@@ -563,8 +563,8 @@ export default function DashboardView() {
               <div className="hidden md:flex items-center gap-2 lg:gap-3">
                 <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" />
                 <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" />
-                <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verified" color="green" />
-                <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Unverified" color="orange" />
+                <CompactStat icon={<Activity />} value={verificationPendingCount} label="棚卸済" color="green" />
+                <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="未棚卸" color="orange" />
               </div>
             </div>
 
@@ -668,13 +668,7 @@ export default function DashboardView() {
                   className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
                 />
               </div>
-              {/* <button
-                onClick={() => setShowScanner(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md"
-              >
-                <Camera className="w-4 h-4" />
-                <span>Scan</span>
-              </button> */}
+              
             </div>
           </div>
 

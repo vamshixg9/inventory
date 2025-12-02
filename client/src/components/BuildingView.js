@@ -804,33 +804,33 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[1000] p-4"
+      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[1000] p-2 md:p-4"
       onClick={onClose}
     >
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.9, opacity: 0 }}
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] border border-gray-200 flex flex-col"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[96vh] md:h-auto md:max-h-[85vh] border border-gray-200 flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 px-5 py-3 flex items-center justify-between rounded-t-2xl flex-shrink-0">
-          <h3 className="text-lg font-bold text-white">Asset Information</h3>
-          <button onClick={onClose} className="p-1.5 hover:bg-white/20 rounded-lg transition-all">
-            <X className="w-5 h-5 text-white" />
+        <div className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 px-4 py-2 md:px-5 md:py-3 flex items-center justify-between rounded-t-2xl flex-shrink-0">
+          <h3 className="text-base md:text-lg font-bold text-white">Asset Information</h3>
+          <button onClick={onClose} className="p-1 md:p-1.5 hover:bg-white/20 rounded-lg transition-all">
+            <X className="w-4 h-4 md:w-5 md:h-5 text-white" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden p-5">
-          <div className="h-full grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="flex-1 overflow-y-auto p-3 md:p-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 md:gap-3">
             {/* LEFT: Photos Only */}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5 md:gap-2">
               {/* Gallery */}
-              <div className="flex gap-2 h-48">
+              <div className="flex gap-2 h-28 md:h-36 lg:h-44">
                 {displayImages.length > 1 && (
-                  <div className="flex flex-col gap-2 w-14">
+                  <div className="flex flex-col gap-1 md:gap-2 w-10 md:w-12">
                     {displayImages.map((img, idx) => (
                       <button
                         key={idx}
@@ -842,11 +842,11 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                     ))}
                   </div>
                 )}
-                <div className="flex-1 relative rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
+                <div className="flex-1 relative rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
                   <img
                     src={displayImages[selectedImageIndex]}
                     alt={asset.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                     onError={(e) => e.target.src = placeholderImage}
                   />
                   {displayImages.length > 1 && (
@@ -935,100 +935,112 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                   )}
                 </div>
               </div> */}
+
+              <div className="bg-indigo-50 rounded-lg p-1.5 md:p-2 border border-indigo-200">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <Barcode className="w-3 h-3 text-indigo-600" />
+                  <p className="text-[9px] md:text-[10px] font-bold text-indigo-700 uppercase tracking-wide">資産番号 (Asset Number)</p>
+                </div>
+                <p className="text-xs md:text-sm font-bold text-gray-900 font-mono">{asset.id}</p>
+              </div>
+
+
+              <div className="bg-orange-50 rounded-lg p-1.5 md:p-2 border border-orange-200">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <Building2 className="w-3 h-3 text-orange-600" />
+                  <p className="text-[9px] md:text-[10px] font-semibold text-orange-700 uppercase">管理箇所 (Management Location)</p>
+                </div>
+                <p className="text-[10px] md:text-xs text-gray-700">{asset.management_location || "-"}</p>
+              </div>
+
+
+
+              <div className="bg-green-50 rounded-lg p-1.5 md:p-2 border border-green-200">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <FileText className="w-3 h-3 text-green-600" />
+                  <p className="text-[9px] md:text-[10px] font-semibold text-green-700 uppercase">品名 (Product Name)</p>
+                </div>
+                <p className="text-[10px] md:text-xs font-bold text-gray-900 leading-tight">{asset.name || "-"}</p>
+              </div>
+
+
+
             </div>
 
             {/* RIGHT: Information */}
-            <div className="flex flex-col gap-2 h-full overflow-y-auto">
-              <div className="bg-indigo-50 rounded-lg p-2.5 border border-indigo-200">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <Barcode className="w-3.5 h-3.5 text-indigo-600" />
-                  <p className="text-[10px] font-bold text-indigo-700 uppercase tracking-wide">資産番号 (Asset Number)</p>
-                </div>
-                <p className="text-base font-bold text-gray-900 font-mono">{asset.id}</p>
-              </div>
-              <div className="bg-orange-50 rounded-lg p-2 border border-orange-200">
-                <div className="flex items-center gap-1 mb-0.5">
-                  <Building2 className="w-3 h-3 text-orange-600" />
-                  <p className="text-[10px] font-semibold text-orange-700 uppercase">管理箇所 (Management Location)</p>
-                </div>
-                <p className="text-xs text-gray-700">{asset.management_location || "-"}</p>
-              </div>
-              <div className="bg-green-50 rounded-lg p-2.5 border border-green-200">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  <FileText className="w-3.5 h-3.5 text-green-600" />
-                  <p className="text-[10px] font-semibold text-green-700 uppercase">品名 (Product Name)</p>
-                </div>
-                <p className="text-sm font-bold text-gray-900 leading-tight">{asset.name || "-"}</p>
-              </div>
+            <div className="flex flex-col gap-1.5 md:gap-2">
+              
+              
+              
 
               {/* 4. User */}
-              <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
+              <div className="bg-purple-50 rounded-lg p-1.5 md:p-2 border border-purple-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <User className="w-3 h-3 text-purple-600" />
-                  <p className="text-[10px] font-semibold text-purple-700 uppercase">使用者名 (User)</p>
+                  <p className="text-[9px] md:text-[10px] font-semibold text-purple-700 uppercase">使用者名 (User)</p>
                 </div>
-                <p className="text-xs text-gray-700 font-medium">{asset.user || "-"}</p>
+                <p className="text-[10px] md:text-xs text-gray-700 font-medium">{asset.user || "-"}</p>
               </div>
 
               {/* 5. Actual User */}
-              <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
+              <div className="bg-purple-50 rounded-lg p-1.5 md:p-2 border border-purple-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <Users className="w-3 h-3 text-purple-600" />
-                  <p className="text-[10px] font-semibold text-purple-700 uppercase">Actual User</p>
+                  <p className="text-[9px] md:text-[10px] font-semibold text-purple-700 uppercase">Actual User</p>
                 </div>
-                <p className="text-xs text-gray-700 font-medium">{asset.actual_user || "-"}</p>
+                <p className="text-[10px] md:text-xs text-gray-700 font-medium">{asset.actual_user || "-"}</p>
               </div>
 
               {/* 6. Company Name */}
-              <div className="bg-blue-50 rounded-lg p-2 border border-blue-200">
+              <div className="bg-blue-50 rounded-lg p-1.5 md:p-2 border border-blue-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <Building2 className="w-3 h-3 text-blue-600" />
-                  <p className="text-[10px] font-semibold text-blue-700 uppercase">業者名 (Company Name)</p>
+                  <p className="text-[9px] md:text-[10px] font-semibold text-blue-700 uppercase">業者名 (Company Name)</p>
                 </div>
-                <p className="text-xs text-gray-700">{asset.company_name || "-"}</p>
+                <p className="text-[10px] md:text-xs text-gray-700">{asset.company_name || "-"}</p>
               </div>
 
 
               {/* 8. Storage Location */}
-              <div className="bg-cyan-50 rounded-lg p-2 border border-cyan-200">
+              <div className="bg-cyan-50 rounded-lg p-1.5 md:p-2 border border-cyan-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <MapPin className="w-3 h-3 text-cyan-600" />
-                  <p className="text-[10px] font-semibold text-cyan-700 uppercase">保管場所の地図 (Storage Location)</p>
+                  <p className="text-[9px] md:text-[10px] font-semibold text-cyan-700 uppercase">保管場所の地図 (Storage Location)</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {asset.lat && asset.lon ? (
-                    <p className="text-xs text-gray-700">{asset.lat.toFixed(4)}, {asset.lon.toFixed(4)}</p>
+                    <p className="text-[10px] md:text-xs text-gray-700">{asset.lat.toFixed(4)}, {asset.lon.toFixed(4)}</p>
                   ) : (
-                    <p className="text-xs text-gray-700">-</p>
+                    <p className="text-[10px] md:text-xs text-gray-700">-</p>
                   )}
                 </div>
               </div>
 
               {/* 7. QR Code */}
-              <div className="bg-gray-50 rounded-lg p-2 border border-gray-200">
-                <div className="flex items-center gap-1 mb-1">
+              <div className="bg-gray-50 rounded-lg p-1.5 md:p-2 border border-gray-200">
+                <div className="flex items-center gap-1 mb-0.5">
                   <Barcode className="w-3 h-3 text-gray-600" />
-                  <p className="text-[10px] font-semibold text-gray-700 uppercase">QRコード (QR Code)</p>
+                  <p className="text-[9px] md:text-[10px] font-semibold text-gray-700 uppercase">QRコード (QR Code)</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-10 h-10 bg-white rounded border border-gray-300 flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 md:w-10 md:h-10 bg-white rounded border border-gray-300 flex items-center justify-center flex-shrink-0">
                     {asset.qr_code_url ? (
                       <img src={asset.qr_code_url} alt="QR" className="w-full h-full object-contain" />
                     ) : (
-                      <Barcode className="w-5 h-5 text-gray-400" />
+                      <Barcode className="w-4 h-4 md:w-5 md:h-5 text-gray-400" />
                     )}
                   </div>
-                  <p className="text-[10px] text-gray-500 font-mono">{asset.qr_code || asset.id}</p>
+                  <p className="text-[9px] md:text-[10px] text-gray-500 font-mono">{asset.qr_code || asset.id}</p>
                 </div>
               </div>
 
               {/* 9. Recent Changes - Last 3 */}
-              <div className="bg-yellow-50 rounded-lg p-2 border border-yellow-200">
-                <div className="flex items-center gap-1 mb-1">
+              <div className="bg-yellow-50 rounded-lg p-1.5 md:p-2 border border-yellow-200">
+                <div className="flex items-center gap-1 mb-0.5">
                   <Clock className="w-3 h-3 text-yellow-600" />
-                  <p className="text-[10px] font-semibold text-yellow-700 uppercase">Recent Changes</p>
+                  <p className="text-[9px] md:text-[10px] font-semibold text-yellow-700 uppercase">Recent Changes</p>
                 </div>
-                <div className="space-y-1 max-h-20 overflow-y-auto">
+                <div className="space-y-0.5 max-h-12 md:max-h-16 overflow-y-auto">
                   {(() => {
                     let history = [];
                     try {
@@ -1067,7 +1079,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
         </div>
 
         {/* Footer - SMART INVENTORY BUTTONS WITH STATUS CHANGE */}
-        <div className="border-t border-gray-200 px-5 py-2.5 flex justify-between items-center flex-shrink-0 bg-gray-50 rounded-b-2xl">
+        <div className="border-t border-gray-200 px-3 md:px-5 py-2 flex flex-wrap justify-between items-center gap-2 flex-shrink-0 bg-gray-50 rounded-b-2xl">
           <div className="flex items-center gap-2">
             {/* LOGIC: Different buttons based on inventory state */}
             {inventoryStatus === 'completed' && justCompleted && showUndo ? (

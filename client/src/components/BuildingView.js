@@ -1093,7 +1093,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                   className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-slate-100 to-gray-100 hover:from-slate-200 hover:to-gray-200 text-gray-700 rounded-xl font-medium transition-all shadow-sm text-sm border border-gray-200 disabled:opacity-50"
                 >
                   <RefreshCw className="w-4 h-4" />
-                  Mark as Pending
+                  Undo
                 </button>
               </div>
             ) : (

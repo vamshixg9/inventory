@@ -825,7 +825,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
         {/* Content */}
         <div className="flex-1 overflow-hidden p-5">
           <div className="h-full grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {/* LEFT: Images, Storage Location, and Recent Changes */}
+            {/* LEFT: Photos Only */}
             <div className="flex flex-col gap-2">
               {/* Gallery */}
               <div className="flex gap-2 h-48">
@@ -863,7 +863,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
               </div>
 
               {/* Recent Changes */}
-              <div className="flex-1 bg-yellow-50 rounded-lg border border-yellow-200 overflow-hidden">
+              {/* <div className="flex-1 bg-yellow-50 rounded-lg border border-yellow-200 overflow-hidden">
                 <div className="bg-yellow-100 px-2 py-1 border-b border-yellow-200 flex items-center gap-1">
                   <Clock className="w-3 h-3 text-yellow-600" />
                   <p className="text-[10px] font-semibold text-yellow-700">Recent Changes (Last 3)</p>
@@ -915,10 +915,10 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                     });
                   })()}
                 </div>
-              </div>
+              </div> */}
 
               {/* Storage Location */}
-              <div className="h-20 bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
+              {/* <div className="h-20 bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
                 <div className="bg-gray-100 px-2 py-1 border-b border-gray-200 flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-indigo-600" />
                   <p className="text-[10px] font-semibold text-gray-700">保管場所の地図 (SP-8全景、光都プラザ、相生info)</p>
@@ -934,7 +934,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                     <p className="text-[10px] text-gray-400">No coordinates available</p>
                   )}
                 </div>
-              </div>
+              </div> */}
             </div>
 
             {/* RIGHT: Information */}
@@ -942,58 +942,124 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
               <div className="bg-indigo-50 rounded-lg p-2.5 border border-indigo-200">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <Barcode className="w-3.5 h-3.5 text-indigo-600" />
-                  <p className="text-[10px] font-bold text-indigo-700 uppercase tracking-wide">資産 2・Asset Number (資産番号)</p>
+                  <p className="text-[10px] font-bold text-indigo-700 uppercase tracking-wide">資産番号 (Asset Number)</p>
                 </div>
                 <p className="text-base font-bold text-gray-900 font-mono">{asset.id}</p>
               </div>
-              <div className="bg-white rounded-lg p-2 border border-gray-200">
+              <div className="bg-orange-50 rounded-lg p-2 border border-orange-200">
                 <div className="flex items-center gap-1 mb-0.5">
-                  <Building2 className="w-3 h-3 text-gray-600" />
-                  <p className="text-[10px] font-semibold text-gray-600 uppercase">資産 7・Management Location (管理箇所)</p>
+                  <Building2 className="w-3 h-3 text-orange-600" />
+                  <p className="text-[10px] font-semibold text-orange-700 uppercase">管理箇所 (Management Location)</p>
                 </div>
-                <p className="text-xs text-gray-400 italic">To be configured</p>
+                <p className="text-xs text-gray-700">{asset.management_location || "-"}</p>
               </div>
               <div className="bg-green-50 rounded-lg p-2.5 border border-green-200">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <FileText className="w-3.5 h-3.5 text-green-600" />
-                  <p className="text-[10px] font-semibold text-green-700 uppercase">資産 4・Product Name (品名)</p>
+                  <p className="text-[10px] font-semibold text-green-700 uppercase">品名 (Product Name)</p>
                 </div>
-                <p className="text-sm font-bold text-gray-900 leading-tight">{asset.name || "N/A"}</p>
-                {asset.description && <p className="text-[11px] text-gray-600 mt-0.5 line-clamp-1">{asset.description}</p>}
+                <p className="text-sm font-bold text-gray-900 leading-tight">{asset.name || "-"}</p>
               </div>
-              <div className="bg-white rounded-lg p-2 border border-gray-200">
+
+              {/* 4. User */}
+              <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
                 <div className="flex items-center gap-1 mb-0.5">
-                  <Building2 className="w-3 h-3 text-gray-600" />
-                  <p className="text-[10px] font-semibold text-gray-600 uppercase">資産 5・Company Name (業者名)</p>
+                  <User className="w-3 h-3 text-purple-600" />
+                  <p className="text-[10px] font-semibold text-purple-700 uppercase">使用者名 (User)</p>
                 </div>
-                <p className="text-xs text-gray-400 italic">To be configured</p>
+                <p className="text-xs text-gray-700 font-medium">{asset.user || "-"}</p>
               </div>
-              <div className="bg-white rounded-lg p-2 border border-gray-200">
-                <div className="flex items-center gap-1 mb-1">
-                  <Barcode className="w-3 h-3 text-gray-600" />
-                  <p className="text-[10px] font-semibold text-gray-600 uppercase">QR Code</p>
+
+              {/* 5. Actual User */}
+              <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <Users className="w-3 h-3 text-purple-600" />
+                  <p className="text-[10px] font-semibold text-purple-700 uppercase">Actual User</p>
+                </div>
+                <p className="text-xs text-gray-700 font-medium">{asset.actual_user || "-"}</p>
+              </div>
+
+              {/* 6. Company Name */}
+              <div className="bg-blue-50 rounded-lg p-2 border border-blue-200">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <Building2 className="w-3 h-3 text-blue-600" />
+                  <p className="text-[10px] font-semibold text-blue-700 uppercase">業者名 (Company Name)</p>
+                </div>
+                <p className="text-xs text-gray-700">{asset.company_name || "-"}</p>
+              </div>
+
+
+              {/* 8. Storage Location */}
+              <div className="bg-cyan-50 rounded-lg p-2 border border-cyan-200">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <MapPin className="w-3 h-3 text-cyan-600" />
+                  <p className="text-[10px] font-semibold text-cyan-700 uppercase">保管場所の地図 (Storage Location)</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-10 h-10 bg-gray-100 rounded flex items-center justify-center flex-shrink-0">
-                    <Barcode className="w-5 h-5 text-gray-400" />
-                  </div>
-                  <p className="text-[10px] text-gray-400 italic">To be generated</p>
+                  {asset.lat && asset.lon ? (
+                    <p className="text-xs text-gray-700">{asset.lat.toFixed(4)}, {asset.lon.toFixed(4)}</p>
+                  ) : (
+                    <p className="text-xs text-gray-700">-</p>
+                  )}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
-                  <div className="flex items-center gap-1 mb-0.5">
-                    <User className="w-3 h-3 text-purple-600" />
-                    <p className="text-[10px] font-semibold text-purple-700 uppercase">資産 13・User (使用者名)</p>
-                  </div>
-                  <p className="text-xs text-gray-700 font-medium truncate">{asset.user || "Unassigned"}</p>
+
+              {/* 7. QR Code */}
+              <div className="bg-gray-50 rounded-lg p-2 border border-gray-200">
+                <div className="flex items-center gap-1 mb-1">
+                  <Barcode className="w-3 h-3 text-gray-600" />
+                  <p className="text-[10px] font-semibold text-gray-700 uppercase">QRコード (QR Code)</p>
                 </div>
-                <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
-                  <div className="flex items-center gap-1 mb-0.5">
-                    <Users className="w-3 h-3 text-purple-600" />
-                    <p className="text-[10px] font-semibold text-purple-700 uppercase">Actual User</p>
+                <div className="flex items-center gap-2">
+                  <div className="w-10 h-10 bg-white rounded border border-gray-300 flex items-center justify-center flex-shrink-0">
+                    {asset.qr_code_url ? (
+                      <img src={asset.qr_code_url} alt="QR" className="w-full h-full object-contain" />
+                    ) : (
+                      <Barcode className="w-5 h-5 text-gray-400" />
+                    )}
                   </div>
-                  <p className="text-xs text-gray-700 font-medium truncate">{asset.actual_user || "N/A"}</p>
+                  <p className="text-[10px] text-gray-500 font-mono">{asset.qr_code || asset.id}</p>
+                </div>
+              </div>
+
+              {/* 9. Recent Changes - Last 3 */}
+              <div className="bg-yellow-50 rounded-lg p-2 border border-yellow-200">
+                <div className="flex items-center gap-1 mb-1">
+                  <Clock className="w-3 h-3 text-yellow-600" />
+                  <p className="text-[10px] font-semibold text-yellow-700 uppercase">Recent Changes</p>
+                </div>
+                <div className="space-y-1 max-h-20 overflow-y-auto">
+                  {(() => {
+                    let history = [];
+                    try {
+                      if (asset.change_history) {
+                        history = typeof asset.change_history === 'string' 
+                          ? JSON.parse(asset.change_history) 
+                          : asset.change_history;
+                      }
+                    } catch (e) {
+                      history = [];
+                    }
+                    
+                    if (!Array.isArray(history) || history.length === 0) {
+                      return <p className="text-[10px] text-gray-500 italic">No changes recorded</p>;
+                    }
+                    
+                    return history.slice(0, 2).map((change, idx) => {
+                      const dateStr = new Date(change.date).toLocaleString('ja-JP', {
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                      });
+                      
+                      return (
+                        <div key={idx} className="text-[10px] text-gray-700">
+                          <span className="text-gray-500">{dateStr}</span> - <span className="font-medium text-indigo-600">{change.user}</span>: {change.changes}
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             </div>

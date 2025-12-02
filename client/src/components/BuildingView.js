@@ -978,9 +978,15 @@ function AssetCard({ asset, onClick }) {
           <div className="flex items-center gap-2 text-[10px]">
             <span className="flex items-center gap-1 flex-1 min-w-0">
               <User className="w-3 h-3 text-purple-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium">{asset.user || "Unassigned"}</span>
+              <span className="text-gray-600 truncate font-medium" title="使用者名">{asset.user || "Unassigned"}</span>
+            </span>
+
+            <span className="flex items-center gap-1 flex-1 min-w-0">
+              <Users className="w-3 h-3 text-green-500 flex-shrink-0" />
+              <span className="text-gray-600 truncate font-medium" title="実使用者">{asset.actual_user || "N/A"}</span>
             </span>
           </div>
+          
           <div className="flex items-center justify-between text-[10px] text-gray-600">
             <span className="flex items-center gap-1">
               <MapPin className="w-3 h-3 text-indigo-500" />
@@ -1018,9 +1024,14 @@ function AssetListItem({ asset, onClick }) {
         <h4 className="font-bold text-gray-900 text-sm truncate">{asset.name}</h4>
         <p className="text-[10px] text-gray-500 font-mono truncate">ID: {String(asset.id)}</p>
         <div className="flex items-center gap-2 text-[10px] text-gray-600 mt-1">
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1" title="使用者名">
             <User className="w-3 h-3 text-purple-500" />
             <span className="truncate">{asset.user || "Unassigned"}</span>
+          </span>
+          <span>•</span>
+          <span className="flex items-center gap-1" title="実使用者">
+            <Users className="w-3 h-3 text-green-500" />
+            <span className="truncate">{asset.actual_user || "N/A"}</span>
           </span>
           <span>•</span>
           <span className="flex items-center gap-1">

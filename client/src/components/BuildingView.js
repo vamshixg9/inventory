@@ -1,4 +1,4 @@
-// client/src/components/BuildingView.js - MINIMAL CHANGE (Just button replacement)
+// client/src/components/BuildingView.js - PART 1/4
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
@@ -29,16 +29,14 @@ import {
   FileText,
   Eye,
   ExternalLink,
+  Undo2,
 } from "lucide-react";
-// client/src/components/BuildingView.js
 import AIAssistant from './Chatbot';
-// import { useNavigate } from "react-router-dom";
 
 export default function BuildingView() {
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams();
-  // const navigate = useNavigate();
   const [assets, setAssets] = useState([]);
   const [selectedFloor, setSelectedFloor] = useState("");
   const [selectedRoom, setSelectedRoom] = useState("");
@@ -57,7 +55,6 @@ export default function BuildingView() {
   };
 
   const handleNavigateToAsset = (building, floor, room, assetId) => {
-    // If already in this building, just select the floor/room/asset
     if (id === building) {
       setSelectedFloor(floor);
       setSelectedRoom(room);
@@ -67,7 +64,6 @@ export default function BuildingView() {
         showNotification(`✅ Found: ${asset.name}`, "success");
       }
     } else {
-      // Navigate to the building with state
       navigate(`/building/${encodeURIComponent(building)}`, {
         state: {
           targetFloor: floor,
@@ -104,23 +100,16 @@ export default function BuildingView() {
     fetchAssets();
   }, [fetchAssets]);
 
-  // Handle navigation from chatbot - auto-select floor, room, and asset
   useEffect(() => {
     if (location.state?.targetFloor && location.state?.targetRoom && location.state?.targetAssetId && assets.length > 0) {
       const { targetFloor, targetRoom, targetAssetId } = location.state;
-
-      // Auto-select the floor and room
       setSelectedFloor(targetFloor);
       setSelectedRoom(targetRoom);
-
-      // Find and select the asset
       const asset = assets.find(a => a.id === targetAssetId);
       if (asset) {
         setSelectedAsset(asset);
         showNotification(`✅ Found: ${asset.name}`, "success");
       }
-
-      // Clear the navigation state so it doesn't retrigger
       window.history.replaceState({}, document.title);
     }
   }, [location.state, assets]);
@@ -175,11 +164,9 @@ export default function BuildingView() {
         (a) => a.status?.toLowerCase() === statusFilter.toLowerCase()
       );
 
-    // Sort by asset number (ID) - treating as string to preserve leading zeros
     return filtered.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
   }, [assets, selectedFloor, selectedRoom, searchTerm, statusFilter]);
 
-  // CSV EXPORT - TYPE FIELD REMOVED
   const exportAssets = () => {
     try {
       const headers = ["Asset Number", "Name", "Floor", "Room", "Status", "Condition", "Notes", "User", "Actual User"];
@@ -256,6 +243,9 @@ export default function BuildingView() {
     );
 
   const hasActiveFilters = selectedFloor || selectedRoom || searchTerm || statusFilter !== "all";
+
+  // CONTINUES IN PART 2...
+  // client/src/components/BuildingView.js - PART 2/4: Main Layout
 
   return (
     <div className="flex min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
@@ -370,80 +360,92 @@ export default function BuildingView() {
         )}
       </AnimatePresence>
 
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-80 bg-white/80 backdrop-blur-xl border-r border-gray-200 p-6 shadow-sm sticky top-0 h-screen overflow-y-auto">
-        <Link to="/dashboard" className="flex items-center gap-2 mb-8 text-indigo-600 hover:text-indigo-700 font-semibold group">
-          <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-          Back to Dashboard
-        </Link>
-        <div className="mb-6 pb-6 border-b border-gray-200">
-          <h2 className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2 leading-tight">{decodeURIComponent(id)}</h2>
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <Package className="w-4 h-4 text-indigo-500" />
-            <span className="font-semibold">{assets.length}</span> total assets
-          </div>
-          {hasActiveFilters && (
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-indigo-600 font-medium">{filteredAssets.length} filtered</span>
-              <button onClick={clearFilters} className="text-xs text-gray-500 hover:text-gray-700 underline">Clear filters</button>
+      {/* Desktop Sidebar - SINGLE SCROLL */}
+      <aside className="hidden lg:flex flex-col w-80 bg-white/80 backdrop-blur-xl border-r border-gray-200 shadow-sm sticky top-0 h-screen">
+        {/* Fixed Header */}
+        <div className="p-6 flex-shrink-0">
+          <Link to="/dashboard" className="flex items-center gap-2 mb-6 text-indigo-600 hover:text-indigo-700 font-semibold group">
+            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            Back to Dashboard
+          </Link>
+          <div className="pb-6 border-b border-gray-200">
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2 leading-tight">{decodeURIComponent(id)}</h2>
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <Package className="w-4 h-4 text-indigo-500" />
+              <span className="font-semibold">{assets.length}</span> total assets
             </div>
-          )}
-        </div>
-        <div className="mb-6">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-600" />
-              <h3 className="text-sm font-semibold text-gray-700">FLOORS</h3>
-            </div>
-            {selectedFloor && <button onClick={() => { setSelectedFloor(""); setSelectedRoom(""); }} className="text-xs text-indigo-600">Clear</button>}
-          </div>
-          <div className="space-y-2 max-h-64 overflow-y-auto">
-            {floors.map((floor) => (
-              <button
-                key={floor}
-                onClick={() => { setSelectedFloor(floor); setSelectedRoom(""); }}
-                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all ${selectedFloor === floor ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-                  }`}
-              >
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold">{floor}</span>
-                  <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${selectedFloor === floor ? "bg-white/20 text-white" : "bg-gray-200 text-gray-700"}`}>
-                    {floorCounts[floor]}
-                  </span>
-                </div>
-              </button>
-            ))}
+            {hasActiveFilters && (
+              <div className="mt-3 flex items-center justify-between">
+                <span className="text-xs text-indigo-600 font-medium">{filteredAssets.length} filtered</span>
+                <button onClick={clearFilters} className="text-xs text-gray-500 hover:text-gray-700 underline">Clear filters</button>
+              </div>
+            )}
           </div>
         </div>
-        {rooms.length > 0 && (
+
+        {/* SINGLE SCROLLABLE AREA FOR FLOORS AND ROOMS */}
+        <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-6">
+          {/* Floors */}
           <div>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-sm font-semibold text-gray-700">ROOMS</h3>
+                <Layers className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-sm font-semibold text-gray-700">FLOORS</h3>
               </div>
-              {selectedRoom && <button onClick={() => setSelectedRoom("")} className="text-xs text-indigo-600">Clear</button>}
+              {selectedFloor && <button onClick={() => { setSelectedFloor(""); setSelectedRoom(""); }} className="text-xs text-indigo-600">Clear</button>}
             </div>
-            <div className="space-y-2 max-h-96 overflow-y-auto">
-              {rooms.map((room) => (
+            <div className="space-y-2">
+              {floors.map((floor) => (
                 <button
-                  key={room}
-                  onClick={() => setSelectedRoom(room)}
-                  className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${selectedRoom === room ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                  key={floor}
+                  onClick={() => { setSelectedFloor(floor); setSelectedRoom(""); }}
+                  className={`w-full text-left px-4 py-3 rounded-xl text-sm font-medium transition-all ${selectedFloor === floor ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                     }`}
                 >
                   <div className="flex justify-between items-center">
-                    <span>Room {room}</span>
-                    <span className={`text-xs px-2 py-1 rounded-full font-bold ${selectedRoom === room ? "bg-white/20 text-white" : "bg-gray-200 text-gray-700"}`}>
-                      {roomCounts[room]}
+                    <span className="font-semibold">{floor}</span>
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${selectedFloor === floor ? "bg-white/20 text-white" : "bg-gray-200 text-gray-700"}`}>
+                      {floorCounts[floor]}
                     </span>
                   </div>
                 </button>
               ))}
             </div>
           </div>
-        )}
+
+          {/* Rooms */}
+          {rooms.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-indigo-600" />
+                  <h3 className="text-sm font-semibold text-gray-700">ROOMS</h3>
+                </div>
+                {selectedRoom && <button onClick={() => setSelectedRoom("")} className="text-xs text-indigo-600">Clear</button>}
+              </div>
+              <div className="space-y-2">
+                {rooms.map((room) => (
+                  <button
+                    key={room}
+                    onClick={() => setSelectedRoom(room)}
+                    className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${selectedRoom === room ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg" : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                      }`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <span>Room {room}</span>
+                      <span className={`text-xs px-2 py-1 rounded-full font-bold ${selectedRoom === room ? "bg-white/20 text-white" : "bg-gray-200 text-gray-700"}`}>
+                        {roomCounts[room]}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </aside>
+
+      {/* CONTINUES IN PART 3... */}
 
       {/* Main Content */}
       <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
@@ -538,7 +540,7 @@ export default function BuildingView() {
         </AnimatePresence>
       </main>
 
-      {/* Asset Modal - ONLY BUTTON CHANGED */}
+      {/* Asset Modal */}
       <AnimatePresence>
         {selectedAsset && (
           <CompactAssetModal
@@ -559,11 +561,108 @@ export default function BuildingView() {
   );
 }
 
-/* COMPACT ASSET MODAL - WITH INVENTORY BUTTONS */
+/* Asset Card Component */
+function AssetCard({ asset, onClick }) {
+  return (
+    <div
+      onClick={onClick}
+      className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden group hover:border-indigo-300"
+    >
+      <div className="relative overflow-hidden h-32 bg-gradient-to-br from-gray-50 to-gray-100">
+        <img
+          src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop`}
+          alt={asset.name}
+          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500 ease-out"
+          onError={(e) => {
+            e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop';
+          }}
+        />
+      </div>
+      <div className="p-3">
+        <h4 className="font-bold text-gray-900 text-sm mb-0.5 truncate">{asset.name}</h4>
+        <p className="text-[10px] text-gray-500 font-mono mb-2 truncate">ID: {String(asset.id)}</p>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-[10px]">
+            <span className="flex items-center gap-1 flex-1 min-w-0">
+              <User className="w-3 h-3 text-purple-500 flex-shrink-0" />
+              <span className="text-gray-600 truncate font-medium" title="使用者名">{asset.user || "Unassigned"}</span>
+            </span>
+            <span className="flex items-center gap-1 flex-1 min-w-0">
+              <Users className="w-3 h-3 text-green-500 flex-shrink-0" />
+              <span className="text-gray-600 truncate font-medium" title="実使用者">{asset.actual_user || "N/A"}</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-[10px] text-gray-600">
+            <span className="flex items-center gap-1">
+              <MapPin className="w-3 h-3 text-indigo-500" />
+              <span className="font-medium">Room {asset.room}</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <Layers className="w-3 h-3 text-indigo-500" />
+              <span className="font-medium">{asset.floor}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Asset List Item Component */
+function AssetListItem({ asset, onClick }) {
+  return (
+    <div
+      onClick={onClick}
+      className="flex items-center bg-white border border-gray-200 rounded-lg p-2 hover:shadow-md transition-all duration-300 cursor-pointer group hover:border-indigo-300"
+    >
+      <div className="relative w-14 h-14 rounded-lg overflow-hidden mr-3 flex-shrink-0 bg-gray-100 border border-gray-200">
+        <img
+          src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop`}
+          alt={asset.name}
+          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500"
+          onError={(e) => {
+            e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop';
+          }}
+        />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h4 className="font-bold text-gray-900 text-sm truncate">{asset.name}</h4>
+        <p className="text-[10px] text-gray-500 font-mono truncate">ID: {String(asset.id)}</p>
+        <div className="flex items-center gap-2 text-[10px] text-gray-600 mt-1">
+          <span className="flex items-center gap-1" title="使用者名">
+            <User className="w-3 h-3 text-purple-500" />
+            <span className="truncate">{asset.user || "Unassigned"}</span>
+          </span>
+          <span>•</span>
+          <span className="flex items-center gap-1" title="実使用者">
+            <Users className="w-3 h-3 text-green-500" />
+            <span className="truncate">{asset.actual_user || "N/A"}</span>
+          </span>
+          <span>•</span>
+          <span className="flex items-center gap-1">
+            <MapPin className="w-3 h-3 text-indigo-500" />
+            <span>{asset.room}</span>
+          </span>
+          <span>•</span>
+          <span>{asset.floor}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// CONTINUES IN PART 4...
+// client/src/components/BuildingView.js - PART 4/4: CompactAssetModal with Improved Inventory
+// client/src/components/BuildingView.js - PART 4/4: CompactAssetModal with Improved Inventory
+
+/* COMPACT ASSET MODAL - WITH 30-SEC UNDO OR UNTIL CLOSE */
 function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigate }) {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [inventoryStatus, setInventoryStatus] = useState(asset.inventory_status || 'pending');
   const [updating, setUpdating] = useState(false);
+  const [showUndo, setShowUndo] = useState(false);
+  const [undoTimer, setUndoTimer] = useState(null);
+  const [justCompleted, setJustCompleted] = useState(false); // Track if completed in THIS session
 
   const assetImages = asset.image_url ? [asset.image_url] : [];
   const placeholderImage = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=600&h=400&fit=crop';
@@ -571,6 +670,15 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
 
   const nextImage = () => setSelectedImageIndex((prev) => (prev + 1) % displayImages.length);
   const prevImage = () => setSelectedImageIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length);
+
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (undoTimer) {
+        clearTimeout(undoTimer);
+      }
+    };
+  }, [undoTimer]);
 
   // Handle Inventory Complete
   const handleInventoryComplete = async () => {
@@ -580,16 +688,22 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
         inventory_status: 'completed',
         inventory_date: new Date().toISOString()
       };
-      console.log('Updating inventory status for asset:', asset.id, updateData);
       const response = await axios.put(`${API_BASE_URL}/assets/${asset.id}`, updateData);
-      console.log('Inventory update response:', response.data);
       setInventoryStatus('completed');
+      setJustCompleted(true); // Mark as completed in THIS session
+      setShowUndo(true);
       onUpdate({ ...asset, inventory_status: 'completed', inventory_date: new Date().toISOString() });
       showNotification("✅ Inventory completed!", "success");
+
+      // 30-second timer
+      const timer = setTimeout(() => {
+        setShowUndo(false);
+        setJustCompleted(false); // Reset after timer
+      }, 30000);
+      setUndoTimer(timer);
     } catch (err) {
       console.error("Error updating inventory:", err);
-      const errorMessage = err.response?.data?.error || "Failed to update inventory";
-      showNotification(errorMessage, "error");
+      showNotification(err.response?.data?.error || "Failed to update inventory", "error");
     } finally {
       setUpdating(false);
     }
@@ -603,22 +717,24 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
         inventory_status: 'pending',
         inventory_date: null
       };
-      console.log('Undoing inventory status for asset:', asset.id, updateData);
       const response = await axios.put(`${API_BASE_URL}/assets/${asset.id}`, updateData);
-      console.log('Undo inventory response:', response.data);
       setInventoryStatus('pending');
+      setShowUndo(false);
+      setJustCompleted(false);
+      if (undoTimer) {
+        clearTimeout(undoTimer);
+        setUndoTimer(null);
+      }
       onUpdate({ ...asset, inventory_status: 'pending', inventory_date: null });
-      showNotification("↩️ Inventory status reset", "info");
+      showNotification("↩️ Inventory reset", "info");
     } catch (err) {
       console.error("Error undoing inventory:", err);
-      const errorMessage = err.response?.data?.error || "Failed to undo inventory";
-      showNotification(errorMessage, "error");
+      showNotification(err.response?.data?.error || "Failed to undo inventory", "error");
     } finally {
       setUpdating(false);
     }
   };
 
-  // Handle PDF Print
   const handlePrintPDF = () => {
     const printContent = `
       <html>
@@ -706,30 +822,26 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
           </button>
         </div>
 
-        {/* Content - Compact Grid (NO SCROLL) */}
+        {/* Content */}
         <div className="flex-1 overflow-hidden p-5">
           <div className="h-full grid grid-cols-1 lg:grid-cols-2 gap-3">
             {/* LEFT: Images, Storage Location, and Recent Changes */}
             <div className="flex flex-col gap-2">
-              {/* Amazon-Style Gallery */}
+              {/* Gallery */}
               <div className="flex gap-2 h-48">
-                {/* Thumbnails */}
                 {displayImages.length > 1 && (
                   <div className="flex flex-col gap-2 w-14">
                     {displayImages.map((img, idx) => (
                       <button
                         key={idx}
                         onClick={() => setSelectedImageIndex(idx)}
-                        className={`w-full aspect-square rounded-lg overflow-hidden border-2 transition-all ${selectedImageIndex === idx ? "border-indigo-600 ring-2 ring-indigo-200" : "border-gray-200"
-                          }`}
+                        className={`w-full aspect-square rounded-lg overflow-hidden border-2 transition-all ${selectedImageIndex === idx ? "border-indigo-600 ring-2 ring-indigo-200" : "border-gray-200"}`}
                       >
                         <img src={img} alt="" className="w-full h-full object-cover" onError={(e) => e.target.src = placeholderImage} />
                       </button>
                     ))}
                   </div>
                 )}
-
-                {/* Main Image */}
                 <div className="flex-1 relative rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
                   <img
                     src={displayImages[selectedImageIndex]}
@@ -737,7 +849,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                     className="w-full h-full object-cover"
                     onError={(e) => e.target.src = placeholderImage}
                   />
-
                   {displayImages.length > 1 && (
                     <>
                       <button onClick={prevImage} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 p-1.5 rounded-full shadow-lg hover:bg-white transition-all">
@@ -751,7 +862,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 </div>
               </div>
 
-              {/* Recent Changes - Last 3 */}
+              {/* Recent Changes */}
               <div className="flex-1 bg-yellow-50 rounded-lg border border-yellow-200 overflow-hidden">
                 <div className="bg-yellow-100 px-2 py-1 border-b border-yellow-200 flex items-center gap-1">
                   <Clock className="w-3 h-3 text-yellow-600" />
@@ -759,18 +870,14 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 </div>
                 <div className="p-2 space-y-1.5 overflow-y-auto max-h-32">
                   {(() => {
-                    // Parse change history from change_history field
                     let history = [];
                     try {
                       if (asset.change_history) {
-                        history = typeof asset.change_history === 'string' 
-                          ? JSON.parse(asset.change_history) 
-                          : asset.change_history;
+                        history = typeof asset.change_history === 'string' ? JSON.parse(asset.change_history) : asset.change_history;
                       }
                     } catch (e) {
                       history = [];
                     }
-                    
                     if (!Array.isArray(history) || history.length === 0) {
                       return (
                         <>
@@ -785,7 +892,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                         </>
                       );
                     }
-                    
                     return history.slice(0, 2).map((change, idx) => {
                       const dateStr = new Date(change.date).toLocaleString('ja-JP', {
                         month: '2-digit',
@@ -793,12 +899,8 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                         hour: '2-digit',
                         minute: '2-digit'
                       });
-                      
                       return (
-                        <div 
-                          key={idx} 
-                          className={`bg-white rounded p-1.5 border border-yellow-100 ${idx === 1 ? 'opacity-70' : ''}`}
-                        >
+                        <div key={idx} className={`bg-white rounded p-1.5 border border-yellow-100 ${idx === 1 ? 'opacity-70' : ''}`}>
                           <div className="flex items-center justify-between mb-0.5">
                             <p className="text-[9px] text-gray-500">{dateStr}</p>
                             {idx === 0 && (
@@ -815,7 +917,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 </div>
               </div>
 
-              {/* Storage Location - Compact */}
+              {/* Storage Location */}
               <div className="h-20 bg-gray-50 rounded-lg border border-gray-200 overflow-hidden">
                 <div className="bg-gray-100 px-2 py-1 border-b border-gray-200 flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-indigo-600" />
@@ -833,12 +935,10 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                   )}
                 </div>
               </div>
-
             </div>
 
-            {/* RIGHT: Information (NO SCROLL) */}
+            {/* RIGHT: Information */}
             <div className="flex flex-col gap-2 h-full overflow-y-auto">
-              {/* 1. Asset Number */}
               <div className="bg-indigo-50 rounded-lg p-2.5 border border-indigo-200">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <Barcode className="w-3.5 h-3.5 text-indigo-600" />
@@ -846,8 +946,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 </div>
                 <p className="text-base font-bold text-gray-900 font-mono">{asset.id}</p>
               </div>
-
-              {/* 2. Management Location */}
               <div className="bg-white rounded-lg p-2 border border-gray-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <Building2 className="w-3 h-3 text-gray-600" />
@@ -855,8 +953,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 </div>
                 <p className="text-xs text-gray-400 italic">To be configured</p>
               </div>
-
-              {/* 3. Product Name */}
               <div className="bg-green-50 rounded-lg p-2.5 border border-green-200">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <FileText className="w-3.5 h-3.5 text-green-600" />
@@ -865,8 +961,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 <p className="text-sm font-bold text-gray-900 leading-tight">{asset.name || "N/A"}</p>
                 {asset.description && <p className="text-[11px] text-gray-600 mt-0.5 line-clamp-1">{asset.description}</p>}
               </div>
-
-              {/* 4. Company Name */}
               <div className="bg-white rounded-lg p-2 border border-gray-200">
                 <div className="flex items-center gap-1 mb-0.5">
                   <Building2 className="w-3 h-3 text-gray-600" />
@@ -874,8 +968,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                 </div>
                 <p className="text-xs text-gray-400 italic">To be configured</p>
               </div>
-
-              {/* 5. QR Code */}
               <div className="bg-white rounded-lg p-2 border border-gray-200">
                 <div className="flex items-center gap-1 mb-1">
                   <Barcode className="w-3 h-3 text-gray-600" />
@@ -888,8 +980,6 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                   <p className="text-[10px] text-gray-400 italic">To be generated</p>
                 </div>
               </div>
-
-              {/* 6 & 7. Users - Compact Grid */}
               <div className="grid grid-cols-2 gap-2">
                 <div className="bg-purple-50 rounded-lg p-2 border border-purple-200">
                   <div className="flex items-center gap-1 mb-0.5">
@@ -910,31 +1000,50 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
           </div>
         </div>
 
-        {/* Footer with Inventory, PDF Print, and View Full Details Buttons */}
+        {/* Footer - SMART INVENTORY BUTTONS WITH STATUS CHANGE */}
         <div className="border-t border-gray-200 px-5 py-2.5 flex justify-between items-center flex-shrink-0 bg-gray-50 rounded-b-2xl">
           <div className="flex items-center gap-2">
-            {inventoryStatus === 'completed' ? (
+            {/* LOGIC: Different buttons based on inventory state */}
+            {inventoryStatus === 'completed' && justCompleted && showUndo ? (
+              /* Just completed in THIS session - show quick undo */
               <button
                 onClick={handleUndoInventory}
                 disabled={updating}
-                className="flex items-center gap-2 px-4 py-2 bg-orange-100 hover:bg-orange-200 text-orange-700 rounded-lg font-medium transition-all shadow-sm text-sm disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl font-medium transition-all shadow-md hover:shadow-lg text-sm disabled:opacity-50"
               >
-                <X className="w-4 h-4" />
+                <Undo2 className="w-4 h-4" />
                 Undo Inventory
               </button>
+            ) : inventoryStatus === 'completed' ? (
+              /* Already inventoried (from previous session) - show status with option to reset */
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-700 rounded-xl text-sm font-semibold border border-emerald-200">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Inventoried ✓
+                </div>
+                <button
+                  onClick={handleUndoInventory}
+                  disabled={updating}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-slate-100 to-gray-100 hover:from-slate-200 hover:to-gray-200 text-gray-700 rounded-xl font-medium transition-all shadow-sm text-sm border border-gray-200 disabled:opacity-50"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  Mark as Pending
+                </button>
+              </div>
             ) : (
+              /* Not yet inventoried - show complete button */
               <button
                 onClick={handleInventoryComplete}
                 disabled={updating}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-all shadow-sm text-sm disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white rounded-xl font-medium transition-all shadow-md hover:shadow-lg text-sm disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                {updating ? 'Updating...' : 'Inventory Complete'}
+                {updating ? 'Processing...' : 'Mark as Inventoried'}
               </button>
             )}
             <button
               onClick={handlePrintPDF}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-slate-100 to-gray-100 hover:from-slate-200 hover:to-gray-200 text-gray-700 rounded-xl font-medium transition-all shadow-sm text-sm border border-gray-200"
             >
               <FileText className="w-4 h-4" />
               Print PDF
@@ -942,7 +1051,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
           </div>
           <button
             onClick={handleViewFullDetails}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-sm text-sm"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md hover:shadow-lg text-sm"
           >
             <Eye className="w-4 h-4" />
             View Full Details
@@ -951,97 +1060,5 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
         </div>
       </motion.div>
     </motion.div>
-  );
-}
-
-/* Asset Card Component - Compact with proper aspect ratio */
-function AssetCard({ asset, onClick }) {
-  return (
-    <div
-      onClick={onClick}
-      className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden group hover:border-indigo-300"
-    >
-      <div className="relative overflow-hidden h-32 bg-gradient-to-br from-gray-50 to-gray-100">
-        <img
-          src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop`}
-          alt={asset.name}
-          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500 ease-out"
-          onError={(e) => {
-            e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop';
-          }}
-        />
-      </div>
-      <div className="p-3">
-        <h4 className="font-bold text-gray-900 text-sm mb-0.5 truncate">{asset.name}</h4>
-        <p className="text-[10px] text-gray-500 font-mono mb-2 truncate">ID: {String(asset.id)}</p>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-[10px]">
-            <span className="flex items-center gap-1 flex-1 min-w-0">
-              <User className="w-3 h-3 text-purple-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium" title="使用者名">{asset.user || "Unassigned"}</span>
-            </span>
-
-            <span className="flex items-center gap-1 flex-1 min-w-0">
-              <Users className="w-3 h-3 text-green-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium" title="実使用者">{asset.actual_user || "N/A"}</span>
-            </span>
-          </div>
-          
-          <div className="flex items-center justify-between text-[10px] text-gray-600">
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-indigo-500" />
-              <span className="font-medium">Room {asset.room}</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <Layers className="w-3 h-3 text-indigo-500" />
-              <span className="font-medium">{asset.floor}</span>
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* Asset List Item Component - Compact with proper aspect ratio */
-function AssetListItem({ asset, onClick }) {
-  return (
-    <div
-      onClick={onClick}
-      className="flex items-center bg-white border border-gray-200 rounded-lg p-2 hover:shadow-md transition-all duration-300 cursor-pointer group hover:border-indigo-300"
-    >
-      <div className="relative w-14 h-14 rounded-lg overflow-hidden mr-3 flex-shrink-0 bg-gray-100 border border-gray-200">
-        <img
-          src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop`}
-          alt={asset.name}
-          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500"
-          onError={(e) => {
-            e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop';
-          }}
-        />
-      </div>
-      <div className="flex-1 min-w-0">
-        <h4 className="font-bold text-gray-900 text-sm truncate">{asset.name}</h4>
-        <p className="text-[10px] text-gray-500 font-mono truncate">ID: {String(asset.id)}</p>
-        <div className="flex items-center gap-2 text-[10px] text-gray-600 mt-1">
-          <span className="flex items-center gap-1" title="使用者名">
-            <User className="w-3 h-3 text-purple-500" />
-            <span className="truncate">{asset.user || "Unassigned"}</span>
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1" title="実使用者">
-            <Users className="w-3 h-3 text-green-500" />
-            <span className="truncate">{asset.actual_user || "N/A"}</span>
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-indigo-500" />
-            <span>{asset.room}</span>
-          </span>
-          <span>•</span>
-          <span>{asset.floor}</span>
-        </div>
-      </div>
-    </div>
   );
 }

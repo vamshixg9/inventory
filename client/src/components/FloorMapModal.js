@@ -1,6 +1,6 @@
 // client/src/components/FloorMapModal.js - IMPROVED ASSET VISIBILITY & ORGANIZATION
 import React, { useState, useMemo, useEffect } from "react";
-import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft } from "lucide-react";
+import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { API_BASE_URL } from '../config';
 // Room definitions for 1F (First Floor)
@@ -413,12 +413,23 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
             <p className="text-sm text-gray-400 font-mono mt-1">ID: {selectedAsset.id}</p>
           </div>
 
-          {/* Info Grid */}
+          {/* Inventory Status Badge */}
+          <div className="flex items-center gap-2">
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+              selectedAsset.inventory_status === 'completed' 
+                ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
+                : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+            }`}>
+              {selectedAsset.inventory_status === 'completed' ? '✓ Inventory Completed' : '⏳ Inventory Pending'}
+            </span>
+          </div>
+
+          {/* Info Grid - Important Details */}
           <div className="grid grid-cols-2 gap-3">
-            <InfoCard icon={<Layers />} label="Floor" value={selectedAsset.floor} />
-            <InfoCard icon={<MapPin />} label="Room" value={selectedAsset.room} />
-            <InfoCard icon={<Package />} label="Type" value={selectedAsset.type} />
-            <InfoCard icon={<Info />} label="Condition" value={selectedAsset.condition || "N/A"} />
+            <InfoCard icon={<User />} label="使用者名 (User)" value={selectedAsset.user || "Unassigned"} />
+            <InfoCard icon={<User />} label="実使用者 (Actual User)" value={selectedAsset.actual_user || "N/A"} />
+            <InfoCard icon={<Building />} label="会社名 (Company)" value={selectedAsset.company_name || "N/A"} />
+            <InfoCard icon={<MapPin />} label="Location" value={`${selectedAsset.building} ${selectedAsset.floor} Room ${selectedAsset.room}`} />
           </div>
 
           {/* Category Info */}

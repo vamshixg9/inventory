@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageCircle, X, Send, Mic, MicOff, Loader2, Bot, User, Volume2, VolumeX } from 'lucide-react';
+import { MessageCircle, X, Send, Mic, MicOff, Loader2, Bot, User, Volume2, VolumeX, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GoogleGenAI, Chat, GenerateContentResponse, Type } from '@google/genai';
 
@@ -47,26 +47,73 @@ const AssetCard = ({ asset, onNavigate }) => (
 );
 
 export default function AIAssistant({ assets, onNavigate }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      type: 'bot',
-      text: 'Hello! I\'m your SPring-8 Inventory Assistant. 👋\nこんにちは！SPring-8在庫管理アシスタントです。👋\n\nI support both English and Japanese!\n英語と日本語の両方に対応しています！\n\nExamples / 例：\n• "Find asset 82022030094" / 「資産82022030094を探して」\n• "Show me printers" / 「プリンターを見せて」\n• "Assets in room 208" / 「208号室の資産」\n\nHow can I help you today? / 今日はどうお手伝いしましょうか？',
-      timestamp: new Date()
+  // Load persisted state from localStorage
+  const [isOpen, setIsOpen] = useState(() => {
+    const saved = localStorage.getItem('chatbot_isOpen');
+    return saved ? JSON.parse(saved) : false;
+  });
+  
+  const initialMessage = {
+    id: 1,
+    type: 'bot',
+    text: 'Hello! I\'m your SPring-8 Inventory Assistant. 👋\nこんにちは！SPring-8在庫管理アシスタントです。👋\n\nI support both English and Japanese!\n英語と日本語の両方に対応しています！\n\nExamples / 例：\n• "Find asset 82022030094" / 「資産82022030094を探して」\n• "Show me printers" / 「プリンターを見せて」\n• "Assets in room 208" / 「208号室の資産」\n\nHow can I help you today? / 今日はどうお手伝いしましょうか？',
+    timestamp: new Date()
+  };
+  
+  const [messages, setMessages] = useState(() => {
+    const saved = localStorage.getItem('chatbot_messages');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        // Convert timestamp strings back to Date objects
+        return parsed.map(msg => ({
+          ...msg,
+          timestamp: new Date(msg.timestamp)
+        }));
+      } catch (e) {
+        return [initialMessage];
+      }
     }
-  ]);
+    return [initialMessage];
+  });
+  
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [language, setLanguage] = useState('en-US'); // 'en-US' or 'ja-JP'
+  const [voiceEnabled, setVoiceEnabled] = useState(() => {
+    const saved = localStorage.getItem('chatbot_voiceEnabled');
+    return saved ? JSON.parse(saved) : true;
+  });
+  const [language, setLanguage] = useState(() => {
+    const saved = localStorage.getItem('chatbot_language');
+    return saved || 'en-US';
+  });
 
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null); // Using 'any' for SpeechRecognition to support webkit prefix
   const synthesisRef = useRef(null);
   const chatRef = useRef(null);
+
+  // Persist messages to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem('chatbot_messages', JSON.stringify(messages));
+  }, [messages]);
+
+  // Persist isOpen state
+  useEffect(() => {
+    localStorage.setItem('chatbot_isOpen', JSON.stringify(isOpen));
+  }, [isOpen]);
+
+  // Persist voiceEnabled state
+  useEffect(() => {
+    localStorage.setItem('chatbot_voiceEnabled', JSON.stringify(voiceEnabled));
+  }, [voiceEnabled]);
+
+  // Persist language state
+  useEffect(() => {
+    localStorage.setItem('chatbot_language', language);
+  }, [language]);
 
   useEffect(() => {
     if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
@@ -586,6 +633,22 @@ export default function AIAssistant({ assets, onNavigate }) {
                 </button>
                 <button onClick={() => setVoiceEnabled(!voiceEnabled)} className="p-2 hover:bg-white/20 rounded-full transition-colors" title={voiceEnabled ? 'Disable voice' : 'Enable voice'}>
                   {voiceEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                </button>
+                <button 
+                  onClick={() => {
+                    const initialMsg = {
+                      id: 1,
+                      type: 'bot',
+                      text: 'Hello! I\'m your SPring-8 Inventory Assistant. 👋\nこんにちは！SPring-8在庫管理アシスタントです。👋\n\nI support both English and Japanese!\n英語と日本語の両方に対応しています！\n\nExamples / 例：\n• "Find asset 82022030094" / 「資産82022030094を探して」\n• "Show me printers" / 「プリンターを見せて」\n• "Assets in room 208" / 「208号室の資産」\n\nHow can I help you today? / 今日はどうお手伝いしましょうか？',
+                      timestamp: new Date()
+                    };
+                    setMessages([initialMsg]);
+                    stopSpeaking();
+                  }} 
+                  className="p-2 hover:bg-white/20 rounded-full transition-colors" 
+                  title="Clear chat history / チャット履歴をクリア"
+                >
+                  <Trash2 className="w-5 h-5" />
                 </button>
                 <button onClick={() => { setIsOpen(false); stopSpeaking(); }} className="p-2 hover:bg-white/20 rounded-full transition-colors" aria-label="Close chat">
                   <X className="w-5 h-5" />

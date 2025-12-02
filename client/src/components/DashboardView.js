@@ -1,4 +1,4 @@
-// client/src/components/DashboardView.js - COMPLETE WITH PAGINATION & QR/BARCODE SCANNER
+// client/src/components/DashboardView.js - COMPLETE FILE PART 1/2
 import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../config';
 import MapPanel from "./MapPanel";
 import { 
   Search, Building2, Activity, Package, ShieldAlert,
-  MapPin, Grid3x3, Download, RefreshCw, AlertCircle,
+  MapPin, Grid3x3, RefreshCw, AlertCircle,
   Clock, Loader2, Menu, LogOut, User, Camera, X,
   ScanLine, CheckCircle2, ChevronLeft, ChevronRight
 } from "lucide-react";
@@ -16,6 +16,8 @@ import AIAssistant from './Chatbot';
 
 export default function DashboardView() {
   const navigate = useNavigate();
+  
+  // State Management
   const [assets, setAssets] = useState([]);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("list");
@@ -30,14 +32,20 @@ export default function DashboardView() {
   const [notification, setNotification] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  
+  // Scanner States
   const [showScanner, setShowScanner] = useState(false);
   const [scannerMode, setScannerMode] = useState('manual');
   const [manualCode, setManualCode] = useState('');
   const [scanning, setScanning] = useState(false);
-  const videoRef = useRef(null);
+  const [scanSuccess, setScanSuccess] = useState(false);
+  
+  // Refs
+  const html5QrCodeRef = useRef(null);
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
+  // Fetch Assets Function
   const fetchAssets = useCallback(async (isRefresh = false) => {
     try {
       if (isRefresh) setRefreshing(true);
@@ -66,11 +74,13 @@ export default function DashboardView() {
     fetchAssets();
   }, [fetchAssets]);
 
+  // Notification Handler
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 4000);
   };
 
+  // Logout Handler
   const handleLogout = () => {
     localStorage.removeItem("authToken");
     localStorage.removeItem("user");
@@ -78,6 +88,7 @@ export default function DashboardView() {
     showNotification("Logged out successfully", "success");
   };
 
+  // Navigation Handler
   const handleNavigateToAsset = (building, floor, room, assetId) => {
     navigate(`/building/${encodeURIComponent(building)}`, {
       state: {
@@ -88,6 +99,7 @@ export default function DashboardView() {
     });
   };
 
+  // Asset Search Function
   const searchAssetByCode = async (code) => {
     try {
       const trimmedCode = code.trim();
@@ -104,14 +116,17 @@ export default function DashboardView() {
       );
 
       if (foundAsset) {
+        setScanSuccess(true);
         showNotification(`✅ Asset Found: ${foundAsset.name}`, "success");
-        setShowScanner(false);
-        setManualCode('');
-        stopCamera();
-        // Delay so user can see the success message
+        
+        // Delay navigation to show success state
         setTimeout(() => {
+          setShowScanner(false);
+          setManualCode('');
+          setScanSuccess(false);
+          stopCamera();
           navigate(`/building/${encodeURIComponent(foundAsset.building)}`);
-        }, 1000);
+        }, 1500);
       } else {
         showNotification(`❌ No asset found for code: ${trimmedCode}`, "error");
         setScanning(false);
@@ -123,39 +138,33 @@ export default function DashboardView() {
     }
   };
 
+  // Camera Scanner Functions
   const startCameraScanner = async () => {
     try {
-      // Dynamically import html5-qrcode to avoid build issues if not installed
       const { Html5Qrcode } = await import('html5-qrcode');
       
-      const html5QrCode = new Html5Qrcode("qr-reader-container");
+      html5QrCodeRef.current = new Html5Qrcode("qr-reader-container");
       
-      await html5QrCode.start(
+      await html5QrCodeRef.current.start(
         { facingMode: "environment" },
         {
           fps: 10,
           qrbox: { width: 250, height: 250 },
           aspectRatio: 1.777778,
-          // IMPORTANT: Remove formatsToSupport to enable ALL formats
-          // When not specified, html5-qrcode scans ALL supported formats including barcodes
         },
         (decodedText) => {
-          // Successfully scanned!
           console.log("Scanned:", decodedText);
           
-          // Stop camera first
-          html5QrCode.stop().then(() => {
-            // Show detection notification
+          // Stop camera and search
+          stopCamera().then(() => {
             showNotification("🔍 Code detected - searching asset...", "info");
-            
-            // Wait a moment so user sees the notification, then search
             setTimeout(() => {
               searchAssetByCode(decodedText);
             }, 800);
-          }).catch(err => console.error("Stop error:", err));
+          });
         },
         (errorMessage) => {
-          // Scanning errors (ignore - happens continuously while scanning)
+          // Ignore scanning errors
         }
       );
       
@@ -169,53 +178,54 @@ export default function DashboardView() {
 
   const stopCamera = async () => {
     try {
-      // Dynamically import to handle if library not installed
-      const { Html5Qrcode } = await import('html5-qrcode');
-      const html5QrCode = new Html5Qrcode("qr-reader-container");
-      
-      if (html5QrCode.isScanning) {
-        await html5QrCode.stop();
+      if (html5QrCodeRef.current) {
+        const scannerState = await html5QrCodeRef.current.getState();
+        if (scannerState === 2) { // Html5QrcodeScannerState.SCANNING
+          await html5QrCodeRef.current.stop();
+        }
+        html5QrCodeRef.current = null;
       }
     } catch (err) {
-      // Fallback to stopping video element
-      if (videoRef.current && videoRef.current.srcObject) {
-        const tracks = videoRef.current.srcObject.getTracks();
-        tracks.forEach(track => track.stop());
-        videoRef.current.srcObject = null;
-      }
+      console.error("Error stopping camera:", err);
     }
   };
 
+  // Handle Scanner Modal Close
+  const handleCloseScanner = async () => {
+    await stopCamera();
+    setShowScanner(false);
+    setManualCode('');
+    setScanSuccess(false);
+    setScanning(false);
+  };
+
+  // Handle Scanner Mode Switch
+  const handleScannerModeChange = async (mode) => {
+    await stopCamera();
+    setScannerMode(mode);
+    setScanSuccess(false);
+  };
+
+  // Reset Scanner for New Scan
+  const handleScanAgain = async () => {
+    setScanSuccess(false);
+    setScanning(false);
+    if (scannerMode === 'camera') {
+      await startCameraScanner();
+    }
+  };
+
+  // Scanner Effect
   useEffect(() => {
-    if (showScanner && scannerMode === 'camera') {
+    if (showScanner && scannerMode === 'camera' && !scanSuccess) {
       startCameraScanner();
     }
-    return () => stopCamera();
-  }, [showScanner, scannerMode]);
+    return () => {
+      stopCamera();
+    };
+  }, [showScanner, scannerMode, scanSuccess]);
 
-  const exportToCSV = () => {
-    try {
-      const headers = ["Building", "Total Assets", "Location"];
-      const rows = filteredBuildings.map(b => [
-        b.name,
-        b.total,
-        `${b.lat.toFixed(6)}, ${b.lon.toFixed(6)}`
-      ]);
-      
-      const csv = [headers, ...rows].map(row => row.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `buildings-report-${new Date().toISOString().split('T')[0]}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showNotification("Report exported successfully", "success");
-    } catch (err) {
-      showNotification("Export failed", "error");
-    }
-  };
-
+  // Buildings Data Processing
   const buildings = useMemo(() => {
     if (assets.length === 0) return [];
     const grouped = assets.reduce((acc, asset) => {
@@ -243,12 +253,13 @@ export default function DashboardView() {
     });
   }, [assets]);
 
+  // Filtered Buildings
   const filteredBuildings = useMemo(() => {
     const q = search.toLowerCase();
     return buildings.filter((b) => b.name.toLowerCase().includes(q));
   }, [buildings, search]);
 
-  // Pagination logic
+  // Pagination
   const totalPages = Math.ceil(filteredBuildings.length / buildingsPerPage);
   const paginatedBuildings = useMemo(() => {
     const startIndex = (currentPage - 1) * buildingsPerPage;
@@ -260,14 +271,16 @@ export default function DashboardView() {
     setCurrentPage(1);
   }, [search, buildingsPerPage]);
 
+  // Statistics
   const totalAssets = assets.length;
   const verificationPendingCount = assets.filter(
-    (a) => a.status?.toLowerCase() === "Verified"
+    (a) => a.status?.toLowerCase() === "verified"
   ).length;
   const maintenanceAssetCount = assets.filter(
-    (a) => a.status?.toLowerCase().includes("Unverified")
+    (a) => a.status?.toLowerCase().includes("unverified")
   ).length;
 
+  // Loading State
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
@@ -279,6 +292,7 @@ export default function DashboardView() {
     );
   }
 
+  // Error State
   if (error && assets.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-purple-50 p-4">
@@ -299,9 +313,13 @@ export default function DashboardView() {
     );
   }
 
+  // CONTINUE TO PART 2 FOR JSX RETURN...
+  // PART 2/2: JSX RETURN - CONTINUE FROM PART 1
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      {/* Notifications - Higher z-index to show above scanner */}
+      
+      {/* ============ NOTIFICATIONS ============ */}
       <AnimatePresence>
         {notification && (
           <motion.div
@@ -325,7 +343,7 @@ export default function DashboardView() {
         )}
       </AnimatePresence>
 
-      {/* QR/Barcode Scanner Modal */}
+      {/* ============ QR/BARCODE SCANNER MODAL ============ */}
       <AnimatePresence>
         {showScanner && (
           <motion.div
@@ -333,11 +351,7 @@ export default function DashboardView() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
-            onClick={() => {
-              setShowScanner(false);
-              stopCamera();
-              setManualCode('');
-            }}
+            onClick={handleCloseScanner}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -358,11 +372,7 @@ export default function DashboardView() {
                   </div>
                 </div>
                 <button
-                  onClick={() => {
-                    setShowScanner(false);
-                    stopCamera();
-                    setManualCode('');
-                  }}
+                  onClick={handleCloseScanner}
                   className="p-2 hover:bg-white/20 rounded-xl transition-all"
                 >
                   <X className="w-5 h-5 text-white" />
@@ -373,10 +383,7 @@ export default function DashboardView() {
                 {/* Scanner Mode Toggle */}
                 <div className="flex bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-1 mb-5 border border-gray-200">
                   <button
-                    onClick={() => {
-                      stopCamera();
-                      setScannerMode('camera');
-                    }}
+                    onClick={() => handleScannerModeChange('camera')}
                     className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${
                       scannerMode === 'camera'
                         ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
@@ -387,10 +394,7 @@ export default function DashboardView() {
                     Camera Scan
                   </button>
                   <button
-                    onClick={() => {
-                      stopCamera();
-                      setScannerMode('manual');
-                    }}
+                    onClick={() => handleScannerModeChange('manual')}
                     className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${
                       scannerMode === 'manual'
                         ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
@@ -402,21 +406,35 @@ export default function DashboardView() {
                   </button>
                 </div>
 
+                {/* Camera Mode */}
                 {scannerMode === 'camera' ? (
                   <div className="space-y-4">
                     <div id="qr-reader-container" className="relative aspect-video bg-gray-900 rounded-2xl overflow-hidden border-4 border-gray-200">
-                      {/* html5-qrcode will inject its own video and canvas here */}
+                      {/* html5-qrcode injects video here */}
                     </div>
-                    <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
-                      <p className="text-sm text-gray-700 text-center">
-                        <span className="font-semibold"></span> QR codes & all standard barcodes (EAN, UPC, Code128, etc.)
-                      </p>
-                      <p className="text-xs text-gray-600 text-center mt-1">
-                        Hold steady and ensure good lighting for best results
-                      </p>
-                    </div>
+
+                    {/* Success State - Show Scan Again Button */}
+                    {scanSuccess ? (
+                      <button
+                        onClick={handleScanAgain}
+                        className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white py-4 rounded-xl font-bold transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 text-lg"
+                      >
+                        <Camera className="w-6 h-6" />
+                        Scan Again
+                      </button>
+                    ) : (
+                      <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-4 border border-indigo-100">
+                        <p className="text-sm text-gray-700 text-center">
+                          <span className="font-semibold">📱 Supports:</span> QR codes & all standard barcodes (EAN, UPC, Code128, etc.)
+                        </p>
+                        <p className="text-xs text-gray-600 text-center mt-1">
+                          Hold steady and ensure good lighting for best results
+                        </p>
+                      </div>
+                    )}
                   </div>
                 ) : (
+                  /* Manual Mode */
                   <div className="space-y-4">
                     <div>
                       <label className="block text-sm font-bold text-gray-700 mb-3">
@@ -476,7 +494,7 @@ export default function DashboardView() {
         )}
       </AnimatePresence>
 
-      {/* Logout Confirmation Modal */}
+      {/* ============ LOGOUT CONFIRMATION MODAL ============ */}
       <AnimatePresence>
         {showLogoutConfirm && (
           <motion.div
@@ -519,7 +537,7 @@ export default function DashboardView() {
         )}
       </AnimatePresence>
 
-      {/* Header */}
+      {/* ============ HEADER ============ */}
       <header className="bg-white shadow-sm sticky top-0 z-50 border-b border-gray-100">
         <div className="w-full px-4 sm:px-6 py-3">
           <div className="flex items-center justify-between gap-4">
@@ -541,7 +559,7 @@ export default function DashboardView() {
                 )}
               </motion.div>
 
-              {/* Compact Stats */}
+              {/* Desktop Stats */}
               <div className="hidden md:flex items-center gap-2 lg:gap-3">
                 <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" />
                 <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" />
@@ -563,27 +581,8 @@ export default function DashboardView() {
                 />
               </div>
 
-              {/* Dedicated Scan Button */}
-              {/* <button
-                onClick={() => setShowScanner(true)}
-                className="hidden lg:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md"
-                title="Scan Asset QR/Barcode"
-              >
-                <Camera className="w-4 h-4" />
-                <span>Scan</span>
-              </button> */}
-
               {/* Desktop Action Buttons */}
               <div className="hidden lg:flex items-center gap-2">
-                <button
-                  onClick={exportToCSV}
-                  disabled={filteredBuildings.length === 0}
-                  className="p-2 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl transition-all disabled:opacity-50 shadow-sm border border-gray-200"
-                  title="Export CSV"
-                >
-                  <Download className="w-4 h-4" />
-                </button>
-
                 <button
                   onClick={() => fetchAssets(true)}
                   disabled={refreshing}
@@ -649,7 +648,7 @@ export default function DashboardView() {
             </div>
           </div>
 
-          {/* Mobile Stats Below Header */}
+          {/* Mobile Stats */}
           <div className="md:hidden grid grid-cols-4 gap-2 mt-3">
             <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" isMobile />
             <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" isMobile />
@@ -669,7 +668,6 @@ export default function DashboardView() {
                   className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
                 />
               </div>
-              {/* Mobile Scan Button */}
               <button
                 onClick={() => setShowScanner(true)}
                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md"
@@ -725,24 +723,14 @@ export default function DashboardView() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      onClick={exportToCSV}
-                      disabled={filteredBuildings.length === 0}
-                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-semibold disabled:opacity-50 shadow-sm border border-gray-200"
-                    >
-                      <Download className="w-4 h-4" />
-                      Export
-                    </button>
-                    <button
-                      onClick={() => fetchAssets(true)}
-                      disabled={refreshing}
-                      className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-semibold shadow-sm border border-gray-200"
-                    >
-                      <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-                      Refresh
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => fetchAssets(true)}
+                    disabled={refreshing}
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-semibold shadow-sm border border-gray-200"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </button>
 
                   <button
                     onClick={() => {
@@ -761,17 +749,15 @@ export default function DashboardView() {
         </div>
       </header>
 
-      {/* Main Content - List View */}
+      {/* ============ LIST VIEW ============ */}
       {viewMode === "list" && (
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
-          {/* Search and Scan Mode Buttons */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
             <p className="text-gray-600 text-xs sm:text-sm font-medium">
-              Showing <span className="font-bold text-indigo-600">{filteredBuildings.length}</span> buildings
+              Showing <span className="font-bold text-indigo-600">{paginatedBuildings.length}</span> of {filteredBuildings.length} buildings
               {search && <span className="text-gray-500"> (filtered)</span>}
             </p>
 
-            {/* Scan Mode Button - Prominent */}
             <button
               onClick={() => setShowScanner(true)}
               className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
@@ -782,7 +768,7 @@ export default function DashboardView() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
-            {filteredBuildings.map((b, i) => (
+            {paginatedBuildings.map((b, i) => (
               <motion.div
                 key={b.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -817,7 +803,7 @@ export default function DashboardView() {
             )}
           </div>
 
-          {/* Pagination Controls */}
+          {/* Pagination */}
           {totalPages > 1 && (
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
               <p className="text-sm text-gray-600">
@@ -877,7 +863,8 @@ export default function DashboardView() {
         </main>
       )}
 
-      {/* Main Content - Map View */}
+      {/* ============ MAP VIEW ============ */}
+   {/* Main Content - Map View */}
       {viewMode === "map" && (
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
           <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-r border-gray-200 overflow-y-auto bg-white p-3 sm:p-5 shadow-sm lg:absolute lg:left-0 lg:top-0 lg:bottom-0 lg:z-10">

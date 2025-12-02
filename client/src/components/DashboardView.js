@@ -668,13 +668,13 @@ export default function DashboardView() {
                   className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
                 />
               </div>
-              <button
+              {/* <button
                 onClick={() => setShowScanner(true)}
                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-xl font-medium transition-all shadow-md"
               >
                 <Camera className="w-4 h-4" />
                 <span>Scan</span>
-              </button>
+              </button> */}
             </div>
           </div>
 

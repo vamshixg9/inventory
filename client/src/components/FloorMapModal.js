@@ -389,18 +389,18 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack }) 
         </button>
 
         {/* Asset Image */}
-        <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-700 bg-gray-900 mb-4">
+        <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-700 bg-gray-900 mb-4 flex-shrink-0" style={{ height: '130px' }}>
           <img
-            src={selectedAsset.imageUrl || `https://source.unsplash.com/800x600/?equipment,${selectedAsset.type}`}
+            src={selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
             alt={selectedAsset.name}
-            className="w-full h-48 object-cover"
+            className="w-full h-full object-cover"
             onError={(e) => {
               e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop';
             }}
           />
           <div className={`absolute top-3 right-3 px-3 py-1.5 rounded-full text-xs font-bold text-white shadow-lg ${
-            selectedAsset.status?.toLowerCase() === "Verified" ? "bg-green-500" : 
-            selectedAsset.status?.toLowerCase() === "Unverified" ? "bg-yellow-500" : "bg-gray-500"
+            selectedAsset.status?.toLowerCase() === "verified" ? "bg-green-500" : 
+            selectedAsset.status?.toLowerCase() === "unverified" ? "bg-yellow-500" : "bg-gray-500"
           }`}>
             {selectedAsset.status}
           </div>

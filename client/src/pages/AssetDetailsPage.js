@@ -1,5 +1,5 @@
 // client/src/pages/AssetDetailsPage.js
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
@@ -55,6 +55,15 @@ export default function AssetDetailsPage() {
   const [deleting, setDeleting] = useState(false); // Deleting image state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null); // Image URL to confirm delete
   const [changeHistory, setChangeHistory] = useState([]);
+  
+  // Camera capture states
+  const [showCamera, setShowCamera] = useState(false);
+  const [cameraStream, setCameraStream] = useState(null);
+  const [capturedImage, setCapturedImage] = useState(null);
+  const [cameraError, setCameraError] = useState(null);
+  const [facingMode, setFacingMode] = useState('environment'); // 'environment' = back camera, 'user' = front camera
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
 
   // Photo types with labels (Japanese/English)
   const photoTypes = [
@@ -566,6 +575,158 @@ export default function AssetDetailsPage() {
     }
   };
 
+  // Start camera stream
+  const startCamera = async () => {
+    setCameraError(null);
+    setCapturedImage(null);
+    
+    try {
+      // Stop any existing stream
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+      
+      // Request camera access with specified facing mode
+      const constraints = {
+        video: {
+          facingMode: facingMode,
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
+        audio: false
+      };
+      
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      setCameraStream(stream);
+      
+      // Set video source
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+      
+      setShowCamera(true);
+    } catch (err) {
+      console.error("Camera error:", err);
+      if (err.name === 'NotAllowedError') {
+        setCameraError('カメラへのアクセスが拒否されました。ブラウザの設定でカメラを許可してください。\n(Camera access denied. Please allow camera access in browser settings.)');
+      } else if (err.name === 'NotFoundError') {
+        setCameraError('カメラが見つかりません。\n(No camera found on this device.)');
+      } else {
+        setCameraError(`カメラエラー: ${err.message}\n(Camera error: ${err.message})`);
+      }
+    }
+  };
+
+  // Stop camera stream
+  const stopCamera = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+      setCameraStream(null);
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setShowCamera(false);
+    setCapturedImage(null);
+    setCameraError(null);
+  };
+
+  // Switch between front and back camera
+  const switchCamera = async () => {
+    const newMode = facingMode === 'environment' ? 'user' : 'environment';
+    setFacingMode(newMode);
+    
+    // Restart camera with new facing mode
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+    }
+    
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: newMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
+      setCameraStream(stream);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play();
+      }
+    } catch (err) {
+      console.error("Error switching camera:", err);
+    }
+  };
+
+  // Capture photo from video stream
+  const capturePhoto = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    
+    // Set canvas size to match video
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    // Draw video frame to canvas
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Get image data URL
+    const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+    setCapturedImage(imageDataUrl);
+  };
+
+  // Retake photo
+  const retakePhoto = () => {
+    setCapturedImage(null);
+  };
+
+  // Upload captured photo
+  const uploadCapturedPhoto = async () => {
+    if (!capturedImage) return;
+    
+    try {
+      setUploading(true);
+      
+      // Convert data URL to blob
+      const response = await fetch(capturedImage);
+      const blob = await response.blob();
+      
+      // Create file from blob
+      const file = new File([blob], `camera-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      
+      // Upload using FormData
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('photoType', selectedPhotoType);
+      
+      await axios.post(`${API_BASE_URL}/assets/${assetId}/upload-image`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      
+      const uploadTime = new Date().toLocaleString('ja-JP', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+      
+      showNotification(`📸 ${photoTypes.find(t => t.id === selectedPhotoType)?.label || 'Photo'} captured at ${uploadTime}`, "success");
+      
+      // Close camera and refresh
+      stopCamera();
+      setShowPhotoUpload(false);
+      fetchAssetDetails();
+    } catch (err) {
+      console.error("Error uploading captured photo:", err);
+      showNotification("Failed to upload photo", "error");
+    } finally {
+      setUploading(false);
+    }
+  };
+
  if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
@@ -774,7 +935,7 @@ export default function AssetDetailsPage() {
       )}
 
       {/* Photo Upload Modal */}
-      {showPhotoUpload && (
+      {showPhotoUpload && !showCamera && (
         <div 
           className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4"
           onClick={() => setShowPhotoUpload(false)}
@@ -821,21 +982,43 @@ export default function AssetDetailsPage() {
             </div>
             
             <div className="space-y-3">
-              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-all">
-                <div className="flex flex-col items-center gap-2 text-gray-500">
-                  <Upload className="w-8 h-8" />
-                  <span className="text-sm font-medium">クリックして写真を選択</span>
-                  <span className="text-xs text-gray-400">Click to select photo</span>
-                </div>
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  capture="environment"
-                  className="hidden" 
-                  onChange={handlePhotoUpload}
+              {/* Two options: Camera and Gallery */}
+              <div className="grid grid-cols-2 gap-3">
+                {/* Camera Option - Opens live camera */}
+                <button
+                  onClick={startCamera}
                   disabled={uploading}
-                />
-              </label>
+                  className="flex flex-col items-center justify-center h-28 border-2 border-dashed border-indigo-300 rounded-lg cursor-pointer hover:bg-indigo-50 hover:border-indigo-400 transition-all bg-indigo-50/50 disabled:opacity-50"
+                >
+                  <div className="flex flex-col items-center gap-2 text-indigo-600">
+                    <Camera className="w-8 h-8" />
+                    <span className="text-sm font-medium">カメラで撮影</span>
+                    <span className="text-xs text-indigo-400">Take Photo</span>
+                  </div>
+                </button>
+                
+                {/* Gallery Option - Opens file picker */}
+                <label className="flex flex-col items-center justify-center h-28 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-all">
+                  <div className="flex flex-col items-center gap-2 text-gray-600">
+                    <Image className="w-8 h-8" />
+                    <span className="text-sm font-medium">ギャラリーから</span>
+                    <span className="text-xs text-gray-400">From Gallery</span>
+                  </div>
+                  <input 
+                    type="file" 
+                    accept="image/*"
+                    className="hidden" 
+                    onChange={handlePhotoUpload}
+                    disabled={uploading}
+                  />
+                </label>
+              </div>
+              
+              {cameraError && (
+                <div className="bg-red-50 rounded-lg p-3 text-xs text-red-700">
+                  <p className="whitespace-pre-line">{cameraError}</p>
+                </div>
+              )}
               
               <div className="bg-blue-50 rounded-lg p-3 text-xs text-blue-700">
                 <p className="font-medium mb-1">📸 撮影日時は自動記録されます</p>
@@ -849,6 +1032,92 @@ export default function AssetDetailsPage() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Camera Modal */}
+      {showCamera && (
+        <div className="fixed inset-0 bg-black z-[10000] flex flex-col">
+          {/* Hidden canvas for capturing */}
+          <canvas ref={canvasRef} className="hidden" />
+          
+          {/* Camera header */}
+          <div className="flex items-center justify-between p-4 bg-black/50 text-white">
+            <button
+              onClick={stopCamera}
+              className="p-2 hover:bg-white/20 rounded-full transition-all"
+            >
+              <X className="w-6 h-6" />
+            </button>
+            <span className="font-medium">
+              {photoTypes.find(t => t.id === selectedPhotoType)?.label || 'Photo'}
+            </span>
+            <button
+              onClick={switchCamera}
+              className="p-2 hover:bg-white/20 rounded-full transition-all"
+              title="Switch Camera"
+            >
+              <RefreshCw className="w-6 h-6" />
+            </button>
+          </div>
+          
+          {/* Camera view or captured image */}
+          <div className="flex-1 flex items-center justify-center bg-black overflow-hidden">
+            {!capturedImage ? (
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="max-w-full max-h-full object-contain"
+                style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
+              />
+            ) : (
+              <img
+                src={capturedImage}
+                alt="Captured"
+                className="max-w-full max-h-full object-contain"
+                style={{ transform: facingMode === 'user' ? 'scaleX(-1)' : 'none' }}
+              />
+            )}
+          </div>
+          
+          {/* Camera controls */}
+          <div className="p-6 bg-black/50 flex items-center justify-center gap-6">
+            {!capturedImage ? (
+              /* Capture button */
+              <button
+                onClick={capturePhoto}
+                className="w-20 h-20 rounded-full bg-white border-4 border-gray-300 hover:border-indigo-400 transition-all flex items-center justify-center shadow-lg"
+              >
+                <div className="w-16 h-16 rounded-full bg-white border-2 border-gray-200" />
+              </button>
+            ) : (
+              /* After capture: Retake or Use */
+              <>
+                <button
+                  onClick={retakePhoto}
+                  disabled={uploading}
+                  className="px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-xl font-medium transition-all flex items-center gap-2 disabled:opacity-50"
+                >
+                  <RotateCcw className="w-5 h-5" />
+                  撮り直す (Retake)
+                </button>
+                <button
+                  onClick={uploadCapturedPhoto}
+                  disabled={uploading}
+                  className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-xl font-medium transition-all flex items-center gap-2 disabled:opacity-50"
+                >
+                  {uploading ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-5 h-5" />
+                  )}
+                  {uploading ? 'Uploading...' : '使用する (Use)'}
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

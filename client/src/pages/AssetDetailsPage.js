@@ -270,17 +270,26 @@ export default function AssetDetailsPage() {
 
   // Handle PDF Print
   const handlePrintPDF = () => {
-    // Get all photos for printing
-    const assetPhotos = asset.image_url ? [asset.image_url] : [];
+    // Get all photos for printing - use image_urls array, fallback to image_url
+    let assetPhotos = [];
+    if (asset.image_urls && Array.isArray(asset.image_urls) && asset.image_urls.length > 0) {
+      assetPhotos = asset.image_urls;
+    } else if (asset.image_url) {
+      assetPhotos = [asset.image_url];
+      if (asset.image_url1) {
+        assetPhotos.push(asset.image_url1);
+      }
+    }
+    
     const photosHtml = assetPhotos.length > 0 
       ? `
         <div class="photos-section">
-          <h2>Asset Photos</h2>
+          <h2>Asset Photos (${assetPhotos.length} photos)</h2>
           <div class="photos-grid">
             ${assetPhotos.map((photo, idx) => `
               <div class="photo-item">
                 <img src="${photo}" alt="Asset photo ${idx + 1}" onerror="this.style.display='none'" />
-                <div class="photo-label">Photo ${idx + 1}</div>
+                <div class="photo-label">Photo ${idx + 1}${idx === 0 ? ' (Main)' : ''}</div>
               </div>
             `).join('')}
           </div>

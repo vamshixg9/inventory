@@ -12,13 +12,11 @@ const AssetCard = ({ asset, onNavigate }) => (
                 <p className="text-xs text-gray-500 font-mono">ID: {asset.id}</p>
             </div>
             <span className={`inline-block ml-2 px-2 py-1 rounded-full text-xs font-medium flex-shrink-0 ${
-                asset.status?.toLowerCase() === 'Verified'
+                asset.inventory_status === 'completed'
                     ? 'bg-green-100 text-green-700'
-                    : asset.status?.toLowerCase().includes('Unverified')
-                        ? 'bg-yellow-100 text-yellow-700'
-                        : 'bg-blue-100 text-blue-700'
+                    : 'bg-yellow-100 text-yellow-700'
             }`}>
-                {asset.status}
+                {asset.inventory_status === 'completed' ? 'Verified' : 'Unverified'}
             </span>
         </div>
         <div className="space-y-1 mb-2">

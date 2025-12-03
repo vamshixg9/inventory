@@ -476,13 +476,18 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
         {/* Asset Image */}
         <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-700 bg-gray-900 mb-4 flex-shrink-0" style={{ height: '130px' }}>
           <img
-            src={selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
+            src={(selectedAsset.image_urls && selectedAsset.image_urls[0]) || selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
             alt={selectedAsset.name}
             className="w-full h-full object-cover"
             onError={(e) => {
               e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop';
             }}
           />
+          {selectedAsset.image_urls && selectedAsset.image_urls.length > 1 && (
+            <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-lg">
+              +{selectedAsset.image_urls.length - 1} more
+            </div>
+          )}
         </div>
 
         {/* Asset Details */}

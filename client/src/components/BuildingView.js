@@ -664,7 +664,10 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   const [undoTimer, setUndoTimer] = useState(null);
   const [justCompleted, setJustCompleted] = useState(false); // Track if completed in THIS session
 
-  const assetImages = asset.image_url ? [asset.image_url] : [];
+  // Use image_urls array if available, fallback to single image_url
+  const assetImages = asset.image_urls && asset.image_urls.length > 0 
+    ? asset.image_urls 
+    : (asset.image_url ? [asset.image_url] : []);
   const placeholderImage = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=600&h=400&fit=crop';
   const displayImages = assetImages.length > 0 ? assetImages : [placeholderImage];
 

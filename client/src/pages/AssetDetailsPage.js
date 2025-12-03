@@ -31,6 +31,7 @@ import {
   Camera,
   Upload,
   Image,
+  Trash2,
   Tag,
   MessageSquare,
   RefreshCw,
@@ -51,6 +52,8 @@ export default function AssetDetailsPage() {
   const [showPhotoUpload, setShowPhotoUpload] = useState(false);
   const [selectedPhotoType, setSelectedPhotoType] = useState('full');
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false); // Deleting image state
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(null); // Image URL to confirm delete
   const [changeHistory, setChangeHistory] = useState([]);
 
   // Photo types with labels (Japanese/English)
@@ -495,6 +498,34 @@ export default function AssetDetailsPage() {
     showNotification("Asset data downloaded successfully", "success");
   };
 
+  // Handle Photo Delete
+  const handleDeleteImage = async (imageUrl) => {
+    if (!imageUrl) return;
+    
+    try {
+      setDeleting(true);
+      
+      const response = await axios.delete(`${API_BASE_URL}/assets/${assetId}/delete-image`, {
+        data: { imageUrl }
+      });
+      
+      showNotification("🗑️ Image deleted successfully", "success");
+      setShowDeleteConfirm(null);
+      
+      // Reset to first image after deletion
+      setSelectedImageIndex(0);
+      
+      // Refresh asset to get updated images
+      fetchAssetDetails();
+    } catch (err) {
+      console.error("Error deleting image:", err);
+      const errorMessage = err.response?.data?.error || "Failed to delete image";
+      showNotification(errorMessage, "error");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   // Handle Photo Upload with type selection
   const handlePhotoUpload = async (event) => {
     const file = event.target.files?.[0];
@@ -504,6 +535,7 @@ export default function AssetDetailsPage() {
       setUploading(true);
       const formData = new FormData();
       formData.append('image', file); // Server expects 'image' field name
+      formData.append('photoType', selectedPhotoType); // Send photo type to server
       
       // Upload to server
       const response = await axios.post(`${API_BASE_URL}/assets/${assetId}/upload-image`, formData, {
@@ -566,10 +598,11 @@ export default function AssetDetailsPage() {
 
   const placeholderImages = [
     'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=1200&h=800&fit=crop',
-    'https://images.unsplash.com/photo-1484788984921-03950022c9ef?w=1200&h=800&fit=crop',
-    'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=1200&h=800&fit=crop',
   ];
-  const assetImages = asset.image_url ? [asset.image_url] : [];
+  // Use image_urls array if available, fallback to single image_url
+  const assetImages = asset.image_urls && asset.image_urls.length > 0 
+    ? asset.image_urls 
+    : (asset.image_url ? [asset.image_url] : []);
   const displayImages = assetImages.length > 0 ? assetImages : placeholderImages;
   const placeholderImage = placeholderImages[0];
 
@@ -598,23 +631,40 @@ export default function AssetDetailsPage() {
         </motion.div>
       )}
 
-      {/* Image Zoom Modal */}
+      {/* Image Zoom Modal with full carousel */}
       {showImageZoom && (
         <div 
-          className="fixed inset-0 bg-black/90 z-[9999] flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/90 z-[9999] flex flex-col items-center justify-center p-4"
           onClick={() => setShowImageZoom(false)}
         >
+          {/* Close button */}
           <button 
-            className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition-all"
+            className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition-all z-10"
             onClick={() => setShowImageZoom(false)}
           >
             <X className="w-6 h-6 text-white" />
           </button>
-          <div className="relative max-w-5xl max-h-[90vh] w-full h-full flex items-center justify-center">
+          
+          {/* Delete button for current image */}
+          {assetImages.includes(displayImages[selectedImageIndex]) && (
+            <button 
+              className="absolute top-4 left-4 p-2 bg-red-500/80 hover:bg-red-600 rounded-full transition-all z-10 flex items-center gap-2"
+              onClick={(e) => { 
+                e.stopPropagation(); 
+                setShowDeleteConfirm(displayImages[selectedImageIndex]); 
+              }}
+              title="Delete this image"
+            >
+              <Trash2 className="w-5 h-5 text-white" />
+            </button>
+          )}
+          
+          {/* Main image area */}
+          <div className="relative flex-1 max-w-5xl w-full flex items-center justify-center">
             <img
               src={displayImages[selectedImageIndex]}
               alt={asset?.name}
-              className="max-w-full max-h-full object-contain"
+              className="max-w-full max-h-[70vh] object-contain"
               onClick={(e) => e.stopPropagation()}
             />
             {displayImages.length > 1 && (
@@ -633,8 +683,91 @@ export default function AssetDetailsPage() {
                 </button>
               </>
             )}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 px-4 py-2 rounded-lg text-white text-sm">
-              {selectedImageIndex + 1} / {displayImages.length}
+          </div>
+          
+          {/* Thumbnail strip at bottom - shows ALL images */}
+          {displayImages.length > 1 && (
+            <div 
+              className="mt-4 flex gap-2 overflow-x-auto max-w-full pb-2 px-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {displayImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setSelectedImageIndex(idx)}
+                  className={`w-16 h-16 rounded-lg border-2 transition-all overflow-hidden flex-shrink-0 ${
+                    selectedImageIndex === idx 
+                      ? "border-white ring-2 ring-indigo-400" 
+                      : "border-white/30 hover:border-white/60"
+                  }`}
+                >
+                  <img 
+                    src={img} 
+                    alt="" 
+                    className="w-full h-full object-cover" 
+                    onError={(e) => e.target.src = placeholderImage} 
+                  />
+                </button>
+              ))}
+            </div>
+          )}
+          
+          {/* Image counter */}
+          <div className="mt-2 bg-black/50 px-4 py-2 rounded-lg text-white text-sm">
+            {selectedImageIndex + 1} / {displayImages.length}
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && (
+        <div 
+          className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4"
+          onClick={() => setShowDeleteConfirm(null)}
+        >
+          <div 
+            className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Trash2 className="w-8 h-8 text-red-600" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">Delete Image?</h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Are you sure you want to delete this image? This action cannot be undone.
+              </p>
+              
+              {/* Preview of image to delete */}
+              <div className="mb-4 rounded-lg overflow-hidden border border-gray-200">
+                <img 
+                  src={showDeleteConfirm} 
+                  alt="To delete" 
+                  className="w-full h-32 object-contain bg-gray-50"
+                />
+              </div>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowDeleteConfirm(null)}
+                  disabled={deleting}
+                  className="flex-1 py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleDeleteImage(showDeleteConfirm)}
+                  disabled={deleting}
+                  className="flex-1 py-2 px-4 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {deleting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-4 h-4" />
+                  )}
+                  {deleting ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -820,26 +953,53 @@ export default function AssetDetailsPage() {
                 {/* Amazon-Style Image Gallery */}
                 <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden p-2">
                   <div className="flex gap-2">
+                    {/* LEFT: Thumbnails (Amazon style) - Limited to 3 visible */}
                     {displayImages.length >= 1 && (
                       <div className="flex flex-col gap-2 w-16">
-                        {displayImages.map((img, idx) => (
-                          <button
-                            key={idx}
-                            onClick={() => setSelectedImageIndex(idx)}
-                            className={`w-14 h-14 rounded border-2 transition-all overflow-hidden flex-shrink-0 ${
-                              selectedImageIndex === idx 
-                                ? "border-indigo-600 ring-2 ring-indigo-200" 
-                                : "border-gray-200 hover:border-gray-400"
-                            }`}
-                          >
-                            <img 
-                              src={img} 
-                              alt="" 
-                              className="w-full h-full object-cover" 
-                              onError={(e) => e.target.src = placeholderImage} 
-                            />
-                          </button>
+                        {displayImages.slice(0, 3).map((img, idx) => (
+                          <div key={idx} className="relative group">
+                            <button
+                              onClick={() => setSelectedImageIndex(idx)}
+                              className={`w-14 h-14 rounded border-2 transition-all overflow-hidden flex-shrink-0 ${
+                                selectedImageIndex === idx 
+                                  ? "border-indigo-600 ring-2 ring-indigo-200" 
+                                  : "border-gray-200 hover:border-gray-400"
+                              }`}
+                            >
+                              <img 
+                                src={img} 
+                                alt="" 
+                                className="w-full h-full object-cover" 
+                                onError={(e) => e.target.src = placeholderImage} 
+                              />
+                            </button>
+                            {/* Delete button on hover */}
+                            {assetImages.includes(img) && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setShowDeleteConfirm(img);
+                                }}
+                                className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
+                                title="Delete image"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
                         ))}
+                        {/* Show "+X more" button if more than 3 images */}
+                        {displayImages.length > 3 && (
+                          <button
+                            onClick={() => setShowImageZoom(true)}
+                            className="w-14 h-14 rounded border-2 border-dashed border-gray-300 hover:border-indigo-400 bg-gray-50 hover:bg-indigo-50 flex items-center justify-center transition-all"
+                            title="View all images"
+                          >
+                            <span className="text-xs font-bold text-gray-600 hover:text-indigo-600">
+                              +{displayImages.length - 3}
+                            </span>
+                          </button>
+                        )}
                       </div>
                     )}
                     

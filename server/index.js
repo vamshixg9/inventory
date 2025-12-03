@@ -182,33 +182,55 @@ app.get("/api/assets", async (req, res) => {
     }
 
     // Transform to camelCase for frontend - TYPE FIELD REMOVED
-    const transformedAssets = assets.map(asset => ({
-      id: String(asset.id), // Ensure ID is string to preserve leading zeros
-      name: asset.name,
-      room: asset.room,
-      building: asset.building,
-      floor: asset.floor,
-      lat: asset.lat,
-      lon: asset.lon,
-      status: asset.status,
-      notes: asset.notes,
-      description: asset.description,
-      image_url: asset.image_url,
-      user: asset.user,
-      actual_user: asset.actual_user,
-      inventory_status: asset.inventory_status || 'pending',
-      inventory_date: asset.inventory_date,
-      management_location: asset.management_location,
-      company_name: asset.company_name,
-      invoice_number: asset.invoice_number,
-      installation_location: asset.installation_location,
-      parent_asset_id: asset.parent_asset_id,
-      qr_code: asset.qr_code,
-      qr_code_url: asset.qr_code_url,
-      change_history: asset.change_history,
-      last_updated: asset.last_updated,
-      created_at: asset.created_at,
-    }));
+    const transformedAssets = assets.map(asset => {
+      // Build image_urls array from all available sources
+      let imageUrls = [];
+      try {
+        if (asset.image_urls && Array.isArray(asset.image_urls) && asset.image_urls.length > 0) {
+          imageUrls = asset.image_urls;
+        } else if (asset.image_urls && typeof asset.image_urls === 'string') {
+          imageUrls = JSON.parse(asset.image_urls);
+        } else {
+          // Build from image_url and image_url1 if image_urls is empty
+          if (asset.image_url) imageUrls.push(asset.image_url);
+          if (asset.image_url1) imageUrls.push(asset.image_url1);
+        }
+      } catch (e) {
+        // Fallback: build from individual fields
+        if (asset.image_url) imageUrls.push(asset.image_url);
+        if (asset.image_url1) imageUrls.push(asset.image_url1);
+      }
+      
+      return {
+        id: String(asset.id), // Ensure ID is string to preserve leading zeros
+        name: asset.name,
+        room: asset.room,
+        building: asset.building,
+        floor: asset.floor,
+        lat: asset.lat,
+        lon: asset.lon,
+        status: asset.status,
+        notes: asset.notes,
+        description: asset.description,
+        image_url: asset.image_url,
+        image_url1: asset.image_url1,
+        image_urls: imageUrls,
+        user: asset.user,
+        actual_user: asset.actual_user,
+        inventory_status: asset.inventory_status || 'pending',
+        inventory_date: asset.inventory_date,
+        management_location: asset.management_location,
+        company_name: asset.company_name,
+        invoice_number: asset.invoice_number,
+        installation_location: asset.installation_location,
+        parent_asset_id: asset.parent_asset_id,
+        qr_code: asset.qr_code,
+        qr_code_url: asset.qr_code_url,
+        change_history: asset.change_history,
+        last_updated: asset.last_updated,
+        created_at: asset.created_at,
+      };
+    });
 
     res.json(transformedAssets);
   } catch (err) {
@@ -240,6 +262,24 @@ app.get("/api/assets/:id", async (req, res) => {
       return res.status(404).json({ error: "Asset not found" });
     }
 
+    // Build image_urls array from all available sources
+    let imageUrls = [];
+    try {
+      if (asset.image_urls && Array.isArray(asset.image_urls) && asset.image_urls.length > 0) {
+        imageUrls = asset.image_urls;
+      } else if (asset.image_urls && typeof asset.image_urls === 'string') {
+        imageUrls = JSON.parse(asset.image_urls);
+      } else {
+        // Build from image_url and image_url1 if image_urls is empty
+        if (asset.image_url) imageUrls.push(asset.image_url);
+        if (asset.image_url1) imageUrls.push(asset.image_url1);
+      }
+    } catch (e) {
+      // Fallback: build from individual fields
+      if (asset.image_url) imageUrls.push(asset.image_url);
+      if (asset.image_url1) imageUrls.push(asset.image_url1);
+    }
+
     // Transform to camelCase for frontend - TYPE FIELD REMOVED
     const transformedAsset = {
       id: String(asset.id), // Ensure ID is string to preserve leading zeros
@@ -253,6 +293,8 @@ app.get("/api/assets/:id", async (req, res) => {
       notes: asset.notes,
       description: asset.description,
       image_url: asset.image_url,
+      image_url1: asset.image_url1,
+      image_urls: imageUrls,
       user: asset.user,
       actual_user: asset.actual_user,
       inventory_status: asset.inventory_status || 'pending',
@@ -366,15 +408,18 @@ app.put("/api/assets/:id", async (req, res) => {
 app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res) => {
   try {
     const assetId = req.params.id;
+    const photoType = req.body.photoType || 'full'; // Get photo type from request (full, closeup, qr)
+    
+    console.log(`📸 Uploading ${photoType} photo for asset ${assetId}`);
     
     if (!req.file) {
       return res.status(400).json({ error: "No image uploaded" });
     }
 
-    // Check if asset exists
+    // Check if asset exists and get current images
     const { data: asset, error: fetchError } = await supabase
       .from("assets")
-      .select("id")
+      .select("id, image_url, image_url1, image_urls")
       .eq("id", assetId)
       .single();
 
@@ -382,9 +427,9 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
       return res.status(404).json({ error: "Asset not found" });
     }
 
-    // Generate unique filename
+    // Generate unique filename with photo type
     const fileExt = path.extname(req.file.originalname);
-    const fileName = `asset-${assetId}-${Date.now()}${fileExt}`;
+    const fileName = `asset-${assetId}-${photoType}-${Date.now()}${fileExt}`;
 
     // Upload to Supabase Storage
     const { data: uploadData, error: uploadError } = await supabase.storage
@@ -406,11 +451,63 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
 
     const imageUrl = urlData.publicUrl;
 
-    // Update asset with new image URL
+    // Get existing image_urls array or create new one
+    let existingUrls = [];
+    try {
+      console.log('Current asset.image_urls:', asset.image_urls, 'Type:', typeof asset.image_urls);
+      console.log('Current asset.image_url:', asset.image_url);
+      console.log('Current asset.image_url1:', asset.image_url1);
+      
+      if (asset.image_urls && Array.isArray(asset.image_urls) && asset.image_urls.length > 0) {
+        existingUrls = asset.image_urls;
+      } else if (asset.image_urls && typeof asset.image_urls === 'string') {
+        const parsed = JSON.parse(asset.image_urls);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          existingUrls = parsed;
+        }
+      }
+      
+      // If image_urls is still empty, build from image_url and image_url1
+      if (existingUrls.length === 0) {
+        if (asset.image_url) existingUrls.push(asset.image_url);
+        if (asset.image_url1) existingUrls.push(asset.image_url1);
+      }
+      
+      // Ensure existingUrls is always an array
+      if (!Array.isArray(existingUrls)) {
+        existingUrls = [];
+      }
+    } catch (e) {
+      console.error('Error parsing image_urls:', e);
+      // Fallback: build from individual fields
+      if (asset.image_url) existingUrls.push(asset.image_url);
+      if (asset.image_url1) existingUrls.push(asset.image_url1);
+    }
+    
+    console.log('Existing URLs before append:', existingUrls);
+    
+    // Append new image URL to array
+    const updatedUrls = [...existingUrls, imageUrl];
+    
+    console.log('Updated URLs after append:', updatedUrls);
+
+    // Determine the main image_url based on photo type
+    // If uploading "full" (overall) photo, it becomes the main image_url
+    let mainImageUrl = asset.image_url;
+    if (photoType === 'full') {
+      mainImageUrl = imageUrl; // Overall photo becomes the main display image
+      console.log('📌 Setting full photo as main image_url:', mainImageUrl);
+    } else if (!mainImageUrl) {
+      // If no main image exists yet, use the first available
+      mainImageUrl = updatedUrls[0];
+    }
+
+    // Update asset with new image URLs
     const { error: updateError } = await supabase
       .from("assets")
       .update({ 
-        image_url: imageUrl,
+        image_url: mainImageUrl, // Main photo for asset listings
+        image_urls: updatedUrls,
         last_updated: new Date().toISOString()
       })
       .eq("id", assetId);
@@ -420,12 +517,107 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
       return res.status(500).json({ error: "Failed to update asset" });
     }
 
-    console.log(`✅ Image uploaded for asset ${assetId}: ${imageUrl}`);
+    console.log(`✅ ${photoType} image uploaded for asset ${assetId}: ${imageUrl} (Total: ${updatedUrls.length} images)`);
 
-    res.json({ success: true, imageUrl });
+    res.json({ success: true, imageUrl, imageUrls: updatedUrls, mainImageUrl, photoType });
   } catch (err) {
     console.error("Error uploading image:", err);
     res.status(500).json({ error: "Failed to upload image" });
+  }
+});
+
+// Delete image from asset
+app.delete("/api/assets/:id/delete-image", async (req, res) => {
+  try {
+    const assetId = req.params.id;
+    const { imageUrl } = req.body;
+    
+    if (!imageUrl) {
+      return res.status(400).json({ error: "No image URL provided" });
+    }
+
+    console.log(`🗑️ Deleting image from asset ${assetId}: ${imageUrl}`);
+
+    // Get current asset
+    const { data: asset, error: fetchError } = await supabase
+      .from("assets")
+      .select("id, image_url, image_url1, image_urls")
+      .eq("id", assetId)
+      .single();
+
+    if (fetchError || !asset) {
+      return res.status(404).json({ error: "Asset not found" });
+    }
+
+    // Get current image_urls array
+    let currentUrls = [];
+    if (asset.image_urls && Array.isArray(asset.image_urls)) {
+      currentUrls = [...asset.image_urls];
+    } else if (asset.image_urls && typeof asset.image_urls === 'string') {
+      try {
+        currentUrls = JSON.parse(asset.image_urls);
+      } catch (e) {
+        currentUrls = [];
+      }
+    }
+
+    // Remove the image from the array
+    const updatedUrls = currentUrls.filter(url => url !== imageUrl);
+    
+    // Determine new main image_url
+    let newMainImageUrl = asset.image_url;
+    if (asset.image_url === imageUrl) {
+      // The deleted image was the main one, pick next available
+      newMainImageUrl = updatedUrls.length > 0 ? updatedUrls[0] : null;
+    }
+
+    // Try to delete from Supabase Storage
+    try {
+      // Extract filename from URL
+      const urlParts = imageUrl.split('/');
+      const fileName = urlParts[urlParts.length - 1];
+      
+      if (fileName && fileName.startsWith('asset-')) {
+        const { error: deleteError } = await supabase.storage
+          .from("asset-images")
+          .remove([fileName]);
+        
+        if (deleteError) {
+          console.warn("Warning: Could not delete from storage:", deleteError.message);
+        } else {
+          console.log(`✅ Deleted ${fileName} from storage`);
+        }
+      }
+    } catch (storageErr) {
+      console.warn("Warning: Storage deletion failed:", storageErr.message);
+    }
+
+    // Update asset in database
+    const { error: updateError } = await supabase
+      .from("assets")
+      .update({ 
+        image_url: newMainImageUrl,
+        image_urls: updatedUrls,
+        last_updated: new Date().toISOString()
+      })
+      .eq("id", assetId);
+
+    if (updateError) {
+      console.error("Error updating asset:", updateError);
+      return res.status(500).json({ error: "Failed to update asset" });
+    }
+
+    console.log(`✅ Image deleted from asset ${assetId}. Remaining: ${updatedUrls.length} images`);
+
+    res.json({ 
+      success: true, 
+      imageUrls: updatedUrls, 
+      mainImageUrl: newMainImageUrl,
+      deletedUrl: imageUrl 
+    });
+  } catch (err) {
+    console.error("Error deleting image:", err);
+    res.status(500).json({ error: "Failed to delete image" });
   }
 });
 

@@ -284,7 +284,7 @@ export default function AssetDetailsPage() {
     const photosHtml = assetPhotos.length > 0 
       ? `
         <div class="photos-section">
-          <h2>Asset Photos (${assetPhotos.length} photos)</h2>
+          <h2>📷 Asset Photos (${assetPhotos.length} photos)</h2>
           <div class="photos-grid">
             ${assetPhotos.map((photo, idx) => `
               <div class="photo-item">
@@ -303,168 +303,252 @@ export default function AssetDetailsPage() {
         <title>Asset: ${asset.name}</title>
         <style>
           * { box-sizing: border-box; }
-          body { font-family: Arial, sans-serif; padding: 30px; max-width: 900px; margin: 0 auto; color: #333; }
-          h1 { color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; margin-bottom: 0; }
-          h2 { color: #4f46e5; font-size: 18px; margin-top: 30px; margin-bottom: 15px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
-          .section { margin-bottom: 15px; padding-bottom: 10px; }
-          .label { font-weight: bold; color: #666; font-size: 11px; text-transform: uppercase; margin-bottom: 4px; }
-          .value { font-size: 15px; color: #333; }
-          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-          .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
-          .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-          .asset-id { font-size: 24px; font-weight: bold; font-family: monospace; color: #4f46e5; }
+          body { font-family: Arial, sans-serif; padding: 20px; max-width: 900px; margin: 0 auto; color: #333; font-size: 12px; }
+          h1 { color: #4f46e5; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; margin-bottom: 0; font-size: 22px; }
+          h2 { color: #4f46e5; font-size: 14px; margin-top: 20px; margin-bottom: 10px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+          .section { margin-bottom: 8px; }
+          .label { font-weight: bold; color: #666; font-size: 10px; text-transform: uppercase; margin-bottom: 2px; }
+          .value { font-size: 12px; color: #333; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+          .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+          .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+          .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+          .asset-id { font-size: 20px; font-weight: bold; font-family: monospace; color: #4f46e5; }
           .status-badge { 
             display: inline-block; 
-            padding: 4px 12px; 
-            border-radius: 20px; 
-            font-size: 12px; 
+            padding: 3px 10px; 
+            border-radius: 15px; 
+            font-size: 10px; 
             font-weight: bold;
           }
           .status-completed { background: #d1fae5; color: #065f46; }
           .status-pending { background: #fef3c7; color: #92400e; }
-          .status-verified { background: #dbeafe; color: #1e40af; }
-          .status-unverified { background: #fee2e2; color: #991b1b; }
-          .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
-          .photos-section { margin-top: 30px; page-break-before: auto; }
-          .photos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 15px; }
+          .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+          .card-indigo { background: #eef2ff; border: 1px solid #c7d2fe; }
+          .card-green { background: #f0fdf4; border: 1px solid #bbf7d0; }
+          .card-amber { background: #fffbeb; border: 1px solid #fde68a; }
+          .card-orange { background: #fff7ed; border: 1px solid #fed7aa; }
+          .photos-section { margin-top: 20px; page-break-before: auto; }
+          .photos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 10px; }
           .photo-item { text-align: center; }
           .photo-item img { 
             max-width: 100%; 
-            max-height: 300px; 
+            max-height: 250px; 
             border: 1px solid #e5e7eb; 
-            border-radius: 8px;
+            border-radius: 6px;
             object-fit: contain;
           }
-          .photo-label { font-size: 12px; color: #666; margin-top: 8px; }
-          .no-photos { background: #f3f4f6; padding: 20px; text-align: center; color: #6b7280; border-radius: 8px; margin-top: 15px; }
-          .notes-box { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 15px; }
-          .footer { margin-top: 40px; font-size: 10px; color: #999; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 15px; }
+          .photo-label { font-size: 10px; color: #666; margin-top: 5px; }
+          .no-photos { background: #f3f4f6; padding: 15px; text-align: center; color: #6b7280; border-radius: 6px; margin-top: 10px; }
+          .notes-box { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 6px; padding: 10px; margin-top: 10px; }
+          .footer { margin-top: 30px; font-size: 9px; color: #999; text-align: center; border-top: 1px solid #e5e7eb; padding-top: 10px; }
+          .qr-section { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+          .qr-code { width: 60px; height: 60px; border: 1px solid #c7d2fe; border-radius: 6px; background: white; }
+          .field-box { background: white; border-radius: 4px; padding: 6px 8px; border: 1px solid #e5e7eb; }
           @media print {
-            body { padding: 20px; }
+            body { padding: 15px; }
             .photos-section { page-break-inside: avoid; }
             .photo-item { page-break-inside: avoid; }
+            .card { page-break-inside: avoid; }
           }
         </style>
       </head>
       <body>
         <div class="header-info">
-          <h1>Asset Report</h1>
+          <h1>📋 Asset Report / 資産レポート</h1>
           <div class="asset-id">${String(asset.id)}</div>
         </div>
 
-        <div class="card">
+        <!-- Primary Information / 基本情報 -->
+        <h2>📦 基本情報 (Primary Information)</h2>
+        <div class="card card-indigo">
           <div class="grid">
             <div class="section">
               <div class="label">資産番号 (Asset Number)</div>
-              <div class="value" style="font-size: 20px; font-weight: bold; font-family: monospace;">${String(asset.id)}</div>
+              <div class="value" style="font-size: 16px; font-weight: bold; font-family: monospace;">${String(asset.id)}</div>
             </div>
             <div class="section">
               <div class="label">品名 (Product Name)</div>
-              <div class="value" style="font-size: 18px; font-weight: bold;">${asset.name}</div>
+              <div class="value" style="font-size: 14px; font-weight: bold;">${asset.name || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">管理箇所 (Management Location)</div>
+              <div class="value">${asset.management_location || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">使用者名（和光）(User Name - Wako)</div>
+              <div class="value">${asset.user || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">建屋 (Building)</div>
+              <div class="value">${asset.building || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">設置場所 (Installation Location)</div>
+              <div class="value">${asset.installation_location || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">詳細場所 / Room (Detailed Location)</div>
+              <div class="value">${asset.room || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">Floor</div>
+              <div class="value">${asset.floor || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">設置状況 (Installation Status)</div>
+              <div class="value">${asset.status || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">Inventory Status</div>
+              <div class="value">
+                <span class="status-badge ${asset.inventory_status === 'completed' ? 'status-completed' : 'status-pending'}">
+                  ${asset.inventory_status === 'completed' ? '✓ Completed' : '○ Pending'}
+                </span>
+              </div>
+            </div>
+          </div>
+          ${asset.qr_code || asset.qr_code_url ? `
+          <div class="qr-section">
+            <div class="qr-code">
+              ${asset.qr_code_url ? `<img src="${asset.qr_code_url}" alt="QR" style="width:100%;height:100%;object-fit:contain;" />` : ''}
+            </div>
+            <div>
+              <div class="label">QR コード (QR Code)</div>
+              <div class="value" style="font-family: monospace; font-size: 10px;">${asset.qr_code || 'N/A'}</div>
+            </div>
+          </div>
+          ` : ''}
+        </div>
+
+        <!-- Current Year Data / 今年度データ -->
+        <h2>📅 今年度データ (Current Year Data)</h2>
+        <div class="card card-green">
+          <div class="grid">
+            <div class="section">
+              <div class="label">建屋 (Building)</div>
+              <div class="value">${asset.building || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">設置場所 (Installation Location)</div>
+              <div class="value">${asset.installation_location || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">詳細場所 (Detailed Location)</div>
+              <div class="value">${asset.room || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">設置状況 (Installation Status)</div>
+              <div class="value">${asset.status || 'N/A'}</div>
+            </div>
+          </div>
+          <div class="section" style="margin-top: 10px;">
+            <div class="label">コメント (Comment)</div>
+            <div class="value">${asset.notes || 'No comments'}</div>
+          </div>
+          <div class="grid" style="margin-top: 10px;">
+            <div class="section">
+              <div class="label">資産ラベル再発行 (Asset Label Reissue)</div>
+              <div class="value">${asset.label_reissue || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">再発行理由 (Reissue Reason)</div>
+              <div class="value">${asset.reissue_reason || 'N/A'}</div>
             </div>
           </div>
         </div>
 
-        <h2>Status Information</h2>
-        <div class="grid">
-          <div class="section">
-            <div class="label">Inventory Status</div>
-            <div class="value">
-              <span class="status-badge ${asset.inventory_status === 'completed' ? 'status-completed' : 'status-pending'}">
-                ${asset.inventory_status === 'completed' ? 'Completed' : 'Pending'}
-              </span>
+        <!-- Last Year Data / 昨年度データ -->
+        <h2>📆 昨年度データ (Last Year Data)</h2>
+        <div class="card card-amber">
+          <div class="grid">
+            <div class="section">
+              <div class="label">【昨年】調查者 (Last Year Investigator)</div>
+              <div class="value">${asset.last_year_investigator || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">【昨年】建屋 (Last Year Building)</div>
+              <div class="value">${asset.last_year_building || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">【昨年】設置場所 (Last Year Installation)</div>
+              <div class="value">${asset.last_year_installation_location || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">【昨年】詳細場所 (Last Year Detailed Location)</div>
+              <div class="value">${asset.last_year_detailed_location || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">【昨年】設置状況 (Last Year Installation Status)</div>
+              <div class="value">${asset.last_year_installation_status || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">【昨年】コメント (Last Year Comment)</div>
+              <div class="value">${asset.last_year_comment || 'N/A'}</div>
             </div>
           </div>
-          <div class="section">
-            <div class="label">Verification Status</div>
-            <div class="value">
-              <span class="status-badge ${asset.status === 'Verified' ? 'status-verified' : 'status-unverified'}">
-                ${asset.status || 'Unverified'}
-              </span>
+        </div>
+
+        <!-- Additional Details -->
+        <h2>📝 Additional Information / 追加情報</h2>
+        <div class="card">
+          <div class="grid">
+            <div class="section">
+              <div class="label">会社名 (Company Name)</div>
+              <div class="value">${asset.company_name || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">伝票番号 (Invoice Number)</div>
+              <div class="value">${asset.invoice_number || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">実使用者名 (Actual User)</div>
+              <div class="value">${asset.actual_user || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">Parent Asset ID</div>
+              <div class="value">${asset.parent_asset_id || 'None'}</div>
+            </div>
+            <div class="section">
+              <div class="label">Condition</div>
+              <div class="value">${asset.condition || 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">Type</div>
+              <div class="value">${asset.type || 'N/A'}</div>
             </div>
           </div>
+          ${asset.description ? `
+          <div class="section" style="margin-top: 10px;">
+            <div class="label">Description</div>
+            <div class="value">${asset.description}</div>
+          </div>
+          ` : ''}
         </div>
 
-        <h2>Location Details</h2>
-        <div class="grid-3">
-          <div class="section">
-            <div class="label">Building</div>
-            <div class="value">${asset.building || 'N/A'}</div>
-          </div>
-          <div class="section">
-            <div class="label">Floor</div>
-            <div class="value">${asset.floor || 'N/A'}</div>
-          </div>
-          <div class="section">
-            <div class="label">Room</div>
-            <div class="value">${asset.room || 'N/A'}</div>
-          </div>
-        </div>
-        <div class="section">
-          <div class="label">Installation Location</div>
-          <div class="value">${asset.installation_location || `${asset.building || ''} ${asset.floor || ''} Room ${asset.room || ''}`}</div>
-        </div>
-
-        <h2>User Information</h2>
-        <div class="grid">
-          <div class="section">
-            <div class="label">使用者名 (Registered User)</div>
-            <div class="value">${asset.user || 'Unassigned'}</div>
-          </div>
-          <div class="section">
-            <div class="label">実使用者名 (Actual User)</div>
-            <div class="value">${asset.actual_user || 'Not specified'}</div>
-          </div>
-        </div>
-
-        <h2>Asset Details</h2>
-        <div class="grid">
-          <div class="section">
-            <div class="label">会社名 (Company Name)</div>
-            <div class="value">${asset.company_name || 'Not specified'}</div>
-          </div>
-          <div class="section">
-            <div class="label">Invoice Number</div>
-            <div class="value">${asset.invoice_number || 'Not specified'}</div>
-          </div>
-          <div class="section">
-            <div class="label">Parent Asset ID</div>
-            <div class="value">${asset.parent_asset_id || 'None'}</div>
-          </div>
-          <div class="section">
-            <div class="label">Management Location</div>
-            <div class="value">${asset.management_location || 'Not specified'}</div>
-          </div>
-        </div>
-
-        <div class="section">
-          <div class="label">Description</div>
-          <div class="value">${asset.description || 'No description available'}</div>
-        </div>
-
-        ${asset.notes ? `
-        <div class="notes-box">
-          <div class="label">Notes / Remarks</div>
-          <div class="value">${asset.notes}</div>
-        </div>
-        ` : ''}
-
-        <h2>Dates</h2>
-        <div class="grid">
-          <div class="section">
-            <div class="label">Created Date</div>
-            <div class="value">${asset.created_at ? new Date(asset.created_at).toLocaleDateString() : 'N/A'}</div>
-          </div>
-          <div class="section">
-            <div class="label">Last Updated</div>
-            <div class="value">${asset.last_updated ? new Date(asset.last_updated).toLocaleDateString() : 'N/A'}</div>
+        <!-- Dates -->
+        <h2>🕐 Timestamps / 日時情報</h2>
+        <div class="card">
+          <div class="grid-3">
+            <div class="section">
+              <div class="label">Created Date</div>
+              <div class="value">${asset.created_at ? new Date(asset.created_at).toLocaleString('ja-JP') : 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">Last Updated</div>
+              <div class="value">${asset.last_updated ? new Date(asset.last_updated).toLocaleString('ja-JP') : 'N/A'}</div>
+            </div>
+            <div class="section">
+              <div class="label">Inventory Completed</div>
+              <div class="value">${asset.inventory_completed_at ? new Date(asset.inventory_completed_at).toLocaleString('ja-JP') : 'Not yet'}</div>
+            </div>
           </div>
         </div>
 
         ${photosHtml}
 
         <div class="footer">
-          <p>Generated: ${new Date().toLocaleString()} | SPring-8 Asset Management System</p>
+          <p>Generated: ${new Date().toLocaleString('ja-JP')} | SPring-8 Asset Management System</p>
           <p>Asset ID: ${String(asset.id)} | Document for official use only</p>
         </div>
       </body>

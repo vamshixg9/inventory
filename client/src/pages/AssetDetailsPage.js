@@ -31,6 +31,9 @@ import {
   Camera,
   Upload,
   Image,
+  Tag,
+  MessageSquare,
+  RefreshCw,
 } from "lucide-react";
 
 export default function AssetDetailsPage() {
@@ -44,11 +47,11 @@ export default function AssetDetailsPage() {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [notification, setNotification] = useState(null);
   const [inventoryStatus, setInventoryStatus] = useState('pending');
-  const [showImageZoom, setShowImageZoom] = useState(false); // Image zoom modal
-  const [showPhotoUpload, setShowPhotoUpload] = useState(false); // Photo upload modal
-  const [selectedPhotoType, setSelectedPhotoType] = useState('full'); // Photo type: full, closeup, qr
+  const [showImageZoom, setShowImageZoom] = useState(false);
+  const [showPhotoUpload, setShowPhotoUpload] = useState(false);
+  const [selectedPhotoType, setSelectedPhotoType] = useState('full');
   const [uploading, setUploading] = useState(false);
-  const [changeHistory, setChangeHistory] = useState([]); // Track recent changes
+  const [changeHistory, setChangeHistory] = useState([]);
 
   // Photo types with labels (Japanese/English)
   const photoTypes = [
@@ -531,7 +534,7 @@ export default function AssetDetailsPage() {
     }
   };
 
-  if (loading) {
+ if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
         <div className="text-center">
@@ -561,7 +564,6 @@ export default function AssetDetailsPage() {
     );
   }
 
-  // Add multiple placeholder images for testing
   const placeholderImages = [
     'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=1200&h=800&fit=crop',
     'https://images.unsplash.com/photo-1484788984921-03950022c9ef?w=1200&h=800&fit=crop',
@@ -569,7 +571,7 @@ export default function AssetDetailsPage() {
   ];
   const assetImages = asset.image_url ? [asset.image_url] : [];
   const displayImages = assetImages.length > 0 ? assetImages : placeholderImages;
-  const placeholderImage = placeholderImages[0]; // For error fallback
+  const placeholderImage = placeholderImages[0];
 
   const nextImage = () => setSelectedImageIndex((prev) => (prev + 1) % displayImages.length);
   const prevImage = () => setSelectedImageIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length);
@@ -661,7 +663,6 @@ export default function AssetDetailsPage() {
               </button>
             </div>
             
-            {/* Photo Type Selection */}
             <div className="mb-4">
               <p className="text-sm font-medium text-gray-700 mb-2">写真の種類を選択 (Select Photo Type):</p>
               <div className="grid grid-cols-3 gap-2">
@@ -671,7 +672,7 @@ export default function AssetDetailsPage() {
                     onClick={() => setSelectedPhotoType(type.id)}
                     className={`p-3 rounded-lg border-2 transition-all text-center ${
                       selectedPhotoType === type.id
-                        ? `border-${type.color}-500 bg-${type.color}-50 text-${type.color}-700`
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
                         : 'border-gray-200 hover:border-gray-300 text-gray-600'
                     }`}
                   >
@@ -686,7 +687,6 @@ export default function AssetDetailsPage() {
               </div>
             </div>
             
-            {/* Upload Button */}
             <div className="space-y-3">
               <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-all">
                 <div className="flex flex-col items-center gap-2 text-gray-500">
@@ -704,7 +704,6 @@ export default function AssetDetailsPage() {
                 />
               </label>
               
-              {/* Upload Info */}
               <div className="bg-blue-50 rounded-lg p-3 text-xs text-blue-700">
                 <p className="font-medium mb-1">📸 撮影日時は自動記録されます</p>
                 <p className="text-blue-600">Photo timestamp will be recorded automatically</p>
@@ -740,7 +739,6 @@ export default function AssetDetailsPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {/* Inventory Buttons */}
               {!isEditing && (
                 <>
                   {inventoryStatus === 'completed' ? (
@@ -800,34 +798,28 @@ export default function AssetDetailsPage() {
                   </button>
                 </>
               ) : (
-                <>
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-sm"
-                  >
-                    <Edit className="w-4 h-4" />
-                    <span className="hidden sm:inline">Edit</span>
-                  </button>
-                </>
+                <button
+                  onClick={() => setIsEditing(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg font-medium transition-all shadow-sm"
+                >
+                  <Edit className="w-4 h-4" />
+                  <span className="hidden sm:inline">Edit</span>
+                </button>
               )}
             </div>
           </div>
         </div>
       </header>
-
       {/* Main Content */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
         <div className="grid grid-cols-1 gap-3">
-          {/* MAIN CONTENT - Single Column */}
           <div className="space-y-3">
-            {/* Compact Grid Layout - Everything in one view */}
             <div className="grid grid-cols-12 gap-3">
               {/* LEFT: Image + Location (col-span-4) */}
               <div className="col-span-12 lg:col-span-4 space-y-2">
                 {/* Amazon-Style Image Gallery */}
                 <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden p-2">
                   <div className="flex gap-2">
-                    {/* LEFT: Thumbnails (Amazon style) */}
                     {displayImages.length >= 1 && (
                       <div className="flex flex-col gap-2 w-16">
                         {displayImages.map((img, idx) => (
@@ -851,7 +843,6 @@ export default function AssetDetailsPage() {
                       </div>
                     )}
                     
-                    {/* RIGHT: Main Image - Click to zoom */}
                     <div 
                       className="flex-1 relative aspect-video rounded overflow-hidden bg-gray-100 cursor-zoom-in group"
                       onClick={() => setShowImageZoom(true)}
@@ -870,7 +861,6 @@ export default function AssetDetailsPage() {
                     </div>
                   </div>
                   
-                  {/* Add Photo Button */}
                   <div className="mt-2 pt-2 border-t border-gray-100">
                     <button
                       onClick={() => setShowPhotoUpload(true)}
@@ -891,24 +881,24 @@ export default function AssetDetailsPage() {
                   <div className="space-y-1 text-xs">
                     <div className="flex justify-between">
                       <span className="text-gray-600">Building:</span>
-                      <span className="font-semibold text-gray-900">{asset.building}</span>
+                      <span className="font-semibold text-gray-900">{asset.building || ''}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Floor:</span>
-                      <span className="font-semibold text-gray-900">{asset.floor}</span>
+                      <span className="font-semibold text-gray-900">{asset.floor || ''}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-600">Room:</span>
-                      <span className="font-semibold text-gray-900">{asset.room}</span>
+                      <span className="font-semibold text-gray-900">{asset.room || ''}</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Recent Activity - Last 3 Changes (変更履歴を最大3件) */}
+                {/* Recent Activity */}
                 <div className="bg-yellow-50 rounded-lg border border-yellow-200 p-2">
                   <div className="flex items-center gap-1 mb-2">
                     <Clock className="w-3 h-3 text-yellow-600" />
-                    <p className="text-xs font-bold text-yellow-800">資産 36・Recent Changes (変更履歴 最大3件)</p>
+                    <p className="text-xs font-bold text-yellow-800">Recent Changes (変更履歴)</p>
                   </div>
                   <div className="space-y-1.5 max-h-32 overflow-y-auto">
                     {changeHistory.length === 0 ? (
@@ -968,269 +958,399 @@ export default function AssetDetailsPage() {
                     )}
                   </div>
                 </div>
-
-                
               </div>
 
               {/* RIGHT: All Information (col-span-8) */}
               <div className="col-span-12 lg:col-span-8">
-                {/* Grid: Main info on left, compact boxes on right */}
-                <div className="grid grid-cols-12 gap-2">
-                  {/* LEFT: Main Information (col-span-8) */}
-                  <div className="col-span-12 lg:col-span-8 space-y-2">
-            {/* Compact Primary Information */}
-                <div className="bg-white rounded-lg shadow border border-gray-200 p-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Package className="w-4 h-4 text-indigo-600" />
-                    <h3 className="text-sm font-bold text-gray-900">Primary Information</h3>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="bg-indigo-50 rounded p-2 border border-indigo-200">
-                      <p className="text-[10px] font-bold text-indigo-700 mb-0.5">資産 2・Asset Number (資産番号)</p>
-                      <p className="text-xs font-semibold text-gray-900">{asset.id}</p>
-                    </div>
-                    <div className="bg-orange-50 rounded p-2 border border-orange-200">
-                      <p className="text-[10px] font-bold text-orange-700 mb-0.5">資産 7・Management Location (管理箇所)</p>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editedAsset.management_location || ""}
-                          onChange={(e) => setEditedAsset({ ...editedAsset, management_location: e.target.value })}
-                          placeholder="To be configured"
-                          className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
-                        />
-                      ) : (
-                        <p className="text-xs font-semibold text-gray-900">{asset.management_location || "To be configured"}</p>
-                      )}
-                    </div>
-                    <div className="bg-green-50 rounded p-2 border border-green-200">
-                      <p className="text-[10px] font-bold text-green-700 mb-0.5">資産 4・Product Name (品名)</p>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editedAsset.name}
-                          onChange={(e) => setEditedAsset({ ...editedAsset, name: e.target.value })}
-                          className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
-                        />
-                      ) : (
-                        <p className="text-xs font-semibold text-gray-900">{asset.name}</p>
-                      )}
-                    </div>
-                    <div className="bg-cyan-50 rounded p-2 border border-cyan-200">
-                      <p className="text-[10px] font-bold text-cyan-700 mb-0.5">資産 5・Company Name (業者名)</p>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editedAsset.company_name || ""}
-                          onChange={(e) => setEditedAsset({ ...editedAsset, company_name: e.target.value })}
-                          placeholder="To be configured"
-                          className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
-                        />
-                      ) : (
-                        <p className="text-xs font-semibold text-gray-900">{asset.company_name || "To be configured"}</p>
-                      )}
-                    </div>
-                  </div>
+                <div className="space-y-3">
                   
-                  {/* Invoice Number Row */}
-                  <div className="mt-2">
-                    <div className="bg-teal-50 rounded p-2 border border-teal-200">
-                      <p className="text-[10px] font-bold text-teal-700 mb-0.5">資産 3・Invoice Number (伝票番号)</p>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editedAsset.invoice_number || ""}
-                          onChange={(e) => setEditedAsset({ ...editedAsset, invoice_number: e.target.value })}
-                          placeholder="2017-5-02-50-0005563"
-                          className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
-                        />
-                      ) : (
-                        <p className="text-xs font-semibold text-gray-900 font-mono">{asset.invoice_number || "To be configured"}</p>
-                      )}
+                  {/* Section 1: Primary Required Fields */}
+                  <div className="bg-white rounded-lg shadow border border-gray-200 p-3">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Package className="w-4 h-4 text-indigo-600" />
+                      <h3 className="text-sm font-bold text-gray-900">基本情報 (Primary Information)</h3>
                     </div>
-                  </div>
-                  {asset.description && (
-                    <div className="mt-2 bg-gray-50 rounded p-2 border border-gray-200">
-                      <p className="text-[10px] font-bold text-gray-600 mb-0.5">Description</p>
-                      <p className="text-xs text-gray-700 line-clamp-2">{asset.description}</p>
-                    </div>
-                  )}
-                  
-                  {/* Installation Location */}
-                  <div className="mt-2 bg-violet-50 rounded p-2 border border-violet-200">
-                    <p className="text-[10px] font-bold text-violet-700 mb-0.5">資産 15・Installation Location (設置場所)</p>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={editedAsset.installation_location || ""}
-                        onChange={(e) => setEditedAsset({ ...editedAsset, installation_location: e.target.value })}
-                        placeholder="ハイスループット棟 2F"
-                        className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
-                      />
-                    ) : (
-                      <p className="text-xs font-semibold text-gray-900">
-                        {asset.installation_location || `${asset.building} ${asset.floor} Room ${asset.room}`}
-                      </p>
-                    )}
-                  </div>
-                  
-                  {/* QR Code Display */}
-                  <div className="mt-2 bg-indigo-50 rounded p-2 border border-indigo-200">
-                    <p className="text-[10px] font-bold text-indigo-700 mb-1">資産 43・QR Code (QRコード)</p>
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 h-16 bg-white rounded border border-indigo-300 flex items-center justify-center flex-shrink-0">
-                        {asset.qr_code_url ? (
-                          <img src={asset.qr_code_url} alt="QR Code" className="w-full h-full object-contain p-1" />
+                    <div className="grid grid-cols-2 gap-2">
+                      {/* 資産番号 */}
+                      <div className="bg-indigo-50 rounded p-2 border border-indigo-200">
+                        <p className="text-[10px] font-bold text-indigo-700 mb-0.5">資産番号 (Asset Number)</p>
+                        <p className="text-xs font-semibold text-gray-900">{asset.id || ''}</p>
+                      </div>
+                      
+                      {/* 管理箇所 */}
+                      <div className="bg-orange-50 rounded p-2 border border-orange-200">
+                        <p className="text-[10px] font-bold text-orange-700 mb-0.5">管理箇所 (Management Location)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.management_location || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, management_location: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
                         ) : (
-                          <Barcode className="w-10 h-10 text-gray-400" />
+                          <p className="text-xs font-semibold text-gray-900">{asset.management_location || ''}</p>
                         )}
                       </div>
-                      <div className="flex-1">
-                        <p className="text-[10px] text-gray-600 mb-0.5">Scan to view asset</p>
-                        <p className="text-[9px] text-gray-500 font-mono">{asset.qr_code || "09xxxxxxxxxx"}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                
-                {/* Parent-Child Relationships */}
-                <div className="bg-white rounded-lg shadow border border-gray-200 p-3">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Layers className="w-4 h-4 text-blue-600" />
-                    <h3 className="text-sm font-bold text-gray-900">Asset Relationships (親子関係)</h3>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {/* Parent Asset */}
-                    <div className="bg-blue-50 rounded p-2 border border-blue-200">
-                      <p className="text-[10px] font-bold text-blue-700 mb-0.5">Parent Asset (親資産)</p>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={editedAsset.parent_asset_id || ""}
-                          onChange={(e) => setEditedAsset({ ...editedAsset, parent_asset_id: e.target.value })}
-                          placeholder="Asset ID"
-                          className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
-                        />
-                      ) : asset.parent_asset_id ? (
-                        <div>
-                          <p className="text-xs font-semibold text-gray-900 truncate">{asset.parent_asset_name || "Unknown"}</p>
-                          <p className="text-[10px] text-gray-500 font-mono truncate">{asset.parent_asset_id}</p>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-gray-500 italic">None</p>
-                      )}
-                    </div>
-                    {/* Child Assets */}
-                    <div className="bg-blue-50 rounded p-2 border border-blue-200">
-                      <p className="text-[10px] font-bold text-blue-700 mb-0.5">Child Assets (子資産)</p>
-                      <p className="text-xs text-gray-500 italic">None assigned</p>
-                    </div>
-                  </div>
-                  <div className="mt-2 bg-blue-100 rounded p-1.5">
-                    <p className="text-[9px] text-blue-800 text-center">⚙️ Backend integration in progress</p>
-                  </div>
-                </div>
-
-                
-                  </div>
-
-                  {/* RIGHT: Compact Side Boxes (col-span-4) */}
-                  <div className="col-span-12 lg:col-span-4 space-y-2">
-                    {/* Storage Location Map */}
-                    <div className="bg-green-50 rounded-lg border border-green-200 p-2">
-                      <div className="flex items-center gap-1 mb-1">
-                        <MapPin className="w-3 h-3 text-green-600" />
-                        <p className="text-[10px] font-bold text-green-700">保管場所の地図 (SP-8全景、光都プラザ、相生info)</p>
-                      </div>
-                      <div className="bg-white rounded border border-green-300 h-24 flex items-center justify-center">
-                        {asset.lat && asset.lon ? (
-                          <div className="text-center">
-                            <MapPin className="w-6 h-6 text-green-500 mx-auto mb-1" />
-                            <p className="text-[9px] text-gray-600">
-                              {asset.lat.toFixed(4)}, {asset.lon.toFixed(4)}
-                            </p>
-                            <p className="text-[8px] text-gray-500 mt-0.5">Map view coming soon</p>
-                          </div>
+                      
+                      {/* 品名 */}
+                      <div className="bg-green-50 rounded p-2 border border-green-200">
+                        <p className="text-[10px] font-bold text-green-700 mb-0.5">品名 (Product Name)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.name || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, name: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
                         ) : (
-                          <p className="text-[9px] text-gray-400">No location data</p>
+                          <p className="text-xs font-semibold text-gray-900">{asset.name || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 使用者名（和光） */}
+                      <div className="bg-purple-50 rounded p-2 border border-purple-200">
+                        <p className="text-[10px] font-bold text-purple-700 mb-0.5">使用者名（和光）(User Name - Wako)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.user || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, user: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.user || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 建屋 */}
+                      <div className="bg-blue-50 rounded p-2 border border-blue-200">
+                        <p className="text-[10px] font-bold text-blue-700 mb-0.5">建屋 (Building)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.building || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, building: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.building || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 設置場所 */}
+                      <div className="bg-cyan-50 rounded p-2 border border-cyan-200">
+                        <p className="text-[10px] font-bold text-cyan-700 mb-0.5">設置場所 (Installation Location)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.installation_location || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, installation_location: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.installation_location || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 詳細場所 */}
+                      <div className="bg-teal-50 rounded p-2 border border-teal-200">
+                        <p className="text-[10px] font-bold text-teal-700 mb-0.5">詳細場所 (Detailed Location)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.room || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, room: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.room || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 設置状況 */}
+                      <div className="bg-pink-50 rounded p-2 border border-pink-200">
+                        <p className="text-[10px] font-bold text-pink-700 mb-0.5">設置状況 (Installation Status)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.status || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, status: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.status || ''}</p>
                         )}
                       </div>
                     </div>
-
-                    {/* System Info */}
-                    <div className="bg-gray-50 rounded-lg border border-gray-200 p-2">
-                      <p className="text-[10px] font-bold text-gray-600 mb-1">System Info</p>
-                      <div className="space-y-0.5 text-[10px]">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Created:</span>
-                          <span className="font-medium text-gray-900">{new Date(asset.created_at).toLocaleDateString()}</span>
+                    
+                    {/* QR コード */}
+                    <div className="mt-2 bg-indigo-50 rounded p-2 border border-indigo-200">
+                      <p className="text-[10px] font-bold text-indigo-700 mb-1">QR コード (QR Code)</p>
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 h-16 bg-white rounded border border-indigo-300 flex items-center justify-center flex-shrink-0">
+                          {asset.qr_code_url ? (
+                            <img src={asset.qr_code_url} alt="QR Code" className="w-full h-full object-contain p-1" />
+                          ) : (
+                            <Barcode className="w-10 h-10 text-gray-400" />
+                          )}
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600">Updated:</span>
-                          <span className="font-medium text-gray-900">{new Date(asset.last_updated).toLocaleDateString()}</span>
+                        <div className="flex-1">
+                          <p className="text-[10px] text-gray-600 mb-0.5">Scan to view asset</p>
+                          <p className="text-[9px] text-gray-500 font-mono">{asset.qr_code || ''}</p>
                         </div>
                       </div>
                     </div>
-
-                    {/* User Assignment - Compact */}
-                    <div className="bg-white rounded-lg shadow border border-gray-200 p-2">
-                      <div className="flex items-center gap-1 mb-2">
-                        <Users className="w-3 h-3 text-purple-600" />
-                        <p className="text-[10px] font-bold text-gray-700">User Assignment</p>
+                  </div>
+                  {/* Section 2: Current Year Data */}
+                  <div className="bg-white rounded-lg shadow border border-gray-200 p-3">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Calendar className="w-4 h-4 text-green-600" />
+                      <h3 className="text-sm font-bold text-gray-900">今年度データ (Current Year Data)</h3>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {/* 建屋 */}
+                      <div className="bg-green-50 rounded p-2 border border-green-200">
+                        <p className="text-[10px] font-bold text-green-700 mb-0.5">建屋 (Building)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.building || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, building: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.building || ''}</p>
+                        )}
                       </div>
-                      <div className="space-y-1.5">
-                        <div className="bg-purple-50 rounded p-1.5 border border-purple-200">
-                          <p className="text-[9px] font-bold text-purple-700 mb-0.5">資産 13・Assigned User</p>
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editedAsset.user || ""}
-                              onChange={(e) => setEditedAsset({ ...editedAsset, user: e.target.value })}
-                              placeholder="Unassigned"
-                              className="w-full text-[10px] font-semibold border border-gray-300 rounded px-1 py-0.5"
-                            />
-                          ) : (
-                            <p className="text-[10px] font-semibold text-gray-900">{asset.user || "Unassigned"}</p>
-                          )}
-                        </div>
-                        <div className="bg-purple-50 rounded p-1.5 border border-purple-200">
-                          <p className="text-[9px] font-bold text-purple-700 mb-0.5">資産 29・Actual User</p>
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              value={editedAsset.actual_user || ""}
-                              onChange={(e) => setEditedAsset({ ...editedAsset, actual_user: e.target.value })}
-                              placeholder="N/A"
-                              className="w-full text-[10px] font-semibold border border-gray-300 rounded px-1 py-0.5"
-                            />
-                          ) : (
-                            <p className="text-[10px] font-semibold text-gray-900">{asset.actual_user || "N/A"}</p>
-                          )}
-                        </div>
+                      
+                      {/* 設置場所 */}
+                      <div className="bg-green-50 rounded p-2 border border-green-200">
+                        <p className="text-[10px] font-bold text-green-700 mb-0.5">設置場所 (Installation Location)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.installation_location || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, installation_location: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.installation_location || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 詳細場所 */}
+                      <div className="bg-green-50 rounded p-2 border border-green-200">
+                        <p className="text-[10px] font-bold text-green-700 mb-0.5">詳細場所 (Detailed Location)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.room || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, room: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.room || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 設置状況 */}
+                      <div className="bg-green-50 rounded p-2 border border-green-200">
+                        <p className="text-[10px] font-bold text-green-700 mb-0.5">設置状況 (Installation Status)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.status || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, status: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.status || ''}</p>
+                        )}
                       </div>
                     </div>
-
-                    {/* Notes - Compact */}
-                    <div className="bg-white rounded-lg shadow border border-gray-200 p-2">
-                      <div className="flex items-center gap-1 mb-2">
-                        <FileText className="w-3 h-3 text-gray-600" />
-                        <p className="text-[10px] font-bold text-gray-700">Notes</p>
-                      </div>
+                    
+                    {/* コメント */}
+                    <div className="mt-2 bg-green-50 rounded p-2 border border-green-200">
+                      <p className="text-[10px] font-bold text-green-700 mb-0.5">コメント (Comment)</p>
                       {isEditing ? (
                         <textarea
                           value={editedAsset.notes || ""}
                           onChange={(e) => setEditedAsset({ ...editedAsset, notes: e.target.value })}
-                          placeholder="Add notes..."
-                          rows={4}
-                          className="w-full text-[10px] text-gray-700 border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-indigo-500 resize-none"
+                          rows={2}
+                          className="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-green-500 resize-none"
                         />
                       ) : (
-                        <div className="bg-gray-50 rounded p-1.5 border border-gray-200 max-h-24 overflow-y-auto">
-                          <p className="text-[10px] text-gray-700">{asset.notes || "No additional notes"}</p>
-                        </div>
+                        <p className="text-xs text-gray-700">{asset.notes || ''}</p>
+                      )}
+                    </div>
+                    
+                    {/* 資産ラベル再発行 */}
+                    <div className="mt-2 bg-green-50 rounded p-2 border border-green-200">
+                      <p className="text-[10px] font-bold text-green-700 mb-0.5">資産ラベル再発行 (Asset Label Reissue)</p>
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={editedAsset.label_reissue || ""}
+                          onChange={(e) => setEditedAsset({ ...editedAsset, label_reissue: e.target.value })}
+                          className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                        />
+                      ) : (
+                        <p className="text-xs font-semibold text-gray-900">{asset.label_reissue || ''}</p>
+                      )}
+                    </div>
+                    
+                    {/* 再発行理由 */}
+                    <div className="mt-2 bg-green-50 rounded p-2 border border-green-200">
+                      <p className="text-[10px] font-bold text-green-700 mb-0.5">再発行理由 (Reissue Reason)</p>
+                      {isEditing ? (
+                        <textarea
+                          value={editedAsset.reissue_reason || ""}
+                          onChange={(e) => setEditedAsset({ ...editedAsset, reissue_reason: e.target.value })}
+                          rows={2}
+                          className="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-green-500 resize-none"
+                        />
+                      ) : (
+                        <p className="text-xs text-gray-700">{asset.reissue_reason || ''}</p>
                       )}
                     </div>
                   </div>
+
+                  {/* Section 3: Last Year Data */}
+                  <div className="bg-white rounded-lg shadow border border-gray-200 p-3">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Clock className="w-4 h-4 text-amber-600" />
+                      <h3 className="text-sm font-bold text-gray-900">昨年度データ (Last Year Data)</h3>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {/* 【昨年】調查者 */}
+                      <div className="bg-amber-50 rounded p-2 border border-amber-200">
+                        <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】調查者 (Last Year Investigator)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.last_year_investigator || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, last_year_investigator: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.last_year_investigator || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 【昨年】建屋 */}
+                      <div className="bg-amber-50 rounded p-2 border border-amber-200">
+                        <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】建屋 (Last Year Building)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.last_year_building || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, last_year_building: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.last_year_building || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 【昨年】設置場所 */}
+                      <div className="bg-amber-50 rounded p-2 border border-amber-200">
+                        <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】設置場所 (Last Year Installation Location)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.last_year_installation_location || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, last_year_installation_location: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.last_year_installation_location || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 【昨年】詳細場所 */}
+                      <div className="bg-amber-50 rounded p-2 border border-amber-200">
+                        <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】詳細場所 (Last Year Detailed Location)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.last_year_detailed_location || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, last_year_detailed_location: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.last_year_detailed_location || ''}</p>
+                        )}
+                      </div>
+                      
+                      {/* 【昨年】設置状況 */}
+                      <div className="bg-amber-50 rounded p-2 border border-amber-200">
+                        <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】設置状況 (Last Year Installation Status)</p>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={editedAsset.last_year_installation_status || ""}
+                            onChange={(e) => setEditedAsset({ ...editedAsset, last_year_installation_status: e.target.value })}
+                            className="w-full text-xs font-semibold border border-gray-300 rounded px-1 py-0.5"
+                          />
+                        ) : (
+                          <p className="text-xs font-semibold text-gray-900">{asset.last_year_installation_status || ''}</p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* 【昨年】コメント */}
+                    <div className="mt-2 bg-amber-50 rounded p-2 border border-amber-200">
+                      <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】コメント (Last Year Comment)</p>
+                      {isEditing ? (
+                        <textarea
+                          value={editedAsset.last_year_comment || ""}
+                          onChange={(e) => setEditedAsset({ ...editedAsset, last_year_comment: e.target.value })}
+                          rows={2}
+                          className="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 resize-none"
+                        />
+                      ) : (
+                        <p className="text-xs text-gray-700">{asset.last_year_comment || ''}</p>
+                      )}
+                    </div>
+                  </div>
+                  {/* Section 4: Additional Remarks (At Bottom) */}
+                  <div className="bg-white rounded-lg shadow border border-gray-200 p-3">
+                    <div className="flex items-center gap-2 mb-3">
+                      <MessageSquare className="w-4 h-4 text-slate-600" />
+                      <h3 className="text-sm font-bold text-gray-900">備考 (Remarks)</h3>
+                    </div>
+                    
+                    {/* 備考（設置場所） */}
+                    <div className="bg-slate-50 rounded p-2 border border-slate-200 mb-2">
+                      <p className="text-[10px] font-bold text-slate-700 mb-0.5">備考（設置場所）(Remarks - Installation Location)</p>
+                      {isEditing ? (
+                        <textarea
+                          value={editedAsset.remarks_installation_location || ""}
+                          onChange={(e) => setEditedAsset({ ...editedAsset, remarks_installation_location: e.target.value })}
+                          rows={2}
+                          className="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-slate-500 resize-none"
+                        />
+                      ) : (
+                        <p className="text-xs text-gray-700">{asset.remarks_installation_location || ''}</p>
+                      )}
+                    </div>
+                    
+                    {/* 備考（修理/貸出等） */}
+                    <div className="bg-slate-50 rounded p-2 border border-slate-200">
+                      <p className="text-[10px] font-bold text-slate-700 mb-0.5">備考（修理/貸出等）(Remarks - Repair/Loan etc.)</p>
+                      {isEditing ? (
+                        <textarea
+                          value={editedAsset.remarks_repair_loan || ""}
+                          onChange={(e) => setEditedAsset({ ...editedAsset, remarks_repair_loan: e.target.value })}
+                          rows={2}
+                          className="w-full text-xs border border-gray-300 rounded px-2 py-1 focus:ring-2 focus:ring-slate-500 resize-none"
+                        />
+                      ) : (
+                        <p className="text-xs text-gray-700">{asset.remarks_repair_loan || ''}</p>
+                      )}
+                    </div>
+                  </div>
+
                 </div>
               </div>
             </div>

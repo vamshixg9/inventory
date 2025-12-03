@@ -11,13 +11,7 @@ const AssetCard = ({ asset, onNavigate }) => (
                 <p className="font-semibold text-gray-900 truncate">{asset.name}</p>
                 <p className="text-xs text-gray-500 font-mono">ID: {asset.id}</p>
             </div>
-            <span className={`inline-block ml-2 px-2 py-1 rounded-full text-xs font-medium flex-shrink-0 ${
-                asset.inventory_status === 'completed'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-yellow-100 text-yellow-700'
-            }`}>
-                {asset.inventory_status === 'completed' ? 'Verified' : 'Unverified'}
-            </span>
+            
         </div>
         <div className="space-y-1 mb-2">
             <p className="text-xs text-gray-600">
@@ -160,6 +154,13 @@ export default function AIAssistant({ assets, onNavigate }) {
         The 'responseText' should be a friendly, conversational reply in the user's language.
         The 'asset_ids' array should contain the 'id' strings of assets ONLY when the user wants to see/find/locate specific assets.
         
+        IMPORTANT - INVENTORY STATUS FIELD:
+        - Each asset has an 'inventory_status' field
+        - inventory_status === 'completed' means the asset is VERIFIED (inventory check completed)
+        - inventory_status !== 'completed' (or null/undefined/pending) means the asset is UNVERIFIED (not yet checked)
+        - When user asks about "verified", "checked", "completed", "確認済み", "完了" assets → filter by inventory_status === 'completed'
+        - When user asks about "unverified", "unchecked", "pending", "未確認", "未完了" assets → filter by inventory_status !== 'completed'
+        
         COUNTING RULES:
         - When counting assets, count each object in the array as exactly ONE asset
         - The total number of assets is: ${assets.length}
@@ -170,14 +171,15 @@ export default function AIAssistant({ assets, onNavigate }) {
         - User asks to "find", "show", "locate", "view" specific assets
         - User asks about a specific asset by ID or name
         - User wants to see assets in a location
-        Examples: "Find asset 82022030094", "Show me printers", "View assets in room 209"
+        - User wants to see verified or unverified assets
+        Examples: "Find asset 82022030094", "Show me printers", "View assets in room 209", "Show verified assets", "Show unverified assets"
         
         WHEN NOT TO INCLUDE ASSET IDs (just answer):
         - User asks "how many" (counting questions)
         - User asks general questions about statistics, summaries, or information
         - User asks about status, condition, or general inventory info
         - Conversational queries like "hello", "help", "what can you do"
-        Examples: "How many assets in total?", "What's the condition of assets?", "How many rooms?", "Tell me about the inventory"
+        Examples: "How many assets in total?", "What's the condition of assets?", "How many rooms?", "Tell me about the inventory", "How many verified assets?"
         
         For counting/statistics questions: Return empty asset_ids array and just provide the count/information in responseText.
         For specific asset queries: Return the matching asset IDs so user can view them.
@@ -307,12 +309,85 @@ export default function AIAssistant({ assets, onNavigate }) {
 
     console.log('🔍 Counting query detected:', query);
 
+    // Verified/Unverified assets (check this early as it's a common query)
+    // Japanese: 確認済み (verified), 未確認 (unverified), 完了 (completed), 未完了 (incomplete)
+    if (/verified|unverified|確認済み|未確認|完了|未完了|checked|unchecked|inventoried|not inventoried/i.test(query)) {
+      const isUnverified = /unverified|未確認|未完了|unchecked|not verified|not inventoried|pending/i.test(query);
+      const isVerified = /\bverified\b|確認済み|完了|checked|inventoried/i.test(query) && !isUnverified;
+      
+      if (isVerified) {
+        count = assets.filter(a => a.inventory_status === 'completed').length;
+        description = `verified (completed) assets`;
+        console.log('✅ Matched: verified assets', count);
+      } else if (isUnverified) {
+        count = assets.filter(a => a.inventory_status !== 'completed').length;
+        description = `unverified (pending) assets`;
+        console.log('✅ Matched: unverified assets', count);
+      }
+    }
     // Total assets
-    if (/total|all assets|in total|entire inventory/i.test(query) && !/building|floor|room/i.test(query)) {
+    else if (/total|all assets|in total|entire inventory/i.test(query) && !/building|floor|room/i.test(query)) {
       count = assets.length;
       description = `total assets in the inventory`;
       console.log('✅ Matched: total assets');
     }
+    // COUNT OF BUILDINGS/FLOORS/ROOMS - check these BEFORE "assets in location" patterns
+    // Count of buildings (e.g., "how many buildings", "how many buildings we have")
+    else if (/\bbuildings?\b/i.test(query) && !/(?:in|at|of)\s+(?:the\s+)?[\w\s]+\s+building/i.test(query) && !/assets?\s+in/i.test(query)) {
+      const buildings = new Set(assets.map(a => a.building).filter(Boolean));
+      count = buildings.size;
+      description = `buildings in the system`;
+      console.log('✅ Matched: buildings count', count, [...buildings]);
+    }
+    // Count of floors (e.g., "how many floors", "how many floors we have")
+    else if (/\bfloors?\b/i.test(query) && !/(\d+)(?:f|st|nd|rd|th)?\s*floor/i.test(query) && !/assets?\s+(?:on|in)/i.test(query)) {
+      const buildingMatch = query.match(/(?:in|of|at)\s+(?:the\s+)?(.+?)\s+building/i);
+      if (buildingMatch) {
+        const building = buildingMatch[1].trim();
+        const matchedBuilding = findBestBuildingMatch(building);
+        if (matchedBuilding) {
+          const floors = new Set(
+            assets
+              .filter(a => a.building === matchedBuilding)
+              .map(a => a.floor)
+              .filter(Boolean)
+          );
+          count = floors.size;
+          description = `floors in ${matchedBuilding}`;
+          console.log('✅ Matched: floors in building', count);
+        }
+      } else {
+        const floors = new Set(assets.map(a => a.floor).filter(Boolean));
+        count = floors.size;
+        description = `floors in the system`;
+        console.log('✅ Matched: all floors', count);
+      }
+    }
+    // Count of rooms (e.g., "how many rooms", "how many rooms we have")
+    else if (/\brooms?\b/i.test(query) && !/room\s+\w+/i.test(query) && !/assets?\s+in/i.test(query)) {
+      const buildingMatch = query.match(/(?:in|of|at)\s+(?:the\s+)?(.+?)\s+building/i);
+      if (buildingMatch) {
+        const building = buildingMatch[1].trim();
+        const matchedBuilding = findBestBuildingMatch(building);
+        if (matchedBuilding) {
+          const rooms = new Set(
+            assets
+              .filter(a => a.building === matchedBuilding)
+              .map(a => a.room)
+              .filter(Boolean)
+          );
+          count = rooms.size;
+          description = `rooms in ${matchedBuilding}`;
+          console.log('✅ Matched: rooms in building', count);
+        }
+      } else {
+        const rooms = new Set(assets.map(a => a.room).filter(Boolean));
+        count = rooms.size;
+        description = `rooms in the system`;
+        console.log('✅ Matched: all rooms', count);
+      }
+    }
+    // ASSETS IN LOCATION patterns (check these AFTER the counting patterns above)
     // Assets in specific floor AND building (most specific - check first)
     else if (/floor/i.test(query) && /building/i.test(query)) {
       const floorMatch = query.match(/(\d+)(?:f|st|nd|rd|th)?(?:\s+floor)?/i);
@@ -437,53 +512,6 @@ export default function AIAssistant({ assets, onNavigate }) {
         console.log(`✅ Matched: ${count} ${description}`, matchingAssets.slice(0, 3).map(a => a.name));
       } else {
         console.log('❌ Type match failed - no typeMatch found');
-      }
-    }
-    // Count of buildings
-    else if (/buildings/i.test(query)) {
-      const buildings = new Set(assets.map(a => a.building));
-      count = buildings.size;
-      description = `buildings`;
-      console.log('✅ Matched: buildings count');
-    }
-    // Count of floors (across all buildings or specific building)
-    else if (/floors/i.test(query)) {
-      const buildingMatch = query.match(/(?:in|of|at)\s+(?:the\s+)?(.+?)\s+building/i);
-      if (buildingMatch) {
-        const building = buildingMatch[1].trim();
-        const floors = new Set(
-          assets
-            .filter(a => a.building?.toLowerCase().includes(building.toLowerCase()))
-            .map(a => a.floor)
-        );
-        count = floors.size;
-        description = `floors in ${building} building`;
-        console.log('✅ Matched: floors in building');
-      } else {
-        const floors = new Set(assets.map(a => a.floor));
-        count = floors.size;
-        description = `floors`;
-        console.log('✅ Matched: all floors');
-      }
-    }
-    // Count of rooms
-    else if (/rooms/i.test(query)) {
-      const buildingMatch = query.match(/(?:in|of|at)\s+(?:the\s+)?(.+?)\s+building/i);
-      if (buildingMatch) {
-        const building = buildingMatch[1].trim();
-        const rooms = new Set(
-          assets
-            .filter(a => a.building?.toLowerCase().includes(building.toLowerCase()))
-            .map(a => a.room)
-        );
-        count = rooms.size;
-        description = `rooms in ${building} building`;
-        console.log('✅ Matched: rooms in building');
-      } else {
-        const rooms = new Set(assets.map(a => `${a.building}-${a.floor}-${a.room}`));
-        count = rooms.size;
-        description = `rooms`;
-        console.log('✅ Matched: all rooms');
       }
     }
     else {

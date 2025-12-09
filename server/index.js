@@ -841,7 +841,7 @@ app.get("/api/assets/gps-tracked", async (req, res) => {
 app.get("/api/buildings", async (req, res) => {
   try {
     const { data: buildings, error } = await supabase
-      .from("buildings_summary")
+      .from("buildings")
       .select("*")
       .order("name");
 

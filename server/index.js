@@ -838,11 +838,20 @@ app.get("/api/assets/gps-tracked", async (req, res) => {
 // ============================================
 
 // GET all buildings with images
+// GET all buildings with images
 app.get("/api/buildings", async (req, res) => {
   try {
     const { data: buildings, error } = await supabase
       .from("buildings")
-      .select("*")
+      .select(`
+        *,
+        images:building_images(
+          id,
+          image_url,
+          is_primary
+        )
+      `)
+      .eq("building_images.is_active", true)
       .order("name");
 
     if (error) {
@@ -850,8 +859,17 @@ app.get("/api/buildings", async (req, res) => {
       return res.status(500).json({ error: "Failed to fetch buildings" });
     }
 
-    console.log(`✅ Fetched ${buildings?.length || 0} buildings`);
-    res.json(buildings || []);
+    // Transform to add primary_image_url
+    const transformedBuildings = (buildings || []).map(building => {
+      const primaryImage = building.images?.find(img => img.is_primary);
+      return {
+        ...building,
+        primary_image_url: primaryImage?.image_url || building.images?.[0]?.image_url || null
+      };
+    });
+
+    console.log(`✅ Fetched ${transformedBuildings.length} buildings with images`);
+    res.json(transformedBuildings);
   } catch (err) {
     console.error("Error reading buildings:", err);
     res.status(500).json({ error: "Failed to load buildings" });

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
 import MapPanel from "./MapPanel";
-import { 
+import {
   Search, Building2, Activity, Package, ShieldAlert,
   MapPin, Grid3x3, RefreshCw, AlertCircle,
   Clock, Loader2, Menu, LogOut, User, Camera, X,
@@ -16,7 +16,7 @@ import AIAssistant from './Chatbot';
 
 export default function DashboardView() {
   const navigate = useNavigate();
-  
+
   // State Management
   const [assets, setAssets] = useState([]);
   const [buildings, setBuildings] = useState([]);
@@ -33,14 +33,14 @@ export default function DashboardView() {
   const [notification, setNotification] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  
+
   // Scanner States
   const [showScanner, setShowScanner] = useState(false);
   const [scannerMode, setScannerMode] = useState('manual');
   const [manualCode, setManualCode] = useState('');
   const [scanning, setScanning] = useState(false);
   const [scanSuccess, setScanSuccess] = useState(false);
-  
+
   // Refs
   const html5QrCodeRef = useRef(null);
 
@@ -51,12 +51,12 @@ export default function DashboardView() {
     try {
       if (isRefresh) setRefreshing(true);
       else setLoading(true);
-      
+
       const res = await axios.get(`${API_BASE_URL}/assets`);
       setAssets(res.data || []);
       setLastUpdated(new Date());
       setError(null);
-      
+
       if (isRefresh) {
         showNotification("Data refreshed successfully", "success");
       }
@@ -166,8 +166,8 @@ useEffect(() => {
       }
 
       setScanning(true);
-      
-      const foundAsset = assets.find(asset => 
+
+      const foundAsset = assets.find(asset =>
         asset.id?.toLowerCase() === trimmedCode.toLowerCase() ||
         asset.name?.toLowerCase().includes(trimmedCode.toLowerCase())
       );
@@ -175,7 +175,7 @@ useEffect(() => {
       if (foundAsset) {
         setScanSuccess(true);
         showNotification(`✅ Asset Found: ${foundAsset.name}`, "success");
-        
+
         // Delay navigation to show success state
         setTimeout(() => {
           setShowScanner(false);
@@ -199,9 +199,9 @@ useEffect(() => {
   const startCameraScanner = async () => {
     try {
       const { Html5Qrcode } = await import('html5-qrcode');
-      
+
       html5QrCodeRef.current = new Html5Qrcode("qr-reader-container");
-      
+
       await html5QrCodeRef.current.start(
         { facingMode: "environment" },
         {
@@ -211,7 +211,7 @@ useEffect(() => {
         },
         (decodedText) => {
           console.log("Scanned:", decodedText);
-          
+
           // Stop camera and search
           stopCamera().then(() => {
             showNotification("🔍 Code detected - searching asset...", "info");
@@ -224,7 +224,7 @@ useEffect(() => {
           // Ignore scanning errors
         }
       );
-      
+
       showNotification("📸 Point at QR/barcode", "info");
     } catch (err) {
       console.error("Camera error:", err);
@@ -350,7 +350,7 @@ useEffect(() => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-indigo-50 via-white to-purple-50">
-      
+
       {/* ============ NOTIFICATIONS ============ */}
       <AnimatePresence>
         {notification && (
@@ -360,13 +360,12 @@ useEffect(() => {
             exit={{ opacity: 0, y: -50 }}
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[99999]"
           >
-            <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${
-              notification.type === "success" 
-                ? "bg-gradient-to-r from-green-500 to-emerald-500" 
+            <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${notification.type === "success"
+                ? "bg-gradient-to-r from-green-500 to-emerald-500"
                 : notification.type === "error"
-                ? "bg-gradient-to-r from-red-500 to-pink-500"
-                : "bg-gradient-to-r from-blue-500 to-indigo-500"
-            } text-white font-semibold min-w-[280px] justify-center`}>
+                  ? "bg-gradient-to-r from-red-500 to-pink-500"
+                  : "bg-gradient-to-r from-blue-500 to-indigo-500"
+              } text-white font-semibold min-w-[280px] justify-center`}>
               {notification.type === "success" && <CheckCircle2 className="w-5 h-5" />}
               {notification.type === "error" && <AlertCircle className="w-5 h-5" />}
               {notification.message}
@@ -416,22 +415,20 @@ useEffect(() => {
                 <div className="flex bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-1 mb-5 border border-gray-200">
                   <button
                     onClick={() => handleScannerModeChange('camera')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${
-                      scannerMode === 'camera'
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${scannerMode === 'camera'
                         ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
                         : 'text-gray-600'
-                    }`}
+                      }`}
                   >
                     <Camera className="w-5 h-5" />
                     Camera Scan
                   </button>
                   <button
                     onClick={() => handleScannerModeChange('manual')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${
-                      scannerMode === 'manual'
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${scannerMode === 'manual'
                         ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
                         : 'text-gray-600'
-                    }`}
+                      }`}
                   >
                     <Search className="w-5 h-5" />
                     Manual Entry
@@ -613,6 +610,14 @@ useEffect(() => {
                 />
               </div>
 
+              <button
+                onClick={() => setShowScanner(true)}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
+              >
+                <ScanLine className="w-4 h-4" />
+                Scan Mode
+              </button>
+
               {/* Desktop Action Buttons */}
               <div className="hidden lg:flex items-center gap-2">
                 <button
@@ -623,26 +628,24 @@ useEffect(() => {
                 >
                   <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                 </button>
-                
+
                 <div className="flex bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl overflow-hidden p-0.5 shadow-sm border border-gray-200">
                   <button
                     onClick={() => setViewMode("list")}
-                    className={`p-2 rounded-lg transition-all ${
-                      viewMode === "list"
+                    className={`p-2 rounded-lg transition-all ${viewMode === "list"
                         ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
                         : "text-gray-600 hover:text-gray-900"
-                    }`}
+                      }`}
                     title="List View"
                   >
                     <Grid3x3 className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setViewMode("map")}
-                    className={`p-2 rounded-lg transition-all ${
-                      viewMode === "map"
+                    className={`p-2 rounded-lg transition-all ${viewMode === "map"
                         ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
                         : "text-gray-600 hover:text-gray-900"
-                    }`}
+                      }`}
                     title="Map View"
                   >
                     <MapPin className="w-4 h-4" />
@@ -700,7 +703,7 @@ useEffect(() => {
                   className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
                 />
               </div>
-              
+
             </div>
           </div>
 
@@ -727,22 +730,20 @@ useEffect(() => {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => setViewMode("list")}
-                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${
-                        viewMode === "list"
+                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${viewMode === "list"
                           ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
                           : "bg-white text-gray-700 border border-gray-200"
-                      }`}
+                        }`}
                     >
                       <Grid3x3 className="w-4 h-4" />
                       List
                     </button>
                     <button
                       onClick={() => setViewMode("map")}
-                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${
-                        viewMode === "map"
+                      className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${viewMode === "map"
                           ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
                           : "bg-white text-gray-700 border border-gray-200"
-                      }`}
+                        }`}
                     >
                       <MapPin className="w-4 h-4" />
                       Map
@@ -784,13 +785,7 @@ useEffect(() => {
               {search && <span className="text-gray-500"> (filtered)</span>}
             </p>
 
-            <button
-              onClick={() => setShowScanner(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
-            >
-              <ScanLine className="w-4 h-4" />
-              Scan Mode
-            </button>
+
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
@@ -835,7 +830,7 @@ useEffect(() => {
               <p className="text-sm text-gray-600">
                 Page <span className="font-bold text-indigo-600">{currentPage}</span> of {totalPages}
               </p>
-              
+
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
@@ -845,7 +840,7 @@ useEffect(() => {
                   <ChevronLeft className="w-4 h-4" />
                   Previous
                 </button>
-                
+
                 <div className="flex items-center gap-1">
                   {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                     let pageNum;
@@ -858,16 +853,15 @@ useEffect(() => {
                     } else {
                       pageNum = currentPage - 2 + i;
                     }
-                    
+
                     return (
                       <button
                         key={pageNum}
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`w-10 h-10 rounded-lg text-sm font-semibold transition-all ${
-                          currentPage === pageNum
+                        className={`w-10 h-10 rounded-lg text-sm font-semibold transition-all ${currentPage === pageNum
                             ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg'
                             : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
-                        }`}
+                          }`}
                       >
                         {pageNum}
                       </button>
@@ -890,7 +884,7 @@ useEffect(() => {
       )}
 
       {/* ============ MAP VIEW ============ */}
-   {/* Main Content - Map View */}
+      {/* Main Content - Map View */}
       {viewMode === "map" && (
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
           <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-r border-gray-200 overflow-y-auto bg-white p-3 sm:p-5 shadow-sm lg:absolute lg:left-0 lg:top-0 lg:bottom-0 lg:z-10">
@@ -898,16 +892,15 @@ useEffect(() => {
               <MapPin className="w-5 h-5 text-indigo-600" />
               Buildings ({filteredBuildings.length})
             </h3>
-            
+
             <div className="space-y-2 pb-4">
               {filteredBuildings.map((b) => (
                 <div
                   key={b.id}
-                  className={`flex items-center gap-3 cursor-pointer rounded-xl p-2 sm:p-3 transition-all ${
-                    highlightBuildingId === b.id
+                  className={`flex items-center gap-3 cursor-pointer rounded-xl p-2 sm:p-3 transition-all ${highlightBuildingId === b.id
                       ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
                       : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
-                  }`}
+                    }`}
                   onMouseEnter={() => setHighlightBuildingId(b.id)}
                   onMouseLeave={() => setHighlightBuildingId(null)}
                   onClick={() => setFocusBuildingId(b.id)}
@@ -934,13 +927,13 @@ useEffect(() => {
         </div>
       )}
 
-      <AIAssistant 
-        assets={assets} 
+      <AIAssistant
+        assets={assets}
         onNavigate={handleNavigateToAsset}
       />
     </div>
 
-    
+
   );
 }
 
@@ -998,7 +991,7 @@ function BuildingCard({ building, onShowMap }) {
           </h3>
         </div>
       </div>
-      
+
       <div className="p-4 flex-1 flex flex-col">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">

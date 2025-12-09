@@ -1,4 +1,4 @@
-// client/src/App.js - UPDATED WITH ASSET DETAILS ROUTE
+// client/src/App.js - UPDATED WITH GPS TRACKER ROUTE
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import LoginPage from "./components/LoginPage";
@@ -6,6 +6,7 @@ import DashboardView from "./components/DashboardView";
 import BuildingView from "./components/BuildingView";
 import BuildingAssetsPage from "./pages/BuildingAssetsPage";
 import AssetDetailsPage from "./pages/AssetDetailsPage";
+import GpsTrackerPage from "./pages/GpsTrackerPage";
 
 // Protected Route Component
 function ProtectedRoute({ children }) {
@@ -55,7 +56,7 @@ function App() {
           }
         />
 
-        {/* 📋 Asset Full Details Page - NEW ROUTE - Protected */}
+        {/* 📋 Asset Full Details Page - Protected */}
         <Route
           path="/asset/:assetId"
           element={
@@ -64,6 +65,16 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* 📍 GPS Tracker Page - For mobile devices to track assets */}
+        { <Route
+          path="/gps-tracker"
+          element={
+            <ProtectedRoute>
+              <GpsTrackerPage />
+            </ProtectedRoute>
+          }
+        /> }
 
         {/* Default redirect to login */}
         <Route path="/" element={<Navigate to="/login" replace />} />

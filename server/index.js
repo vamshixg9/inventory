@@ -56,7 +56,7 @@ if (require("fs").existsSync(clientBuildPath)) {
 
 // -------- Multer for Image Uploads --------
 const storage = multer.memoryStorage();
-const upload = multer({ 
+const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
@@ -102,7 +102,7 @@ app.post("/api/auth/login", async (req, res) => {
 
     const user = users[0];
     const token = generateToken();
-    
+
     activeSessions.set(token, {
       userId: user.user_id,
       name: user.name,
@@ -200,7 +200,7 @@ app.get("/api/assets", async (req, res) => {
         if (asset.image_url) imageUrls.push(asset.image_url);
         if (asset.image_url1) imageUrls.push(asset.image_url1);
       }
-      
+
       return {
         id: String(asset.id), // Ensure ID is string to preserve leading zeros
         name: asset.name,
@@ -209,6 +209,8 @@ app.get("/api/assets", async (req, res) => {
         floor: asset.floor,
         lat: asset.lat,
         lon: asset.lon,
+        latitude: asset.lat,   // Alias for GPS positioning
+        longitude: asset.lon,  // Alias for GPS positioning
         status: asset.status,
         notes: asset.notes,
         description: asset.description,
@@ -404,14 +406,106 @@ app.put("/api/assets/:id", async (req, res) => {
   }
 });
 
+// ===== GPS POSITIONING ENDPOINTS =====
+
+// Update single asset GPS coordinates (for mobile tracking)
+app.put("/api/assets/:id/gps", async (req, res) => {
+  try {
+    const assetId = req.params.id;
+    const { latitude, longitude, accuracy } = req.body;
+
+    if (latitude === undefined || longitude === undefined) {
+      return res.status(400).json({ error: "Latitude and longitude are required" });
+    }
+
+    const { data, error } = await supabase
+      .from("assets")
+      .update({
+        lat: latitude,
+        lon: longitude,
+        gps_accuracy: accuracy,
+        gps_updated_at: new Date().toISOString(),
+        last_updated: new Date().toISOString()
+      })
+      .eq("id", assetId)
+      .select("id, lat, lon")
+      .single();
+
+    if (error) {
+      console.error("Error updating GPS:", error);
+      return res.status(500).json({ error: "Failed to update GPS coordinates" });
+    }
+
+    console.log(`📍 GPS updated for asset ${assetId}: ${latitude}, ${longitude}`);
+    res.json({
+      success: true,
+      assetId,
+      latitude: data.lat,
+      longitude: data.lon,
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    console.error("Error updating GPS:", err);
+    res.status(500).json({ error: "Failed to update GPS coordinates" });
+  }
+});
+
+// Bulk update GPS coordinates (for batch tracking devices)
+app.post("/api/assets/gps/bulk", async (req, res) => {
+  try {
+    const { positions } = req.body;
+
+    if (!positions || !Array.isArray(positions)) {
+      return res.status(400).json({ error: "Positions array is required" });
+    }
+
+    const results = {
+      updated: [],
+      failed: []
+    };
+
+    for (const pos of positions) {
+      const { assetId, latitude, longitude, accuracy } = pos;
+
+      if (!assetId || latitude === undefined || longitude === undefined) {
+        results.failed.push({ assetId, error: "Missing required fields" });
+        continue;
+      }
+
+      const { error } = await supabase
+        .from("assets")
+        .update({
+          lat: latitude,
+          lon: longitude,
+          gps_accuracy: accuracy,
+          gps_updated_at: new Date().toISOString(),
+          last_updated: new Date().toISOString()
+        })
+        .eq("id", assetId);
+
+      if (error) {
+        results.failed.push({ assetId, error: error.message });
+      } else {
+        results.updated.push(assetId);
+      }
+    }
+
+    console.log(`📍 Bulk GPS update: ${results.updated.length} updated, ${results.failed.length} failed`);
+    res.json(results);
+  } catch (err) {
+    console.error("Error in bulk GPS update:", err);
+    res.status(500).json({ error: "Failed to update GPS coordinates" });
+  }
+});
+
 // Upload image to Supabase Storage
 app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res) => {
   try {
     const assetId = req.params.id;
     const photoType = req.body.photoType || 'full'; // Get photo type from request (full, closeup, qr)
-    
+
     console.log(`📸 Uploading ${photoType} photo for asset ${assetId}`);
-    
+
     if (!req.file) {
       return res.status(400).json({ error: "No image uploaded" });
     }
@@ -457,7 +551,7 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
       console.log('Current asset.image_urls:', asset.image_urls, 'Type:', typeof asset.image_urls);
       console.log('Current asset.image_url:', asset.image_url);
       console.log('Current asset.image_url1:', asset.image_url1);
-      
+
       if (asset.image_urls && Array.isArray(asset.image_urls) && asset.image_urls.length > 0) {
         existingUrls = asset.image_urls;
       } else if (asset.image_urls && typeof asset.image_urls === 'string') {
@@ -466,13 +560,13 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
           existingUrls = parsed;
         }
       }
-      
+
       // If image_urls is still empty, build from image_url and image_url1
       if (existingUrls.length === 0) {
         if (asset.image_url) existingUrls.push(asset.image_url);
         if (asset.image_url1) existingUrls.push(asset.image_url1);
       }
-      
+
       // Ensure existingUrls is always an array
       if (!Array.isArray(existingUrls)) {
         existingUrls = [];
@@ -483,12 +577,12 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
       if (asset.image_url) existingUrls.push(asset.image_url);
       if (asset.image_url1) existingUrls.push(asset.image_url1);
     }
-    
+
     console.log('Existing URLs before append:', existingUrls);
-    
+
     // Append new image URL to array
     const updatedUrls = [...existingUrls, imageUrl];
-    
+
     console.log('Updated URLs after append:', updatedUrls);
 
     // Determine the main image_url based on photo type
@@ -505,7 +599,7 @@ app.post("/api/assets/:id/upload-image", upload.single("image"), async (req, res
     // Update asset with new image URLs
     const { error: updateError } = await supabase
       .from("assets")
-      .update({ 
+      .update({
         image_url: mainImageUrl, // Main photo for asset listings
         image_urls: updatedUrls,
         last_updated: new Date().toISOString()
@@ -531,7 +625,7 @@ app.delete("/api/assets/:id/delete-image", async (req, res) => {
   try {
     const assetId = req.params.id;
     const { imageUrl } = req.body;
-    
+
     if (!imageUrl) {
       return res.status(400).json({ error: "No image URL provided" });
     }
@@ -563,7 +657,7 @@ app.delete("/api/assets/:id/delete-image", async (req, res) => {
 
     // Remove the image from the array
     const updatedUrls = currentUrls.filter(url => url !== imageUrl);
-    
+
     // Determine new main image_url
     let newMainImageUrl = asset.image_url;
     if (asset.image_url === imageUrl) {
@@ -576,12 +670,12 @@ app.delete("/api/assets/:id/delete-image", async (req, res) => {
       // Extract filename from URL
       const urlParts = imageUrl.split('/');
       const fileName = urlParts[urlParts.length - 1];
-      
+
       if (fileName && fileName.startsWith('asset-')) {
         const { error: deleteError } = await supabase.storage
           .from("asset-images")
           .remove([fileName]);
-        
+
         if (deleteError) {
           console.warn("Warning: Could not delete from storage:", deleteError.message);
         } else {
@@ -595,7 +689,7 @@ app.delete("/api/assets/:id/delete-image", async (req, res) => {
     // Update asset in database
     const { error: updateError } = await supabase
       .from("assets")
-      .update({ 
+      .update({
         image_url: newMainImageUrl,
         image_urls: updatedUrls,
         last_updated: new Date().toISOString()
@@ -609,15 +703,128 @@ app.delete("/api/assets/:id/delete-image", async (req, res) => {
 
     console.log(`✅ Image deleted from asset ${assetId}. Remaining: ${updatedUrls.length} images`);
 
-    res.json({ 
-      success: true, 
-      imageUrls: updatedUrls, 
+    res.json({
+      success: true,
+      imageUrls: updatedUrls,
       mainImageUrl: newMainImageUrl,
-      deletedUrl: imageUrl 
+      deletedUrl: imageUrl
     });
   } catch (err) {
     console.error("Error deleting image:", err);
     res.status(500).json({ error: "Failed to delete image" });
+  }
+});
+
+// -------- Real-Time GPS Tracking Endpoints --------
+
+// Update single asset GPS location (for mobile tracking)
+app.post("/api/assets/:id/gps", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { latitude, longitude, accuracy, timestamp } = req.body;
+
+    if (latitude === undefined || longitude === undefined) {
+      return res.status(400).json({ error: "latitude and longitude are required" });
+    }
+
+    console.log(`📍 GPS update for ${id}: lat=${latitude}, lon=${longitude}`);
+
+    const { error } = await supabase
+      .from('assets')
+      .update({
+        lat: latitude,
+        lon: longitude
+      })
+      .eq('id', id);
+
+    if (error) {
+      console.error(`❌ GPS update failed for ${id}:`, error.message);
+      return res.status(500).json({ error: error.message });
+    }
+
+    console.log(`✅ GPS updated for asset ${id}`);
+    res.json({ success: true, assetId: id, latitude, longitude });
+  } catch (err) {
+    console.error("Error updating GPS:", err);
+    res.status(500).json({ error: "Failed to update GPS coordinates" });
+  }
+});
+
+// Bulk GPS update (for multiple assets or batch updates)
+app.post("/api/assets/bulk-gps-update", async (req, res) => {
+  try {
+    const { updates } = req.body;
+
+    if (!updates || !Array.isArray(updates)) {
+      return res.status(400).json({ error: "updates array is required" });
+    }
+
+    console.log(`📍 Bulk GPS update: ${updates.length} assets`);
+
+    const results = { success: 0, failed: 0, errors: [] };
+
+    for (const update of updates) {
+      const { id, latitude, longitude } = update;
+
+      if (!id || latitude === undefined || longitude === undefined) {
+        results.failed++;
+        results.errors.push({ id, error: "Missing required fields" });
+        continue;
+      }
+
+      const { error } = await supabase
+        .from('assets')
+        .update({ lat: latitude, lon: longitude })
+        .eq('id', id);
+
+      if (error) {
+        results.failed++;
+        results.errors.push({ id, error: error.message });
+      } else {
+        results.success++;
+      }
+    }
+
+    console.log(`✅ Bulk GPS update: ${results.success} success, ${results.failed} failed`);
+    res.json(results);
+  } catch (err) {
+    console.error("Error in bulk GPS update:", err);
+    res.status(500).json({ error: "Failed to update GPS coordinates" });
+  }
+});
+
+// Get assets with recent GPS updates (for tracking dashboard)
+app.get("/api/assets/gps-tracked", async (req, res) => {
+  try {
+    const { building, floor } = req.query;
+
+    let query = supabase
+      .from('assets')
+      .select('id, name, building, floor, room, lat, lon')
+      .not('lat', 'is', null)
+      .not('lon', 'is', null);
+
+    if (building) query = query.eq('building', building);
+    if (floor) query = query.eq('floor', floor);
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    const assets = data.map(a => ({
+      id: a.id,
+      name: a.name,
+      building: a.building,
+      floor: a.floor,
+      room: a.room,
+      latitude: a.lat,
+      longitude: a.lon
+    }));
+
+    res.json(assets);
+  } catch (err) {
+    console.error("Error fetching GPS-tracked assets:", err);
+    res.status(500).json({ error: "Failed to fetch GPS-tracked assets" });
   }
 });
 
@@ -677,7 +884,7 @@ app.get("/api/buildings/:id", async (req, res) => {
       .order("display_order");
 
     building.images = images || [];
-    
+
     console.log(`✅ Fetched building ${id} with ${building.images.length} images`);
     res.json(building);
   } catch (err) {
@@ -882,8 +1089,8 @@ console.log("✅ Building endpoints loaded");
 
 // Health check
 app.get("/api/health", (req, res) => {
-  res.json({ 
-    status: "healthy", 
+  res.json({
+    status: "healthy",
     timestamp: new Date().toISOString(),
     database: "supabase",
     sessions: activeSessions.size

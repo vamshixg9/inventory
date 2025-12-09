@@ -4,6 +4,7 @@ import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
 import { motion, AnimatePresence } from "framer-motion";
+import { printAssetPDF } from '../utils/printAsset';
 import {
   LayoutGrid,
   List,
@@ -665,8 +666,8 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   const [justCompleted, setJustCompleted] = useState(false); // Track if completed in THIS session
 
   // Use image_urls array if available, fallback to single image_url
-  const assetImages = asset.image_urls && asset.image_urls.length > 0 
-    ? asset.image_urls 
+  const assetImages = asset.image_urls && asset.image_urls.length > 0
+    ? asset.image_urls
     : (asset.image_url ? [asset.image_url] : []);
   const placeholderImage = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=600&h=400&fit=crop';
   const displayImages = assetImages.length > 0 ? assetImages : [placeholderImage];
@@ -739,63 +740,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   };
 
   const handlePrintPDF = () => {
-    const printContent = `
-      <html>
-      <head>
-        <title>Asset: ${asset.name}</title>
-        <style>
-          body { font-family: Arial, sans-serif; padding: 20px; }
-          h1 { color: #4f46e5; }
-          .section { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
-          .label { font-weight: bold; color: #666; font-size: 12px; }
-          .value { font-size: 14px; margin-top: 4px; }
-          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        </style>
-      </head>
-      <body>
-        <h1>Asset Report</h1>
-        <div class="section">
-          <div class="label">Asset Number (資産番号)</div>
-          <div class="value">${String(asset.id)}</div>
-        </div>
-        <div class="section">
-          <div class="label">Product Name (品名)</div>
-          <div class="value">${asset.name}</div>
-        </div>
-        <div class="grid">
-          <div class="section">
-            <div class="label">Building</div>
-            <div class="value">${asset.building}</div>
-          </div>
-          <div class="section">
-            <div class="label">Floor</div>
-            <div class="value">${asset.floor}</div>
-          </div>
-          <div class="section">
-            <div class="label">Room</div>
-            <div class="value">${asset.room}</div>
-          </div>
-          <div class="section">
-            <div class="label">User (使用者名)</div>
-            <div class="value">${asset.user || 'Unassigned'}</div>
-          </div>
-        </div>
-        <div class="section">
-          <div class="label">Notes</div>
-          <div class="value">${asset.notes || 'No notes'}</div>
-        </div>
-        <div class="section">
-          <div class="label">Last Updated</div>
-          <div class="value">${new Date(asset.last_updated).toLocaleDateString()}</div>
-        </div>
-        <p style="margin-top: 30px; font-size: 10px; color: #999;">Generated: ${new Date().toLocaleString()}</p>
-      </body>
-      </html>
-    `;
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(printContent);
-    printWindow.document.close();
-    printWindow.print();
+    printAssetPDF(asset);
   };
 
   const handleViewFullDetails = () => {
@@ -972,9 +917,9 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
 
             {/* RIGHT: Information */}
             <div className="flex flex-col gap-1.5 md:gap-2">
-              
-              
-              
+
+
+
 
               {/* 4. User */}
               <div className="bg-purple-50 rounded-lg p-1.5 md:p-2 border border-purple-200">
@@ -1048,18 +993,18 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                     let history = [];
                     try {
                       if (asset.change_history) {
-                        history = typeof asset.change_history === 'string' 
-                          ? JSON.parse(asset.change_history) 
+                        history = typeof asset.change_history === 'string'
+                          ? JSON.parse(asset.change_history)
                           : asset.change_history;
                       }
                     } catch (e) {
                       history = [];
                     }
-                    
+
                     if (!Array.isArray(history) || history.length === 0) {
                       return <p className="text-[10px] text-gray-500 italic">No changes recorded</p>;
                     }
-                    
+
                     return history.slice(0, 2).map((change, idx) => {
                       const dateStr = new Date(change.date).toLocaleString('ja-JP', {
                         month: '2-digit',
@@ -1067,7 +1012,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                         hour: '2-digit',
                         minute: '2-digit'
                       });
-                      
+
                       return (
                         <div key={idx} className="text-[10px] text-gray-700">
                           <span className="text-gray-500">{dateStr}</span> - <span className="font-medium text-indigo-600">{change.user}</span>: {change.changes}

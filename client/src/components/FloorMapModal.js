@@ -1,6 +1,6 @@
 // client/src/components/FloorMapModal.js - IMPROVED ASSET VISIBILITY & ORGANIZATION
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building, CheckCircle, RotateCcw, Navigation, RefreshCw, Wifi } from "lucide-react";
+import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building, CheckCircle, RotateCcw, Navigation, RefreshCw, Wifi, ScanLine } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
@@ -11,10 +11,10 @@ const ROOMS_1F = [
   { id: "101", name: "試料測定室", coordinates: "10,180 75,180 75,290 10,290", category: "office" },
   { id: "102", name: "廊下", coordinates: "10,100 75,100 75,175 10,175", category: "circulation" },
   { id: "103", name: "X線実験準備室", coordinates: "10,10 75,10 75,95 10,95", category: "office" },
-  
+
   // Main vertical corridor
   { id: "hallway-main-1f", name: "廊下", coordinates: "80,10 110,10 110,290 80,290", category: "circulation" },
-  
+
   // Center-left column - Bottom to Top
   { id: "104", name: "NMR室", coordinates: "115,180 185,180 185,290 115,290", category: "office" },
   { id: "105", name: "天秤室", coordinates: "115,138 185,138 185,175 115,175", category: "office" },
@@ -22,20 +22,20 @@ const ROOMS_1F = [
   { id: "107", name: "測定室", coordinates: "115,75 185,75 185,98 115,98", category: "office" },
   { id: "stairs-1-1f", name: "階段", coordinates: "115,40 150,40 150,70 115,70", category: "utility" },
   { id: "toilets-1f", name: "便所", coordinates: "155,10 185,10 185,70 155,70", category: "utility" },
-  
+
   // Center column - Bottom to Top (larger rooms)
   { id: "108", name: "実験室", coordinates: "190,180 305,180 305,290 190,290", category: "office" },
   { id: "109", name: "クリーン控室", coordinates: "190,103 305,103 305,175 190,175", category: "office" },
   { id: "110", name: "リフレッシュコーナー", coordinates: "190,75 305,75 305,98 190,98", category: "common" },
   { id: "111", name: "化学準備室", coordinates: "190,10 305,10 305,70 190,70", category: "office" },
-  
+
   // Center-right column - Bottom to Top
   { id: "112", name: "実験・計算室", coordinates: "310,180 395,180 395,290 310,290", category: "office" },
   { id: "113", name: "ドラフト室", coordinates: "310,138 395,138 395,175 310,175", category: "office" },
   { id: "114", name: "機器分析室", coordinates: "310,103 395,103 395,133 310,133", category: "office" },
   { id: "115", name: "試料調整室", coordinates: "310,75 395,75 395,98 310,98", category: "office" },
   { id: "116", name: "恒温・恒湿室", coordinates: "310,10 395,10 395,70 310,70", category: "office" },
-  
+
   // Far right column - Bottom to Top (larger bottom room)
   { id: "117", name: "有機合成実験室", coordinates: "400,138 490,138 490,290 400,290", category: "office" },
   { id: "118", name: "会議・応接室", coordinates: "400,103 490,103 490,133 400,133", category: "office" },
@@ -84,7 +84,7 @@ const CATEGORY_COLORS = {
 };
 
 // Helper functions
-const parseCoords = (coordinates) => 
+const parseCoords = (coordinates) =>
   coordinates.split(' ').map(p => {
     const [x, y] = p.split(',').map(Number);
     return { x, y };
@@ -181,19 +181,19 @@ function LayoutMap({
       if (isCurrentZoomedRoom) {
         // 🔍 Zoomed-in: Use GPS positions when available, grid for others
         const availablePositions = [];
-        
+
         // First, add GPS-positioned assets
         gpsPositions.forEach(gp => {
           availablePositions.push({ x: gp.x, y: gp.y, assetId: gp.assetId, hasGps: true });
         });
-        
+
         // Calculate grid for remaining assets
         const gridAssetCount = Math.min(assetsNeedingGrid, 60);
         if (gridAssetCount > 0) {
           const aspectRatio = bounds.width / bounds.height;
           let cols = Math.ceil(Math.sqrt(gridAssetCount * aspectRatio));
           let rows = Math.ceil(gridAssetCount / cols);
-          
+
           const margin = Math.min(bounds.width, bounds.height) * 0.15;
           const width = bounds.width - 2 * margin;
           const height = bounds.height - 2 * margin;
@@ -221,13 +221,13 @@ function LayoutMap({
         const visibleCount = Math.min(roomAssets.length, maxCount);
 
         const availablePositions = [];
-        
+
         // Add GPS positions first (limited to visible count)
         const visibleGps = gpsPositions.slice(0, visibleCount);
         visibleGps.forEach(gp => {
           availablePositions.push({ x: gp.x, y: gp.y, assetId: gp.assetId, hasGps: true });
         });
-        
+
         // Fill remaining slots with grid positions
         const remainingSlots = visibleCount - visibleGps.length;
         if (remainingSlots > 0) {
@@ -355,7 +355,7 @@ function LayoutMap({
                     // Check if this asset has a GPS position, otherwise use grid
                     let pos;
                     let hasGpsPosition = false;
-                    
+
                     if (useGpsPositioning && gpsPositionMap[asset.id]) {
                       pos = gpsPositionMap[asset.id];
                       hasGpsPosition = true;
@@ -363,7 +363,7 @@ function LayoutMap({
                       pos = gridPositions[gridIndex];
                       if (pos) gridIndex++;
                     }
-                    
+
                     if (!pos) return null;
 
                     const isAssetSelected = selectedAssetId === asset.id;
@@ -404,15 +404,15 @@ function LayoutMap({
                           className="group-hover/asset:stroke-cyan-300 transition-all"
                           style={{ filter: isCurrentZoomedRoom ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' : 'none' }}
                         />
-                        {isCurrentZoomedRoom && roomAssets.length <= 40 &&(
+                        {isCurrentZoomedRoom && roomAssets.length <= 40 && (
                           <text
                             x={pos.x}
                             y={pos.y + (assetRadius + 12) / currentScale}
                             textAnchor="middle"
                             className="fill-gray-200 pointer-events-none font-medium"
-                            style={{ 
-                              fontSize: Math.max(1.5,Math.min(3, 3 / currentScale, 40 / roomAssets.length) // ✅ adaptive font size
-      ),
+                            style={{
+                              fontSize: Math.max(1.5, Math.min(3, 3 / currentScale, 40 / roomAssets.length) // ✅ adaptive font size
+                              ),
                               textShadow: '0 1px 2px rgba(0,0,0,0.5)'
                             }}
                           >
@@ -420,7 +420,7 @@ function LayoutMap({
                           </text>
                         )}
 
-                        
+
                       </g>
                     );
                   })}
@@ -436,7 +436,7 @@ function LayoutMap({
 
 
 // Room/Asset Info Panel - Shows room list or selected asset details
-function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, onAssetUpdate, showNotification }) {
+function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, onAssetUpdate, showNotification, onRequestScan }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [inventoryStatus, setInventoryStatus] = useState(selectedAsset?.inventory_status || 'pending');
   const [updating, setUpdating] = useState(false);
@@ -526,8 +526,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   const filteredAssets = useMemo(() => {
     if (!searchTerm.trim()) return assets;
     const term = searchTerm.toLowerCase();
-    return assets.filter(a => 
-      a.name.toLowerCase().includes(term) || 
+    return assets.filter(a =>
+      a.name.toLowerCase().includes(term) ||
       a.id.toLowerCase().includes(term)
     );
   }, [assets, searchTerm]);
@@ -535,7 +535,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   // Show asset details if an asset is selected
   if (selectedAsset) {
     const categoryInfo = room ? CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' } : null;
-    
+
     return (
       <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white overflow-y-auto">
         {/* Back button */}
@@ -573,11 +573,10 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
 
           {/* Inventory Status Badge */}
           <div className="flex items-center gap-2">
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-              inventoryStatus === 'completed' 
-                ? 'bg-green-500/20 text-green-400 border border-green-500/30' 
-                : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-            }`}>
+            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
+              ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+              : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+              }`}>
               {inventoryStatus === 'completed' ? '✓ Inventory Completed' : '⏳ Inventory Pending'}
             </span>
           </div>
@@ -585,20 +584,41 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
           {/* Inventory Action Buttons */}
           <div className="flex flex-col gap-2">
             {inventoryStatus !== 'completed' && (
-              <button
-                onClick={handleInventoryComplete}
-                disabled={updating}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-              >
-                {updating ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                ) : (
-                  <CheckCircle className="w-4 h-4" />
-                )}
-                Mark Completed
-              </button>
+              <>
+                <button
+                  onClick={() => onRequestScan((code) => {
+                    // Check if scanned code matches asset ID (case-insensitive)
+                    // Also check if scanned code is in URL format or raw ID
+                    const normalizedCode = code.trim().toLowerCase();
+                    const assetId = selectedAsset.id.toLowerCase();
+
+                    if (normalizedCode === assetId || normalizedCode.includes(assetId)) {
+                      handleInventoryComplete();
+                      return true;
+                    }
+                    return false;
+                  })}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-all shadow-lg mb-2"
+                >
+                  <ScanLine className="w-4 h-4" />
+                  Scan to Verify
+                </button>
+
+                <button
+                  onClick={handleInventoryComplete}
+                  disabled={updating}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+                >
+                  {updating ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <CheckCircle className="w-4 h-4" />
+                  )}
+                  Mark Completed (Manual)
+                </button>
+              </>
             )}
-            
+
             {inventoryStatus === 'completed' && (
               <button
                 onClick={handleUndoInventory}
@@ -627,7 +647,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
           {categoryInfo && (
             <div className="bg-gray-900 rounded-lg p-3 border border-gray-700">
               <p className="text-xs text-gray-400 mb-1">Room Category</p>
-              <span style={{backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs font-medium">
+              <span style={{ backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs font-medium">
                 {categoryInfo.label}
               </span>
             </div>
@@ -670,13 +690,13 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   }
 
   const categoryInfo = CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' };
-  
+
   return (
     <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white">
       <div>
         <h2 className="text-xl sm:text-2xl font-bold truncate">{room.name}</h2>
         <p className="text-xs sm:text-sm text-gray-400 mt-1">
-          Category: <span style={{backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
+          Category: <span style={{ backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
         </p>
       </div>
 
@@ -705,14 +725,14 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
             {filteredAssets.length}
           </span>
         </h4>
-        
+
         {filteredAssets.length > 0 ? (
           <ul className="space-y-2 overflow-y-auto pr-2 flex-1 custom-scrollbar">
             {filteredAssets.map(asset => {
               const inventoryStatusColor = asset.inventory_status === 'completed' ? 'bg-green-500' : 'bg-orange-500';
               return (
-                <li 
-                  key={asset.id} 
+                <li
+                  key={asset.id}
                   onClick={() => onAssetSelect(asset)}
                   className="text-gray-400 text-xs sm:text-sm p-2 sm:p-3 bg-gray-900/50 rounded-lg border border-gray-700 hover:border-blue-600 hover:bg-gray-900/70 transition-all cursor-pointer flex items-start gap-2 sm:gap-3"
                 >
@@ -778,14 +798,78 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
   const [inventoryFilter, setInventoryFilter] = useState("all"); // all, Verified, Unverified
   const [notification, setNotification] = useState(null);
-  
+
   // GPS Positioning State
   const [useGpsPositioning, setUseGpsPositioning] = useState(false);
   const [realtimeEnabled, setRealtimeEnabled] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
   const pollingIntervalRef = React.useRef(null);
 
+  // Scanner State
+  const [showScanner, setShowScanner] = useState(false);
+  const [scanCallback, setScanCallback] = useState(null);
+  const html5QrCodeRef = React.useRef(null);
+
   const hasLayout = buildingName === "High Throughput Building" && (selectedFloor === "1F" || selectedFloor === "2F");
+
+  // Scanner Functions
+  const startScanner = async () => {
+    try {
+      const { Html5Qrcode } = await import('html5-qrcode');
+      html5QrCodeRef.current = new Html5Qrcode("floor-qr-reader");
+
+      await html5QrCodeRef.current.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => {
+          if (scanCallback) {
+            const success = scanCallback(decodedText);
+            if (success) {
+              stopScanner();
+              setShowScanner(false);
+              showNotification("✅ Asset Verified Successfully!", "success");
+            } else {
+              showNotification("❌ Incorrect Asset Code", "error");
+            }
+          }
+        },
+        () => { } // Ignore errors
+      );
+    } catch (err) {
+      console.error("Scanner error:", err);
+      showNotification("Camera error - check permissions", "error");
+    }
+  };
+
+  const stopScanner = async () => {
+    if (html5QrCodeRef.current) {
+      try {
+        if (html5QrCodeRef.current.isScanning) {
+          await html5QrCodeRef.current.stop();
+        }
+        html5QrCodeRef.current.clear();
+      } catch (e) {
+        console.error("Stop scanner error", e);
+      }
+      html5QrCodeRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    if (showScanner) {
+      startScanner();
+    } else {
+      stopScanner();
+    }
+    return () => {
+      stopScanner();
+    };
+  }, [showScanner]);
+
+  const handleRequestScan = (callback) => {
+    setScanCallback(() => callback);
+    setShowScanner(true);
+  };
 
   // Show notification helper
   const showNotification = (message, type = "info") => {
@@ -795,7 +879,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
   // Handle asset update from inventory actions
   const handleAssetUpdate = (updatedAsset) => {
-    setAssets(prevAssets => 
+    setAssets(prevAssets =>
       prevAssets.map(a => a.id === updatedAsset.id ? updatedAsset : a)
     );
     setSelectedAsset(updatedAsset);
@@ -804,13 +888,13 @@ export default function FloorMapModal({ buildingName, onClose }) {
   // Fetch assets function (for initial load and polling)
   const fetchAssets = useCallback(async () => {
     if (!buildingName) return;
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/assets?building=${encodeURIComponent(buildingName)}`);
       const data = await response.json();
       setAssets(data || []);
       setLastUpdate(new Date());
-      
+
       // Set floor on initial load
       if (loading) {
         const floors = [...new Set(data.map(a => a.floor))].sort();
@@ -834,7 +918,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
       pollingIntervalRef.current = setInterval(() => {
         fetchAssets();
       }, 5000); // Poll every 5 seconds
-      
+
       return () => {
         if (pollingIntervalRef.current) {
           clearInterval(pollingIntervalRef.current);
@@ -869,14 +953,14 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
   const floorAssets = useMemo(() => {
     let filtered = assets.filter(a => a.floor === selectedFloor);
-    
+
     // Apply inventory filter
     if (inventoryFilter === "Verified") {
       filtered = filtered.filter(a => a.inventory_status === "completed");
     } else if (inventoryFilter === "Unverified") {
       filtered = filtered.filter(a => a.inventory_status !== "completed");
     }
-    
+
     return filtered;
   }, [assets, selectedFloor, inventoryFilter]);
 
@@ -921,11 +1005,10 @@ export default function FloorMapModal({ buildingName, onClose }) {
             initial={{ opacity: 0, y: -50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -50 }}
-            className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-[60] px-6 py-3 rounded-xl shadow-2xl text-white font-medium ${
-              notification.type === 'success' ? 'bg-green-500' :
+            className={`fixed top-4 left-1/2 transform -translate-x-1/2 z-[60] px-6 py-3 rounded-xl shadow-2xl text-white font-medium ${notification.type === 'success' ? 'bg-green-500' :
               notification.type === 'error' ? 'bg-red-500' :
-              'bg-blue-500'
-            }`}
+                'bg-blue-500'
+              }`}
           >
             {notification.message}
           </motion.div>
@@ -949,38 +1032,35 @@ export default function FloorMapModal({ buildingName, onClose }) {
               <p className="text-indigo-100 text-xs sm:text-sm hidden sm:block">Interactive Floor Map</p>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
             {/* Inventory Filter Buttons */}
             <div className="hidden sm:flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setInventoryFilter("all")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  inventoryFilter === "all" 
-                    ? "bg-white text-indigo-700 shadow-md" 
-                    : "text-white hover:bg-white/20"
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${inventoryFilter === "all"
+                  ? "bg-white text-indigo-700 shadow-md"
+                  : "text-white hover:bg-white/20"
+                  }`}
               >
                 All
               </button>
               <button
                 onClick={() => setInventoryFilter("Verified")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                  inventoryFilter === "Verified" 
-                    ? "bg-green-500 text-white shadow-md" 
-                    : "text-white hover:bg-white/20"
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Verified"
+                  ? "bg-green-500 text-white shadow-md"
+                  : "text-white hover:bg-white/20"
+                  }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-green-400"></div>
                 <span>Verified</span>
               </button>
               <button
                 onClick={() => setInventoryFilter("Unverified")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${
-                  inventoryFilter === "Unverified" 
-                    ? "bg-orange-500 text-white shadow-md" 
-                    : "text-white hover:bg-white/20"
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Unverified"
+                  ? "bg-orange-500 text-white shadow-md"
+                  : "text-white hover:bg-white/20"
+                  }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
                 <span>Unverified</span>
@@ -992,11 +1072,10 @@ export default function FloorMapModal({ buildingName, onClose }) {
               <button
                 onClick={() => setUseGpsPositioning(!useGpsPositioning)}
                 title={useGpsPositioning ? "Disable GPS positioning" : "Enable GPS positioning"}
-                className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${
-                  useGpsPositioning 
-                    ? "bg-blue-500 text-white shadow-md" 
-                    : "text-white hover:bg-white/20"
-                }`}
+                className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${useGpsPositioning
+                  ? "bg-blue-500 text-white shadow-md"
+                  : "text-white hover:bg-white/20"
+                  }`}
               >
                 <Navigation className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">GPS</span>
@@ -1004,11 +1083,10 @@ export default function FloorMapModal({ buildingName, onClose }) {
               <button
                 onClick={toggleRealtime}
                 title={realtimeEnabled ? "Disable real-time updates" : "Enable real-time updates (5s)"}
-                className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${
-                  realtimeEnabled 
-                    ? "bg-green-500 text-white shadow-md animate-pulse" 
-                    : "text-white hover:bg-white/20"
-                }`}
+                className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${realtimeEnabled
+                  ? "bg-green-500 text-white shadow-md animate-pulse"
+                  : "text-white hover:bg-white/20"
+                  }`}
               >
                 <Wifi className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">Live</span>
@@ -1030,7 +1108,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
                 <span className="font-medium truncate max-w-[80px] sm:max-w-none">{selectedFloor}</span>
                 <ChevronDown className={`w-4 h-4 transition-transform ${floorDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
-              
+
               <AnimatePresence>
                 {floorDropdownOpen && (
                   <motion.div
@@ -1048,9 +1126,8 @@ export default function FloorMapModal({ buildingName, onClose }) {
                           setSelectedRoomId(null);
                           setSelectedAsset(null);
                         }}
-                        className={`w-full text-left px-4 py-2 hover:bg-blue-50 transition-colors text-sm sm:text-base ${
-                          selectedFloor === floor ? 'bg-blue-100 text-blue-700 font-medium' : 'text-gray-700'
-                        }`}
+                        className={`w-full text-left px-4 py-2 hover:bg-blue-50 transition-colors text-sm sm:text-base ${selectedFloor === floor ? 'bg-blue-100 text-blue-700 font-medium' : 'text-gray-700'
+                          }`}
                       >
                         {floor}
                       </button>
@@ -1059,7 +1136,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
                 )}
               </AnimatePresence>
             </div>
-            
+
             <button
               onClick={onClose}
               className="bg-white/20 hover:bg-white/30 text-white p-2 rounded-xl transition-all"
@@ -1104,14 +1181,15 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
           {/* Room/Asset Info Panel */}
           <div className="w-full lg:w-96 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-700 overflow-y-auto max-h-[40vh] lg:max-h-none p-2 sm:p-4">
-            <RoomAssetPanel 
-              room={selectedRoom} 
+            <RoomAssetPanel
+              room={selectedRoom}
               assets={roomAssets}
               selectedAsset={selectedAsset}
               onAssetSelect={handleAssetClick}
               onBack={handleBackToRoom}
               onAssetUpdate={handleAssetUpdate}
               showNotification={showNotification}
+              onRequestScan={handleRequestScan}
             />
           </div>
         </div>
@@ -1149,6 +1227,34 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </p>
         </div>
       </motion.div>
+
+      {/* Scanner Overlay */}
+      <AnimatePresence>
+        {showScanner && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] bg-black bg-opacity-90 flex flex-col items-center justify-center p-4"
+          >
+            <div className="bg-white rounded-2xl overflow-hidden w-full max-w-md relative shadow-2xl">
+              <button
+                onClick={() => setShowScanner(false)}
+                className="absolute top-4 right-4 z-10 bg-black/50 text-white p-2 rounded-full hover:bg-black/70 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              <div className="p-6 bg-gray-900 text-center">
+                <h3 className="text-xl font-bold text-white mb-2">Scan Asset Code</h3>
+                <p className="text-gray-400 text-sm">Align the QR code/barcode within the frame</p>
+              </div>
+
+              <div id="floor-qr-reader" className="bg-black w-full" style={{ minHeight: '300px' }}></div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

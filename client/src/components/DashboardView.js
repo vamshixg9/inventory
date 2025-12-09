@@ -75,7 +75,7 @@ export default function DashboardView() {
   const fetchBuildings = useCallback(async () => {
     try {
       const res = await axios.get(`${API_BASE_URL}/buildings`);
-      
+
       // Transform to match existing format
       const transformedBuildings = (res.data || []).map((building) => ({
         id: `b-${building.id}`,
@@ -87,7 +87,7 @@ export default function DashboardView() {
         desc: building.description || `Contains ${building.total_assets || 0} assets across multiple rooms and floors.`,
         image: building.primary_image_url || building.images?.[0]?.image_url || 'images/istockSPring.jpg',
       }));
-      
+
       setBuildings(transformedBuildings);
     } catch (err) {
       console.error("Error fetching buildings:", err);
@@ -99,7 +99,7 @@ export default function DashboardView() {
   // Fallback: Generate buildings from assets (backup method)
   const generateBuildingsFromAssets = useCallback(() => {
     if (assets.length === 0) return;
-    
+
     const grouped = assets.reduce((acc, asset) => {
       const key = asset.building || "Unknown Building";
       if (!acc[key]) acc[key] = [];
@@ -122,14 +122,14 @@ export default function DashboardView() {
         image: 'images/istockSPring.jpg',
       };
     });
-    
+
     setBuildings(generatedBuildings);
   }, [assets]);
 
-useEffect(() => {
-  fetchAssets();
-  fetchBuildings();
-}, [fetchAssets, fetchBuildings]);
+  useEffect(() => {
+    fetchAssets();
+    fetchBuildings();
+  }, [fetchAssets, fetchBuildings]);
 
   // Notification Handler
   const showNotification = (message, type = "info") => {
@@ -283,7 +283,7 @@ useEffect(() => {
   }, [showScanner, scannerMode, scanSuccess]);
 
   // Buildings Data Processing
-  
+
 
   // Filtered Buildings
   const filteredBuildings = useMemo(() => {
@@ -361,10 +361,10 @@ useEffect(() => {
             className="fixed top-4 left-1/2 -translate-x-1/2 z-[99999]"
           >
             <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${notification.type === "success"
-                ? "bg-gradient-to-r from-green-500 to-emerald-500"
-                : notification.type === "error"
-                  ? "bg-gradient-to-r from-red-500 to-pink-500"
-                  : "bg-gradient-to-r from-blue-500 to-indigo-500"
+              ? "bg-gradient-to-r from-green-500 to-emerald-500"
+              : notification.type === "error"
+                ? "bg-gradient-to-r from-red-500 to-pink-500"
+                : "bg-gradient-to-r from-blue-500 to-indigo-500"
               } text-white font-semibold min-w-[280px] justify-center`}>
               {notification.type === "success" && <CheckCircle2 className="w-5 h-5" />}
               {notification.type === "error" && <AlertCircle className="w-5 h-5" />}
@@ -416,8 +416,8 @@ useEffect(() => {
                   <button
                     onClick={() => handleScannerModeChange('camera')}
                     className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${scannerMode === 'camera'
-                        ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
-                        : 'text-gray-600'
+                      ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
+                      : 'text-gray-600'
                       }`}
                   >
                     <Camera className="w-5 h-5" />
@@ -426,8 +426,8 @@ useEffect(() => {
                   <button
                     onClick={() => handleScannerModeChange('manual')}
                     className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold transition-all ${scannerMode === 'manual'
-                        ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
-                        : 'text-gray-600'
+                      ? 'bg-white text-indigo-600 shadow-lg shadow-indigo-100'
+                      : 'text-gray-600'
                       }`}
                   >
                     <Search className="w-5 h-5" />
@@ -580,12 +580,7 @@ useEffect(() => {
                 <h1 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
                   SPring-8
                 </h1>
-                {lastUpdated && (
-                  <div className="hidden sm:flex items-center gap-1 text-xs text-gray-500 mt-0.5">
-                    <Clock className="w-3 h-3" />
-                    <span>{lastUpdated.toLocaleTimeString()}</span>
-                  </div>
-                )}
+
               </motion.div>
 
               {/* Desktop Stats */}
@@ -633,8 +628,8 @@ useEffect(() => {
                   <button
                     onClick={() => setViewMode("list")}
                     className={`p-2 rounded-lg transition-all ${viewMode === "list"
-                        ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
-                        : "text-gray-600 hover:text-gray-900"
+                      ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
+                      : "text-gray-600 hover:text-gray-900"
                       }`}
                     title="List View"
                   >
@@ -643,8 +638,8 @@ useEffect(() => {
                   <button
                     onClick={() => setViewMode("map")}
                     className={`p-2 rounded-lg transition-all ${viewMode === "map"
-                        ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
-                        : "text-gray-600 hover:text-gray-900"
+                      ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md"
+                      : "text-gray-600 hover:text-gray-900"
                       }`}
                     title="Map View"
                   >
@@ -687,8 +682,8 @@ useEffect(() => {
           <div className="md:hidden grid grid-cols-4 gap-2 mt-3">
             <CompactStat icon={<Package />} value={totalAssets} label="Assets" color="blue" isMobile />
             <CompactStat icon={<Building2 />} value={buildings.length} label="Buildings" color="purple" isMobile />
-            <CompactStat icon={<Activity />} value={verificationPendingCount} label="Verified" color="green" isMobile />
-            <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="Unverified" color="orange" isMobile />
+            <CompactStat icon={<Activity />} value={verificationPendingCount} label="棚卸済" color="green" isMobile />
+            <CompactStat icon={<ShieldAlert />} value={maintenanceAssetCount} label="未棚卸" color="orange" isMobile />
           </div>
 
           {/* Mobile Search */}
@@ -731,8 +726,8 @@ useEffect(() => {
                     <button
                       onClick={() => setViewMode("list")}
                       className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${viewMode === "list"
-                          ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
-                          : "bg-white text-gray-700 border border-gray-200"
+                        ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
+                        : "bg-white text-gray-700 border border-gray-200"
                         }`}
                     >
                       <Grid3x3 className="w-4 h-4" />
@@ -741,8 +736,8 @@ useEffect(() => {
                     <button
                       onClick={() => setViewMode("map")}
                       className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm ${viewMode === "map"
-                          ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
-                          : "bg-white text-gray-700 border border-gray-200"
+                        ? "bg-gradient-to-r from-indigo-600 to-purple-600 text-white"
+                        : "bg-white text-gray-700 border border-gray-200"
                         }`}
                     >
                       <MapPin className="w-4 h-4" />
@@ -859,8 +854,8 @@ useEffect(() => {
                         key={pageNum}
                         onClick={() => setCurrentPage(pageNum)}
                         className={`w-10 h-10 rounded-lg text-sm font-semibold transition-all ${currentPage === pageNum
-                            ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg'
-                            : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg'
+                          : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
                           }`}
                       >
                         {pageNum}
@@ -898,8 +893,8 @@ useEffect(() => {
                 <div
                   key={b.id}
                   className={`flex items-center gap-3 cursor-pointer rounded-xl p-2 sm:p-3 transition-all ${highlightBuildingId === b.id
-                      ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
-                      : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
+                    ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
+                    : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
                     }`}
                   onMouseEnter={() => setHighlightBuildingId(b.id)}
                   onMouseLeave={() => setHighlightBuildingId(null)}

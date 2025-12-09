@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
 import { motion } from "framer-motion";
+import { printAssetPDF } from '../utils/printAsset';
 import {
   ArrowLeft,
   MapPin,
@@ -55,7 +56,7 @@ export default function AssetDetailsPage() {
   const [deleting, setDeleting] = useState(false); // Deleting image state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null); // Image URL to confirm delete
   const [changeHistory, setChangeHistory] = useState([]);
-  
+
   // Camera capture states
   const [showCamera, setShowCamera] = useState(false);
   const [cameraStream, setCameraStream] = useState(null);
@@ -87,11 +88,11 @@ export default function AssetDetailsPage() {
       const response = await axios.get(`${API_BASE_URL}/assets/${assetId}`);
       console.log('Fetched asset data:', response.data);
       console.log('Change history from server:', response.data.change_history);
-      
+
       setAsset(response.data);
       setEditedAsset(response.data);
       setInventoryStatus(response.data.inventory_status || 'pending');
-      
+
       // Load change history from the asset data
       try {
         const historyData = response.data.change_history;
@@ -120,7 +121,7 @@ export default function AssetDetailsPage() {
   const handleSave = async () => {
     try {
       setSaving(true);
-      
+
       // Detect what fields changed
       const changedFields = [];
       const fieldLabels = {
@@ -139,7 +140,7 @@ export default function AssetDetailsPage() {
         description: 'Description',
         notes: 'Notes',
       };
-      
+
       Object.keys(fieldLabels).forEach(key => {
         const oldVal = asset[key] || '';
         const newVal = editedAsset[key] || '';
@@ -151,19 +152,19 @@ export default function AssetDetailsPage() {
           });
         }
       });
-      
+
       // Generate change history entry
       const changeTime = new Date().toISOString();
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
       const userName = userData.name || 'Unknown';
-      
+
       // Build new change history entry
       const newHistoryEntry = changedFields.length > 0 ? {
         date: changeTime,
         user: userName,
         changes: changedFields.map(c => c.field).join(', ')
       } : null;
-      
+
       // Parse existing change_history and add new entry
       let existingHistory = [];
       try {
@@ -171,11 +172,11 @@ export default function AssetDetailsPage() {
       } catch (e) {
         existingHistory = [];
       }
-      
+
       if (newHistoryEntry) {
         existingHistory = [newHistoryEntry, ...existingHistory].slice(0, 10); // Keep last 10 changes
       }
-      
+
       // Only send the fields that can be updated
       const updateData = {
         name: editedAsset.name,
@@ -194,16 +195,16 @@ export default function AssetDetailsPage() {
         parent_asset_id: editedAsset.parent_asset_id,
         change_history: JSON.stringify(existingHistory),
       };
-      
+
       console.log('Sending update:', updateData);
       console.log('Changed fields:', changedFields);
-      
+
       const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
       console.log('Update response:', response.data);
-      
+
       // Update local change history for display
       setChangeHistory(existingHistory.slice(0, 3));
-      
+
       setAsset(response.data);
       setEditedAsset(response.data);
       setIsEditing(false);
@@ -270,26 +271,60 @@ export default function AssetDetailsPage() {
 
   // Handle PDF Print
   const handlePrintPDF = () => {
-    // Get all photos for printing - use image_urls array, fallback to image_url
-    let assetPhotos = [];
-    if (asset.image_urls && Array.isArray(asset.image_urls) && asset.image_urls.length > 0) {
-      assetPhotos = asset.image_urls;
+    // IDENTIFY PHOTOS BY TYPE (Main, Close-up, QR)
+    // The backend saves filenames with type indicators (e.g., -full-, -closeup-, -qr-)
+    // We prioritize the most recent photo of each type.
+
+    let mainPhoto = null;
+    let closeupPhoto = null;
+    let qrPhoto = null;
+
+    // Get all URLs, reverse to prioritize newest uploads
+    let allUrls = [];
+    if (asset.image_urls && Array.isArray(asset.image_urls)) {
+      allUrls = [...asset.image_urls].reverse();
     } else if (asset.image_url) {
-      assetPhotos = [asset.image_url];
-      if (asset.image_url1) {
-        assetPhotos.push(asset.image_url1);
-      }
+      allUrls = [asset.image_url];
+      if (asset.image_url1) allUrls.push(asset.image_url1);
     }
-    
-    const photosHtml = assetPhotos.length > 0 
+
+    // Categorize images based on URL pattern
+    allUrls.forEach(url => {
+      if (!url) return;
+      const lowerUrl = url.toLowerCase();
+
+      if (lowerUrl.includes('-full-')) {
+        if (!mainPhoto) mainPhoto = url;
+      } else if (lowerUrl.includes('-closeup-')) {
+        if (!closeupPhoto) closeupPhoto = url;
+      } else if (lowerUrl.includes('-qr-')) {
+        if (!qrPhoto) qrPhoto = url;
+      }
+    });
+
+    // Fallback: If no Main photo found with explicit type, use the very first available image
+    // (provided it's not already assigned to closeup or qr)
+    if (!mainPhoto && allUrls.length > 0) {
+      const fallback = allUrls.find(u => u !== closeupPhoto && u !== qrPhoto);
+      if (fallback) mainPhoto = fallback;
+    }
+
+    // Define the specific 3 images to show
+    const selectedPhotos = [
+      { label: 'Main Photo (全体)', url: mainPhoto },
+      { label: 'Close-up Photo (アップ)', url: closeupPhoto },
+      { label: 'QR Code Photo (QR)', url: qrPhoto }
+    ].filter(item => item.url);
+
+    const photosHtml = selectedPhotos.length > 0
       ? `
         <div class="photos-section">
-          <h2>📷 Asset Photos (${assetPhotos.length} photos)</h2>
+          <h2>📷 Asset Photos (Selected)</h2>
           <div class="photos-grid">
-            ${assetPhotos.map((photo, idx) => `
+            ${selectedPhotos.map((item, idx) => `
               <div class="photo-item">
-                <img src="${photo}" alt="Asset photo ${idx + 1}" onerror="this.style.display='none'" />
-                <div class="photo-label">Photo ${idx + 1}${idx === 0 ? ' (Main)' : ''}</div>
+                <img src="${item.url}" alt="${item.label}" onerror="this.style.display='none'" />
+                <div class="photo-label">${item.label}</div>
               </div>
             `).join('')}
           </div>
@@ -329,7 +364,7 @@ export default function AssetDetailsPage() {
           .card-amber { background: #fffbeb; border: 1px solid #fde68a; }
           .card-orange { background: #fff7ed; border: 1px solid #fed7aa; }
           .photos-section { margin-top: 20px; page-break-before: auto; }
-          .photos-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-top: 10px; }
+          .photos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 10px; }
           .photo-item { text-align: center; }
           .photo-item img { 
             max-width: 100%; 
@@ -566,6 +601,10 @@ export default function AssetDetailsPage() {
     };
   };
 
+  const handlePrintPDF_New = () => {
+    printAssetPDF(asset);
+  };
+
   const handleDownloadData = () => {
     const data = {
       assetNumber: String(asset.id),
@@ -603,20 +642,20 @@ export default function AssetDetailsPage() {
   // Handle Photo Delete
   const handleDeleteImage = async (imageUrl) => {
     if (!imageUrl) return;
-    
+
     try {
       setDeleting(true);
-      
+
       const response = await axios.delete(`${API_BASE_URL}/assets/${assetId}/delete-image`, {
         data: { imageUrl }
       });
-      
+
       showNotification("🗑️ Image deleted successfully", "success");
       setShowDeleteConfirm(null);
-      
+
       // Reset to first image after deletion
       setSelectedImageIndex(0);
-      
+
       // Refresh asset to get updated images
       fetchAssetDetails();
     } catch (err) {
@@ -638,14 +677,14 @@ export default function AssetDetailsPage() {
       const formData = new FormData();
       formData.append('image', file); // Server expects 'image' field name
       formData.append('photoType', selectedPhotoType); // Send photo type to server
-      
+
       // Upload to server
       const response = await axios.post(`${API_BASE_URL}/assets/${assetId}/upload-image`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
       });
-      
+
       const uploadTime = new Date().toLocaleString('ja-JP', {
         year: 'numeric',
         month: '2-digit',
@@ -653,10 +692,10 @@ export default function AssetDetailsPage() {
         hour: '2-digit',
         minute: '2-digit'
       });
-      
+
       showNotification(`📸 ${photoTypes.find(t => t.id === selectedPhotoType)?.label || 'Photo'} uploaded at ${uploadTime}`, "success");
       setShowPhotoUpload(false);
-      
+
       // Refresh asset to get new image
       fetchAssetDetails();
     } catch (err) {
@@ -672,13 +711,13 @@ export default function AssetDetailsPage() {
   const startCamera = async () => {
     setCameraError(null);
     setCapturedImage(null);
-    
+
     try {
       // Stop any existing stream
       if (cameraStream) {
         cameraStream.getTracks().forEach(track => track.stop());
       }
-      
+
       // Request camera access with specified facing mode
       const constraints = {
         video: {
@@ -688,16 +727,16 @@ export default function AssetDetailsPage() {
         },
         audio: false
       };
-      
+
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
       setCameraStream(stream);
-      
+
       // Set video source
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.play();
       }
-      
+
       setShowCamera(true);
     } catch (err) {
       console.error("Camera error:", err);
@@ -729,12 +768,12 @@ export default function AssetDetailsPage() {
   const switchCamera = async () => {
     const newMode = facingMode === 'environment' ? 'user' : 'environment';
     setFacingMode(newMode);
-    
+
     // Restart camera with new facing mode
     if (cameraStream) {
       cameraStream.getTracks().forEach(track => track.stop());
     }
-    
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: newMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
@@ -753,18 +792,18 @@ export default function AssetDetailsPage() {
   // Capture photo from video stream
   const capturePhoto = () => {
     if (!videoRef.current || !canvasRef.current) return;
-    
+
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    
+
     // Set canvas size to match video
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    
+
     // Draw video frame to canvas
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    
+
     // Get image data URL
     const imageDataUrl = canvas.toDataURL('image/jpeg', 0.9);
     setCapturedImage(imageDataUrl);
@@ -778,26 +817,26 @@ export default function AssetDetailsPage() {
   // Upload captured photo
   const uploadCapturedPhoto = async () => {
     if (!capturedImage) return;
-    
+
     try {
       setUploading(true);
-      
+
       // Convert data URL to blob
       const response = await fetch(capturedImage);
       const blob = await response.blob();
-      
+
       // Create file from blob
       const file = new File([blob], `camera-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
-      
+
       // Upload using FormData
       const formData = new FormData();
       formData.append('image', file);
       formData.append('photoType', selectedPhotoType);
-      
+
       await axios.post(`${API_BASE_URL}/assets/${assetId}/upload-image`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      
+
       const uploadTime = new Date().toLocaleString('ja-JP', {
         year: 'numeric',
         month: '2-digit',
@@ -805,9 +844,9 @@ export default function AssetDetailsPage() {
         hour: '2-digit',
         minute: '2-digit'
       });
-      
+
       showNotification(`📸 ${photoTypes.find(t => t.id === selectedPhotoType)?.label || 'Photo'} captured at ${uploadTime}`, "success");
-      
+
       // Close camera and refresh
       stopCamera();
       setShowPhotoUpload(false);
@@ -820,7 +859,7 @@ export default function AssetDetailsPage() {
     }
   };
 
- if (loading) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
         <div className="text-center">
@@ -838,7 +877,7 @@ export default function AssetDetailsPage() {
           <AlertCircle className="w-20 h-20 text-red-500 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Asset Not Found</h2>
           <p className="text-gray-600 mb-6">The asset you're looking for doesn't exist.</p>
-          <button 
+          <button
             onClick={() => navigate(-1)}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-xl transition-all shadow-lg"
           >
@@ -854,8 +893,8 @@ export default function AssetDetailsPage() {
     'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=1200&h=800&fit=crop',
   ];
   // Use image_urls array if available, fallback to single image_url
-  const assetImages = asset.image_urls && asset.image_urls.length > 0 
-    ? asset.image_urls 
+  const assetImages = asset.image_urls && asset.image_urls.length > 0
+    ? asset.image_urls
     : (asset.image_url ? [asset.image_url] : []);
   const displayImages = assetImages.length > 0 ? assetImages : placeholderImages;
   const placeholderImage = placeholderImages[0];
@@ -873,13 +912,12 @@ export default function AssetDetailsPage() {
           exit={{ opacity: 0, y: -50 }}
           className="fixed top-4 left-1/2 -translate-x-1/2 z-50"
         >
-          <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${
-            notification.type === "success" 
-              ? "bg-gradient-to-r from-green-500 to-emerald-500" 
-              : notification.type === "error"
+          <div className={`px-6 py-3 rounded-xl shadow-2xl flex items-center gap-2 ${notification.type === "success"
+            ? "bg-gradient-to-r from-green-500 to-emerald-500"
+            : notification.type === "error"
               ? "bg-gradient-to-r from-red-500 to-pink-500"
               : "bg-gradient-to-r from-blue-500 to-indigo-500"
-          } text-white font-semibold min-w-[280px] justify-center`}>
+            } text-white font-semibold min-w-[280px] justify-center`}>
             {notification.message}
           </div>
         </motion.div>
@@ -887,32 +925,32 @@ export default function AssetDetailsPage() {
 
       {/* Image Zoom Modal with full carousel */}
       {showImageZoom && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/90 z-[9999] flex flex-col items-center justify-center p-4"
           onClick={() => setShowImageZoom(false)}
         >
           {/* Close button */}
-          <button 
+          <button
             className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition-all z-10"
             onClick={() => setShowImageZoom(false)}
           >
             <X className="w-6 h-6 text-white" />
           </button>
-          
+
           {/* Delete button for current image */}
           {assetImages.includes(displayImages[selectedImageIndex]) && (
-            <button 
+            <button
               className="absolute top-4 left-4 p-2 bg-red-500/80 hover:bg-red-600 rounded-full transition-all z-10 flex items-center gap-2"
-              onClick={(e) => { 
-                e.stopPropagation(); 
-                setShowDeleteConfirm(displayImages[selectedImageIndex]); 
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDeleteConfirm(displayImages[selectedImageIndex]);
               }}
               title="Delete this image"
             >
               <Trash2 className="w-5 h-5 text-white" />
             </button>
           )}
-          
+
           {/* Main image area */}
           <div className="relative flex-1 max-w-5xl w-full flex items-center justify-center">
             <img
@@ -923,13 +961,13 @@ export default function AssetDetailsPage() {
             />
             {displayImages.length > 1 && (
               <>
-                <button 
+                <button
                   onClick={(e) => { e.stopPropagation(); prevImage(); }}
                   className="absolute left-4 p-3 bg-white/20 hover:bg-white/30 rounded-full transition-all"
                 >
                   <ChevronLeft className="w-6 h-6 text-white" />
                 </button>
-                <button 
+                <button
                   onClick={(e) => { e.stopPropagation(); nextImage(); }}
                   className="absolute right-4 p-3 bg-white/20 hover:bg-white/30 rounded-full transition-all"
                 >
@@ -938,10 +976,10 @@ export default function AssetDetailsPage() {
               </>
             )}
           </div>
-          
+
           {/* Thumbnail strip at bottom - shows ALL images */}
           {displayImages.length > 1 && (
-            <div 
+            <div
               className="mt-4 flex gap-2 overflow-x-auto max-w-full pb-2 px-4"
               onClick={(e) => e.stopPropagation()}
             >
@@ -949,23 +987,22 @@ export default function AssetDetailsPage() {
                 <button
                   key={idx}
                   onClick={() => setSelectedImageIndex(idx)}
-                  className={`w-16 h-16 rounded-lg border-2 transition-all overflow-hidden flex-shrink-0 ${
-                    selectedImageIndex === idx 
-                      ? "border-white ring-2 ring-indigo-400" 
-                      : "border-white/30 hover:border-white/60"
-                  }`}
+                  className={`w-16 h-16 rounded-lg border-2 transition-all overflow-hidden flex-shrink-0 ${selectedImageIndex === idx
+                    ? "border-white ring-2 ring-indigo-400"
+                    : "border-white/30 hover:border-white/60"
+                    }`}
                 >
-                  <img 
-                    src={img} 
-                    alt="" 
-                    className="w-full h-full object-cover" 
-                    onError={(e) => e.target.src = placeholderImage} 
+                  <img
+                    src={img}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    onError={(e) => e.target.src = placeholderImage}
                   />
                 </button>
               ))}
             </div>
           )}
-          
+
           {/* Image counter */}
           <div className="mt-2 bg-black/50 px-4 py-2 rounded-lg text-white text-sm">
             {selectedImageIndex + 1} / {displayImages.length}
@@ -975,11 +1012,11 @@ export default function AssetDetailsPage() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4"
           onClick={() => setShowDeleteConfirm(null)}
         >
-          <div 
+          <div
             className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6"
             onClick={(e) => e.stopPropagation()}
           >
@@ -991,16 +1028,16 @@ export default function AssetDetailsPage() {
               <p className="text-sm text-gray-600 mb-4">
                 Are you sure you want to delete this image? This action cannot be undone.
               </p>
-              
+
               {/* Preview of image to delete */}
               <div className="mb-4 rounded-lg overflow-hidden border border-gray-200">
-                <img 
-                  src={showDeleteConfirm} 
-                  alt="To delete" 
+                <img
+                  src={showDeleteConfirm}
+                  alt="To delete"
                   className="w-full h-32 object-contain bg-gray-50"
                 />
               </div>
-              
+
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowDeleteConfirm(null)}
@@ -1029,11 +1066,11 @@ export default function AssetDetailsPage() {
 
       {/* Photo Upload Modal */}
       {showPhotoUpload && !showCamera && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4"
           onClick={() => setShowPhotoUpload(false)}
         >
-          <div 
+          <div
             className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1042,14 +1079,14 @@ export default function AssetDetailsPage() {
                 <Camera className="w-5 h-5 text-indigo-600" />
                 写真のアップロード (Upload Photo)
               </h3>
-              <button 
+              <button
                 onClick={() => setShowPhotoUpload(false)}
                 className="p-1 hover:bg-gray-100 rounded-full transition-all"
               >
                 <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
-            
+
             <div className="mb-4">
               <p className="text-sm font-medium text-gray-700 mb-2">写真の種類を選択 (Select Photo Type):</p>
               <div className="grid grid-cols-3 gap-2">
@@ -1057,11 +1094,10 @@ export default function AssetDetailsPage() {
                   <button
                     key={type.id}
                     onClick={() => setSelectedPhotoType(type.id)}
-                    className={`p-3 rounded-lg border-2 transition-all text-center ${
-                      selectedPhotoType === type.id
-                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                        : 'border-gray-200 hover:border-gray-300 text-gray-600'
-                    }`}
+                    className={`p-3 rounded-lg border-2 transition-all text-center ${selectedPhotoType === type.id
+                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                      : 'border-gray-200 hover:border-gray-300 text-gray-600'
+                      }`}
                   >
                     <div className="flex flex-col items-center gap-1">
                       {type.id === 'full' && <Image className="w-5 h-5" />}
@@ -1073,7 +1109,7 @@ export default function AssetDetailsPage() {
                 ))}
               </div>
             </div>
-            
+
             <div className="space-y-3">
               {/* Two options: Camera and Gallery */}
               <div className="grid grid-cols-2 gap-3">
@@ -1089,7 +1125,7 @@ export default function AssetDetailsPage() {
                     <span className="text-xs text-indigo-400">Take Photo</span>
                   </div>
                 </button>
-                
+
                 {/* Gallery Option - Opens file picker */}
                 <label className="flex flex-col items-center justify-center h-28 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-all">
                   <div className="flex flex-col items-center gap-2 text-gray-600">
@@ -1097,27 +1133,27 @@ export default function AssetDetailsPage() {
                     <span className="text-sm font-medium">ギャラリーから</span>
                     <span className="text-xs text-gray-400">From Gallery</span>
                   </div>
-                  <input 
-                    type="file" 
+                  <input
+                    type="file"
                     accept="image/*"
-                    className="hidden" 
+                    className="hidden"
                     onChange={handlePhotoUpload}
                     disabled={uploading}
                   />
                 </label>
               </div>
-              
+
               {cameraError && (
                 <div className="bg-red-50 rounded-lg p-3 text-xs text-red-700">
                   <p className="whitespace-pre-line">{cameraError}</p>
                 </div>
               )}
-              
+
               <div className="bg-blue-50 rounded-lg p-3 text-xs text-blue-700">
                 <p className="font-medium mb-1">📸 撮影日時は自動記録されます</p>
                 <p className="text-blue-600">Photo timestamp will be recorded automatically</p>
               </div>
-              
+
               {uploading && (
                 <div className="flex items-center justify-center gap-2 text-indigo-600">
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -1134,7 +1170,7 @@ export default function AssetDetailsPage() {
         <div className="fixed inset-0 bg-black z-[10000] flex flex-col">
           {/* Hidden canvas for capturing */}
           <canvas ref={canvasRef} className="hidden" />
-          
+
           {/* Camera header */}
           <div className="flex items-center justify-between p-4 bg-black/50 text-white">
             <button
@@ -1154,7 +1190,7 @@ export default function AssetDetailsPage() {
               <RefreshCw className="w-6 h-6" />
             </button>
           </div>
-          
+
           {/* Camera view or captured image */}
           <div className="flex-1 flex items-center justify-center bg-black overflow-hidden">
             {!capturedImage ? (
@@ -1175,7 +1211,7 @@ export default function AssetDetailsPage() {
               />
             )}
           </div>
-          
+
           {/* Camera controls */}
           <div className="p-6 bg-black/50 flex items-center justify-center gap-6">
             {!capturedImage ? (
@@ -1256,7 +1292,7 @@ export default function AssetDetailsPage() {
                     </button>
                   )}
                   <button
-                    onClick={handlePrintPDF}
+                    onClick={handlePrintPDF_New}
                     className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all shadow-sm"
                   >
                     <Printer className="w-4 h-4" />
@@ -1322,17 +1358,16 @@ export default function AssetDetailsPage() {
                           <div key={idx} className="relative group">
                             <button
                               onClick={() => setSelectedImageIndex(idx)}
-                              className={`w-14 h-14 rounded border-2 transition-all overflow-hidden flex-shrink-0 ${
-                                selectedImageIndex === idx 
-                                  ? "border-indigo-600 ring-2 ring-indigo-200" 
-                                  : "border-gray-200 hover:border-gray-400"
-                              }`}
+                              className={`w-14 h-14 rounded border-2 transition-all overflow-hidden flex-shrink-0 ${selectedImageIndex === idx
+                                ? "border-indigo-600 ring-2 ring-indigo-200"
+                                : "border-gray-200 hover:border-gray-400"
+                                }`}
                             >
-                              <img 
-                                src={img} 
-                                alt="" 
-                                className="w-full h-full object-cover" 
-                                onError={(e) => e.target.src = placeholderImage} 
+                              <img
+                                src={img}
+                                alt=""
+                                className="w-full h-full object-cover"
+                                onError={(e) => e.target.src = placeholderImage}
                               />
                             </button>
                             {/* Delete button on hover */}
@@ -1364,8 +1399,8 @@ export default function AssetDetailsPage() {
                         )}
                       </div>
                     )}
-                    
-                    <div 
+
+                    <div
                       className="flex-1 relative aspect-video rounded overflow-hidden bg-gray-100 cursor-zoom-in group"
                       onClick={() => setShowImageZoom(true)}
                     >
@@ -1382,7 +1417,7 @@ export default function AssetDetailsPage() {
                       </div>
                     </div>
                   </div>
-                  
+
                   <div className="mt-2 pt-2 border-t border-gray-100">
                     <button
                       onClick={() => setShowPhotoUpload(true)}
@@ -1448,10 +1483,10 @@ export default function AssetDetailsPage() {
                             hour: '2-digit',
                             minute: '2-digit'
                           });
-                          
+
                           return (
-                            <div 
-                              key={i} 
+                            <div
+                              key={i}
                               className={`bg-white rounded p-1.5 border border-yellow-100 ${i === 1 ? 'opacity-80' : i === 2 ? 'opacity-60' : ''}`}
                             >
                               <div className="flex items-center justify-between mb-0.5">
@@ -1485,7 +1520,7 @@ export default function AssetDetailsPage() {
               {/* RIGHT: All Information (col-span-8) */}
               <div className="col-span-12 lg:col-span-8">
                 <div className="space-y-3">
-                  
+
                   {/* Section 1: Primary Required Fields */}
                   <div className="bg-white rounded-lg shadow border border-gray-200 p-3">
                     <div className="flex items-center gap-2 mb-3">
@@ -1498,7 +1533,7 @@ export default function AssetDetailsPage() {
                         <p className="text-[10px] font-bold text-indigo-700 mb-0.5">資産番号 (Asset Number)</p>
                         <p className="text-xs font-semibold text-gray-900">{asset.id || ''}</p>
                       </div>
-                      
+
                       {/* 管理箇所 */}
                       <div className="bg-orange-50 rounded p-2 border border-orange-200">
                         <p className="text-[10px] font-bold text-orange-700 mb-0.5">管理箇所 (Management Location)</p>
@@ -1513,7 +1548,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.management_location || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 品名 */}
                       <div className="bg-green-50 rounded p-2 border border-green-200">
                         <p className="text-[10px] font-bold text-green-700 mb-0.5">品名 (Product Name)</p>
@@ -1528,7 +1563,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.name || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 使用者名（和光） */}
                       <div className="bg-purple-50 rounded p-2 border border-purple-200">
                         <p className="text-[10px] font-bold text-purple-700 mb-0.5">使用者名（和光）(User Name - Wako)</p>
@@ -1543,7 +1578,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.user || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 建屋 */}
                       <div className="bg-blue-50 rounded p-2 border border-blue-200">
                         <p className="text-[10px] font-bold text-blue-700 mb-0.5">建屋 (Building)</p>
@@ -1558,7 +1593,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.building || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 設置場所 */}
                       <div className="bg-cyan-50 rounded p-2 border border-cyan-200">
                         <p className="text-[10px] font-bold text-cyan-700 mb-0.5">設置場所 (Installation Location)</p>
@@ -1573,7 +1608,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.installation_location || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 詳細場所 */}
                       <div className="bg-teal-50 rounded p-2 border border-teal-200">
                         <p className="text-[10px] font-bold text-teal-700 mb-0.5">詳細場所 (Detailed Location)</p>
@@ -1588,7 +1623,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.room || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 設置状況 */}
                       <div className="bg-pink-50 rounded p-2 border border-pink-200">
                         <p className="text-[10px] font-bold text-pink-700 mb-0.5">設置状況 (Installation Status)</p>
@@ -1604,7 +1639,7 @@ export default function AssetDetailsPage() {
                         )}
                       </div>
                     </div>
-                    
+
                     {/* QR コード */}
                     <div className="mt-2 bg-indigo-50 rounded p-2 border border-indigo-200">
                       <p className="text-[10px] font-bold text-indigo-700 mb-1">QR コード (QR Code)</p>
@@ -1644,7 +1679,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.building || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 設置場所 */}
                       <div className="bg-green-50 rounded p-2 border border-green-200">
                         <p className="text-[10px] font-bold text-green-700 mb-0.5">設置場所 (Installation Location)</p>
@@ -1659,7 +1694,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.installation_location || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 詳細場所 */}
                       <div className="bg-green-50 rounded p-2 border border-green-200">
                         <p className="text-[10px] font-bold text-green-700 mb-0.5">詳細場所 (Detailed Location)</p>
@@ -1674,7 +1709,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.room || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 設置状況 */}
                       <div className="bg-green-50 rounded p-2 border border-green-200">
                         <p className="text-[10px] font-bold text-green-700 mb-0.5">設置状況 (Installation Status)</p>
@@ -1690,7 +1725,7 @@ export default function AssetDetailsPage() {
                         )}
                       </div>
                     </div>
-                    
+
                     {/* コメント */}
                     <div className="mt-2 bg-green-50 rounded p-2 border border-green-200">
                       <p className="text-[10px] font-bold text-green-700 mb-0.5">コメント (Comment)</p>
@@ -1705,7 +1740,7 @@ export default function AssetDetailsPage() {
                         <p className="text-xs text-gray-700">{asset.notes || ''}</p>
                       )}
                     </div>
-                    
+
                     {/* 資産ラベル再発行 */}
                     <div className="mt-2 bg-green-50 rounded p-2 border border-green-200">
                       <p className="text-[10px] font-bold text-green-700 mb-0.5">資産ラベル再発行 (Asset Label Reissue)</p>
@@ -1720,7 +1755,7 @@ export default function AssetDetailsPage() {
                         <p className="text-xs font-semibold text-gray-900">{asset.label_reissue || ''}</p>
                       )}
                     </div>
-                    
+
                     {/* 再発行理由 */}
                     <div className="mt-2 bg-green-50 rounded p-2 border border-green-200">
                       <p className="text-[10px] font-bold text-green-700 mb-0.5">再発行理由 (Reissue Reason)</p>
@@ -1758,7 +1793,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.last_year_investigator || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 【昨年】建屋 */}
                       <div className="bg-amber-50 rounded p-2 border border-amber-200">
                         <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】建屋 (Last Year Building)</p>
@@ -1773,7 +1808,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.last_year_building || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 【昨年】設置場所 */}
                       <div className="bg-amber-50 rounded p-2 border border-amber-200">
                         <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】設置場所 (Last Year Installation Location)</p>
@@ -1788,7 +1823,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.last_year_installation_location || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 【昨年】詳細場所 */}
                       <div className="bg-amber-50 rounded p-2 border border-amber-200">
                         <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】詳細場所 (Last Year Detailed Location)</p>
@@ -1803,7 +1838,7 @@ export default function AssetDetailsPage() {
                           <p className="text-xs font-semibold text-gray-900">{asset.last_year_detailed_location || ''}</p>
                         )}
                       </div>
-                      
+
                       {/* 【昨年】設置状況 */}
                       <div className="bg-amber-50 rounded p-2 border border-amber-200">
                         <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】設置状況 (Last Year Installation Status)</p>
@@ -1819,7 +1854,7 @@ export default function AssetDetailsPage() {
                         )}
                       </div>
                     </div>
-                    
+
                     {/* 【昨年】コメント */}
                     <div className="mt-2 bg-amber-50 rounded p-2 border border-amber-200">
                       <p className="text-[10px] font-bold text-amber-700 mb-0.5">【昨年】コメント (Last Year Comment)</p>
@@ -1841,7 +1876,7 @@ export default function AssetDetailsPage() {
                       <MessageSquare className="w-4 h-4 text-slate-600" />
                       <h3 className="text-sm font-bold text-gray-900">備考 (Remarks)</h3>
                     </div>
-                    
+
                     {/* 備考（設置場所） */}
                     <div className="bg-slate-50 rounded p-2 border border-slate-200 mb-2">
                       <p className="text-[10px] font-bold text-slate-700 mb-0.5">備考（設置場所）(Remarks - Installation Location)</p>
@@ -1856,7 +1891,7 @@ export default function AssetDetailsPage() {
                         <p className="text-xs text-gray-700">{asset.remarks_installation_location || ''}</p>
                       )}
                     </div>
-                    
+
                     {/* 備考（修理/貸出等） */}
                     <div className="bg-slate-50 rounded p-2 border border-slate-200">
                       <p className="text-[10px] font-bold text-slate-700 mb-0.5">備考（修理/貸出等）(Remarks - Repair/Loan etc.)</p>

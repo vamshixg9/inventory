@@ -19,6 +19,7 @@ export default function DashboardView() {
   
   // State Management
   const [assets, setAssets] = useState([]);
+  const [buildings, setBuildings] = useState([]);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("list");
   const [buildingsPerPage, setBuildingsPerPage] = useState(10);
@@ -70,9 +71,65 @@ export default function DashboardView() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchAssets();
-  }, [fetchAssets]);
+  // Fetch Buildings from API
+  const fetchBuildings = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API_BASE_URL}/buildings`);
+      
+      // Transform to match existing format
+      const transformedBuildings = (res.data || []).map((building) => ({
+        id: `b-${building.id}`,
+        buildingId: building.id,
+        name: building.name,
+        lat: building.lat || 0,
+        lon: building.lon || 0,
+        total: building.total_assets || 0,
+        desc: building.description || `Contains ${building.total_assets || 0} assets across multiple rooms and floors.`,
+        image: building.primary_image_url || building.images?.[0]?.image_url || 'images/istockSPring.jpg',
+      }));
+      
+      setBuildings(transformedBuildings);
+    } catch (err) {
+      console.error("Error fetching buildings:", err);
+      // Fallback: generate from assets if API fails
+      generateBuildingsFromAssets();
+    }
+  }, []);
+
+  // Fallback: Generate buildings from assets (backup method)
+  const generateBuildingsFromAssets = useCallback(() => {
+    if (assets.length === 0) return;
+    
+    const grouped = assets.reduce((acc, asset) => {
+      const key = asset.building || "Unknown Building";
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(asset);
+      return acc;
+    }, {});
+
+    const generatedBuildings = Object.entries(grouped).map(([buildingName, items], i) => {
+      const avgLat = items.reduce((s, a) => s + (a.lat || 0), 0) / items.length;
+      const avgLon = items.reduce((s, a) => s + (a.lon || 0), 0) / items.length;
+      const total = items.length;
+
+      return {
+        id: `b-${i}`,
+        name: buildingName,
+        lat: avgLat,
+        lon: avgLon,
+        total,
+        desc: `Contains ${total} assets across multiple rooms and floors.`,
+        image: 'images/istockSPring.jpg',
+      };
+    });
+    
+    setBuildings(generatedBuildings);
+  }, [assets]);
+
+useEffect(() => {
+  fetchAssets();
+  fetchBuildings();
+}, [fetchAssets, fetchBuildings]);
 
   // Notification Handler
   const showNotification = (message, type = "info") => {
@@ -226,32 +283,7 @@ export default function DashboardView() {
   }, [showScanner, scannerMode, scanSuccess]);
 
   // Buildings Data Processing
-  const buildings = useMemo(() => {
-    if (assets.length === 0) return [];
-    const grouped = assets.reduce((acc, asset) => {
-      const key = asset.building || "Unknown Building";
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(asset);
-      return acc;
-    }, {});
-
-    const imageList = ["images/istockSPring.jpg"];
-    return Object.entries(grouped).map(([buildingName, items], i) => {
-      const avgLat = items.reduce((s, a) => s + (a.lat || 0), 0) / items.length;
-      const avgLon = items.reduce((s, a) => s + (a.lon || 0), 0) / items.length;
-      const total = items.length;
-
-      return {
-        id: `b-${i}`,
-        name: buildingName,
-        lat: avgLat,
-        lon: avgLon,
-        total,
-        desc: `Contains ${total} assets across multiple rooms and floors.`,
-        image: `${imageList[i % imageList.length]}?auto=format&fit=crop&w=900&q=80`,
-      };
-    });
-  }, [assets]);
+  
 
   // Filtered Buildings
   const filteredBuildings = useMemo(() => {

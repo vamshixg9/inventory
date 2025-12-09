@@ -621,6 +621,265 @@ app.delete("/api/assets/:id/delete-image", async (req, res) => {
   }
 });
 
+// ============================================
+// SIMPLIFIED BUILDING ENDPOINTS
+// Add this BEFORE the "// Health check" line in server/index.js
+// ============================================
+
+// ============================================
+// BUILDINGS ENDPOINTS (SIMPLIFIED)
+// ============================================
+
+// GET all buildings with images
+app.get("/api/buildings", async (req, res) => {
+  try {
+    const { data: buildings, error } = await supabase
+      .from("buildings_summary")
+      .select("*")
+      .order("name");
+
+    if (error) {
+      console.error("Error fetching buildings:", error);
+      return res.status(500).json({ error: "Failed to fetch buildings" });
+    }
+
+    console.log(`✅ Fetched ${buildings?.length || 0} buildings`);
+    res.json(buildings || []);
+  } catch (err) {
+    console.error("Error reading buildings:", err);
+    res.status(500).json({ error: "Failed to load buildings" });
+  }
+});
+
+// GET single building with all images
+app.get("/api/buildings/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Get building
+    const { data: building, error: buildingError } = await supabase
+      .from("buildings")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (buildingError || !building) {
+      return res.status(404).json({ error: "Building not found" });
+    }
+
+    // Get images
+    const { data: images, error: imagesError } = await supabase
+      .from("building_images")
+      .select("id, image_url, caption, display_order, is_primary")
+      .eq("building_id", id)
+      .eq("is_active", true)
+      .order("is_primary", { ascending: false })
+      .order("display_order");
+
+    building.images = images || [];
+    
+    console.log(`✅ Fetched building ${id} with ${building.images.length} images`);
+    res.json(building);
+  } catch (err) {
+    console.error("Error reading building:", err);
+    res.status(500).json({ error: "Failed to load building" });
+  }
+});
+
+// GET building by name
+app.get("/api/buildings/by-name/:name", async (req, res) => {
+  try {
+    const buildingName = decodeURIComponent(req.params.name);
+
+    const { data: building, error } = await supabase
+      .from("buildings")
+      .select("*")
+      .ilike("name", buildingName)
+      .single();
+
+    if (error || !building) {
+      return res.status(404).json({ error: "Building not found" });
+    }
+
+    // Get images
+    const { data: images } = await supabase
+      .from("building_images")
+      .select("id, image_url, caption, display_order, is_primary")
+      .eq("building_id", building.id)
+      .eq("is_active", true)
+      .order("is_primary", { ascending: false })
+      .order("display_order");
+
+    building.images = images || [];
+
+    console.log(`✅ Fetched building "${buildingName}"`);
+    res.json(building);
+  } catch (err) {
+    console.error("Error reading building:", err);
+    res.status(500).json({ error: "Failed to load building" });
+  }
+});
+
+// POST sync buildings from assets
+app.post("/api/buildings/sync", async (req, res) => {
+  try {
+    await supabase.rpc("sync_all_buildings");
+
+    const { data: buildings } = await supabase
+      .from("buildings")
+      .select("id", { count: 'exact', head: true });
+
+    console.log(`✅ Buildings synced`);
+    res.json({
+      message: "Buildings synced successfully",
+      total_buildings: buildings?.length || 0
+    });
+  } catch (err) {
+    console.error("Error syncing buildings:", err);
+    res.status(500).json({ error: "Failed to sync buildings" });
+  }
+});
+
+// ============================================
+// BUILDING IMAGES ENDPOINTS (SIMPLIFIED)
+// ============================================
+
+// GET all images for a building
+app.get("/api/buildings/:buildingId/images", async (req, res) => {
+  try {
+    const { buildingId } = req.params;
+
+    const { data: images, error } = await supabase
+      .from("building_images")
+      .select("id, image_url, caption, display_order, is_primary, uploaded_at")
+      .eq("building_id", buildingId)
+      .eq("is_active", true)
+      .order("is_primary", { ascending: false })
+      .order("display_order");
+
+    if (error) {
+      console.error("Error fetching images:", error);
+      return res.status(500).json({ error: "Failed to fetch images" });
+    }
+
+    console.log(`✅ Fetched ${images?.length || 0} images for building ${buildingId}`);
+    res.json(images || []);
+  } catch (err) {
+    console.error("Error reading images:", err);
+    res.status(500).json({ error: "Failed to load images" });
+  }
+});
+
+// POST add image to building
+app.post("/api/buildings/:buildingId/images", async (req, res) => {
+  try {
+    const { buildingId } = req.params;
+    const { image_url, caption, is_primary, display_order } = req.body;
+
+    if (!image_url) {
+      return res.status(400).json({ error: "Image URL is required" });
+    }
+
+    // Verify building exists
+    const { data: building } = await supabase
+      .from("buildings")
+      .select("id")
+      .eq("id", buildingId)
+      .single();
+
+    if (!building) {
+      return res.status(404).json({ error: "Building not found" });
+    }
+
+    // Insert image
+    const { data: newImage, error } = await supabase
+      .from("building_images")
+      .insert({
+        building_id: buildingId,
+        image_url,
+        caption,
+        is_primary: is_primary || false,
+        display_order: display_order || 0
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error adding image:", error);
+      return res.status(500).json({ error: "Failed to add image" });
+    }
+
+    console.log(`✅ Added image to building ${buildingId}`);
+    res.status(201).json(newImage);
+  } catch (err) {
+    console.error("Error adding image:", err);
+    res.status(500).json({ error: "Failed to add image" });
+  }
+});
+
+// PUT update building image
+app.put("/api/buildings/:buildingId/images/:imageId", async (req, res) => {
+  try {
+    const { buildingId, imageId } = req.params;
+    const { image_url, caption, is_primary, display_order } = req.body;
+
+    const updateData = {};
+    if (image_url !== undefined) updateData.image_url = image_url;
+    if (caption !== undefined) updateData.caption = caption;
+    if (is_primary !== undefined) updateData.is_primary = is_primary;
+    if (display_order !== undefined) updateData.display_order = display_order;
+
+    const { data: updatedImage, error } = await supabase
+      .from("building_images")
+      .update(updateData)
+      .eq("id", imageId)
+      .eq("building_id", buildingId)
+      .select()
+      .single();
+
+    if (error || !updatedImage) {
+      return res.status(404).json({ error: "Image not found" });
+    }
+
+    console.log(`✅ Updated image ${imageId}`);
+    res.json(updatedImage);
+  } catch (err) {
+    console.error("Error updating image:", err);
+    res.status(500).json({ error: "Failed to update image" });
+  }
+});
+
+// DELETE building image
+app.delete("/api/buildings/:buildingId/images/:imageId", async (req, res) => {
+  try {
+    const { buildingId, imageId } = req.params;
+
+    const { data: updatedImage, error } = await supabase
+      .from("building_images")
+      .update({ is_active: false })
+      .eq("id", imageId)
+      .eq("building_id", buildingId)
+      .select()
+      .single();
+
+    if (error || !updatedImage) {
+      return res.status(404).json({ error: "Image not found" });
+    }
+
+    console.log(`✅ Deleted image ${imageId}`);
+    res.json({ message: "Image deleted", image: updatedImage });
+  } catch (err) {
+    console.error("Error deleting image:", err);
+    res.status(500).json({ error: "Failed to delete image" });
+  }
+});
+
+console.log("✅ Building endpoints loaded");
+
+// ============================================
+// END OF BUILDING ENDPOINTS
+// ============================================
+
 // Health check
 app.get("/api/health", (req, res) => {
   res.json({ 

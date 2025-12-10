@@ -44,10 +44,8 @@ export default function DashboardView() {
   // Notification Panel States
   const [notifications, setNotifications] = useState([]);
   const [showNotificationPanel, setShowNotificationPanel] = useState(false);
-  const [readNotificationIds, setReadNotificationIds] = useState(() => {
-    const saved = localStorage.getItem('readNotificationIds');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [readNotificationIds, setReadNotificationIds] = useState([]);
+  const [loadingNotifications, setLoadingNotifications] = useState(false);
 
   // Refs
   const html5QrCodeRef = useRef(null);
@@ -140,6 +138,29 @@ export default function DashboardView() {
     fetchBuildings();
   }, [fetchAssets, fetchBuildings]);
 
+  // Fetch user's read notification IDs from backend
+  const fetchReadNotifications = useCallback(async () => {
+    if (!user.userId) return;
+    
+    try {
+      setLoadingNotifications(true);
+      const res = await axios.get(`${API_BASE_URL}/notifications/read/${user.userId}`);
+      setReadNotificationIds(res.data.readIds || []);
+    } catch (err) {
+      console.error("Error fetching read notifications:", err);
+      // Fallback to localStorage if API fails
+      const saved = localStorage.getItem(`readNotificationIds_${user.userId}`);
+      setReadNotificationIds(saved ? JSON.parse(saved) : []);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  }, [user.userId]);
+
+  // Fetch read notifications on mount
+  useEffect(() => {
+    fetchReadNotifications();
+  }, [fetchReadNotifications]);
+
   // Generate notifications from assets data
   const generateNotifications = useCallback(() => {
     if (assets.length === 0) return;
@@ -223,20 +244,51 @@ export default function DashboardView() {
     return notifications.filter(n => !readNotificationIds.includes(n.id)).length;
   }, [notifications, readNotificationIds]);
 
-  // Mark notification as read
-  const markAsRead = (notifId) => {
-    if (!readNotificationIds.includes(notifId)) {
-      const newReadIds = [...readNotificationIds, notifId];
-      setReadNotificationIds(newReadIds);
-      localStorage.setItem('readNotificationIds', JSON.stringify(newReadIds));
+  // Mark notification as read (API call)
+  const markAsRead = async (notifId) => {
+    if (readNotificationIds.includes(notifId)) return;
+    
+    // Optimistic update
+    const newReadIds = [...readNotificationIds, notifId];
+    setReadNotificationIds(newReadIds);
+    
+    // Save to localStorage as backup
+    localStorage.setItem(`readNotificationIds_${user.userId}`, JSON.stringify(newReadIds));
+    
+    // API call
+    if (user.userId) {
+      try {
+        await axios.post(`${API_BASE_URL}/notifications/read`, {
+          userId: user.userId,
+          notificationId: notifId
+        });
+      } catch (err) {
+        console.error("Error saving read status:", err);
+      }
     }
   };
 
-  // Mark all as read
-  const markAllAsRead = () => {
+  // Mark all as read (API call)
+  const markAllAsRead = async () => {
     const allIds = notifications.map(n => n.id);
+    
+    // Optimistic update
     setReadNotificationIds(allIds);
-    localStorage.setItem('readNotificationIds', JSON.stringify(allIds));
+    
+    // Save to localStorage as backup
+    localStorage.setItem(`readNotificationIds_${user.userId}`, JSON.stringify(allIds));
+    
+    // API call
+    if (user.userId) {
+      try {
+        await axios.post(`${API_BASE_URL}/notifications/read-all`, {
+          userId: user.userId,
+          notificationIds: allIds
+        });
+      } catch (err) {
+        console.error("Error saving read-all status:", err);
+      }
+    }
   };
 
   // Format time ago
@@ -792,19 +844,20 @@ export default function DashboardView() {
                         </div>
                         
                         <div className="max-h-80 overflow-y-auto">
-                          {notifications.length === 0 ? (
+                          {notifications.filter(n => !readNotificationIds.includes(n.id)).length === 0 ? (
                             <div className="p-6 text-center text-gray-500">
                               <Bell className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                              <p className="text-sm">通知はありません</p>
+                              <p className="text-sm">未読の通知はありません</p>
                             </div>
                           ) : (
-                            notifications.map((notif) => {
-                              const isUnread = !readNotificationIds.includes(notif.id);
+                            notifications
+                              .filter(notif => !readNotificationIds.includes(notif.id))
+                              .map((notif) => {
                               return (
                                 <div
                                   key={notif.id}
                                   onClick={() => handleNotificationClick(notif)}
-                                  className={`p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${isUnread ? 'bg-indigo-50/50' : ''}`}
+                                  className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors bg-indigo-50/50"
                                 >
                                   <div className="flex items-start gap-3">
                                     <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
@@ -819,12 +872,10 @@ export default function DashboardView() {
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <div className="flex items-center gap-2">
-                                        <p className={`text-xs font-semibold ${isUnread ? 'text-gray-900' : 'text-gray-600'}`}>
+                                        <p className="text-xs font-semibold text-gray-900">
                                           {notif.title}
                                         </p>
-                                        {isUnread && (
-                                          <span className="w-2 h-2 bg-indigo-500 rounded-full"></span>
-                                        )}
+                                        <span className="w-2 h-2 bg-indigo-500 rounded-full"></span>
                                       </div>
                                       <p className="text-xs text-gray-600 truncate">{notif.message}</p>
                                       <p className="text-[10px] text-gray-400 mt-0.5">

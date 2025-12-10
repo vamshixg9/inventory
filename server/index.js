@@ -1128,6 +1128,110 @@ app.use((req, res) => {
   }
 });
 
+// ============================================
+// USER NOTIFICATIONS ROUTES
+// ============================================
+
+// Get user's read notification IDs
+app.get("/api/notifications/read/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+    
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required" });
+    }
+
+    const { data, error } = await supabase
+      .from("user_notifications")
+      .select("notification_key")
+      .eq("user_id", userId)
+      .eq("is_read", true);
+
+    if (error) {
+      // If table doesn't exist, return empty array
+      if (error.code === '42P01') {
+        return res.json({ readIds: [] });
+      }
+      console.error("Error fetching notifications:", error);
+      return res.status(500).json({ error: "Failed to fetch notifications" });
+    }
+
+    const readIds = data ? data.map(item => item.notification_key) : [];
+    res.json({ readIds });
+  } catch (err) {
+    console.error("Error in get notifications:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// Mark notification as read
+app.post("/api/notifications/read", async (req, res) => {
+  try {
+    const { userId, notificationId } = req.body;
+    
+    if (!userId || !notificationId) {
+      return res.status(400).json({ error: "User ID and notification ID are required" });
+    }
+
+    // Upsert - insert or update if exists
+    const { data, error } = await supabase
+      .from("user_notifications")
+      .upsert({
+        user_id: userId,
+        notification_key: notificationId,
+        is_read: true,
+        read_at: new Date().toISOString()
+      }, {
+        onConflict: 'user_id,notification_key'
+      });
+
+    if (error) {
+      console.error("Error marking notification as read:", error);
+      return res.status(500).json({ error: "Failed to mark notification as read" });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Error in mark as read:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// Mark all notifications as read for a user
+app.post("/api/notifications/read-all", async (req, res) => {
+  try {
+    const { userId, notificationIds } = req.body;
+    
+    if (!userId || !notificationIds || !Array.isArray(notificationIds)) {
+      return res.status(400).json({ error: "User ID and notification IDs array are required" });
+    }
+
+    // Insert all notification IDs as read
+    const records = notificationIds.map(notifId => ({
+      user_id: userId,
+      notification_key: notifId,
+      is_read: true,
+      read_at: new Date().toISOString()
+    }));
+
+    const { data, error } = await supabase
+      .from("user_notifications")
+      .upsert(records, {
+        onConflict: 'user_id,notification_key'
+      });
+
+    if (error) {
+      console.error("Error marking all as read:", error);
+      return res.status(500).json({ error: "Failed to mark all as read" });
+    }
+
+    res.json({ success: true, count: notificationIds.length });
+  } catch (err) {
+    console.error("Error in mark all as read:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 // Start server
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);

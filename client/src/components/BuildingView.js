@@ -508,17 +508,17 @@ export default function BuildingView() {
         <AnimatePresence mode="wait">
           {filteredAssets.length > 0 ? (
             viewMode === "grid" ? (
-              <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+              <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2 sm:gap-3">
                 {filteredAssets.map((asset, index) => (
-                  <motion.div key={asset.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
+                  <motion.div key={asset.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index * 0.02, 0.3) }}>
                     <AssetCard asset={asset} onClick={() => setSelectedAsset(asset)} />
                   </motion.div>
                 ))}
               </motion.div>
             ) : (
-              <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
+              <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-1.5">
                 {filteredAssets.map((asset, index) => (
-                  <motion.div key={asset.id} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.02 }}>
+                  <motion.div key={asset.id} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(index * 0.015, 0.3) }}>
                     <AssetListItem asset={asset} onClick={() => setSelectedAsset(asset)} />
                   </motion.div>
                 ))}
@@ -562,90 +562,73 @@ export default function BuildingView() {
   );
 }
 
-/* Asset Card Component */
+/* Asset Card Component - Compact Design */
 function AssetCard({ asset, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer overflow-hidden group hover:border-indigo-300"
+      className="bg-white border border-gray-200 rounded-lg shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer overflow-hidden group hover:border-indigo-300"
     >
-      <div className="relative overflow-hidden h-32 bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="relative overflow-hidden h-20 bg-gradient-to-br from-gray-50 to-gray-100">
         <img
           src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop`}
           alt={asset.name}
-          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500 ease-out"
+          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-300"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400&h=300&fit=crop';
           }}
         />
       </div>
-      <div className="p-3">
-        <h4 className="font-bold text-gray-900 text-sm mb-0.5 truncate">{asset.name}</h4>
-        <p className="text-[10px] text-gray-500 font-mono mb-2 truncate">ID: {String(asset.id)}</p>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-[10px]">
-            <span className="flex items-center gap-1 flex-1 min-w-0">
-              <User className="w-3 h-3 text-purple-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium" title="使用者名">{asset.user || "Unassigned"}</span>
-            </span>
-            <span className="flex items-center gap-1 flex-1 min-w-0">
-              <Users className="w-3 h-3 text-green-500 flex-shrink-0" />
-              <span className="text-gray-600 truncate font-medium" title="実使用者">{asset.actual_user || "N/A"}</span>
-            </span>
-          </div>
-          <div className="flex items-center justify-between text-[10px] text-gray-600">
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-indigo-500" />
-              <span className="font-medium">Room {asset.room}</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <Layers className="w-3 h-3 text-indigo-500" />
-              <span className="font-medium">{asset.floor}</span>
-            </span>
-          </div>
+      <div className="p-2">
+        <h4 className="font-bold text-gray-900 text-xs mb-0.5 truncate">{asset.name}</h4>
+        <p className="text-[9px] text-gray-500 font-mono mb-1 truncate">ID: {String(asset.id)}</p>
+        <div className="flex items-center justify-between text-[9px] text-gray-600">
+          <span className="flex items-center gap-0.5">
+            <MapPin className="w-2.5 h-2.5 text-indigo-500" />
+            <span className="font-medium truncate">{asset.room}</span>
+          </span>
+          <span className="flex items-center gap-0.5">
+            <User className="w-2.5 h-2.5 text-purple-500" />
+            <span className="truncate max-w-[50px]">{asset.user || "-"}</span>
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-/* Asset List Item Component */
+/* Asset List Item Component - Compact Design */
 function AssetListItem({ asset, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="flex items-center bg-white border border-gray-200 rounded-lg p-2 hover:shadow-md transition-all duration-300 cursor-pointer group hover:border-indigo-300"
+      className="flex items-center bg-white border border-gray-200 rounded-md px-2 py-1.5 hover:shadow-sm transition-all duration-200 cursor-pointer group hover:border-indigo-300 hover:bg-indigo-50/30"
     >
-      <div className="relative w-14 h-14 rounded-lg overflow-hidden mr-3 flex-shrink-0 bg-gray-100 border border-gray-200">
+      <div className="relative w-10 h-10 rounded overflow-hidden mr-2 flex-shrink-0 bg-gray-100 border border-gray-200">
         <img
           src={asset.image_url || `https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop`}
           alt={asset.name}
-          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-contain bg-gray-100 group-hover:scale-105 transition-transform duration-300"
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=100&h=100&fit=crop';
           }}
         />
       </div>
-      <div className="flex-1 min-w-0">
-        <h4 className="font-bold text-gray-900 text-sm truncate">{asset.name}</h4>
-        <p className="text-[10px] text-gray-500 font-mono truncate">ID: {String(asset.id)}</p>
-        <div className="flex items-center gap-2 text-[10px] text-gray-600 mt-1">
-          <span className="flex items-center gap-1" title="使用者名">
+      <div className="flex-1 min-w-0 flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h4 className="font-semibold text-gray-900 text-xs truncate">{asset.name}</h4>
+          <p className="text-[9px] text-gray-500 font-mono truncate">ID: {String(asset.id)}</p>
+        </div>
+        <div className="hidden sm:flex items-center gap-3 text-[10px] text-gray-600">
+          <span className="flex items-center gap-1 min-w-[60px]" title="使用者名">
             <User className="w-3 h-3 text-purple-500" />
-            <span className="truncate">{asset.user || "Unassigned"}</span>
+            <span className="truncate">{asset.user || "-"}</span>
           </span>
-          <span>•</span>
-          <span className="flex items-center gap-1" title="実使用者">
-            <Users className="w-3 h-3 text-green-500" />
-            <span className="truncate">{asset.actual_user || "N/A"}</span>
-          </span>
-          <span>•</span>
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1 min-w-[50px]">
             <MapPin className="w-3 h-3 text-indigo-500" />
             <span>{asset.room}</span>
           </span>
-          <span>•</span>
-          <span>{asset.floor}</span>
+          <span className="text-gray-400 min-w-[30px]">{asset.floor}</span>
         </div>
       </div>
     </div>

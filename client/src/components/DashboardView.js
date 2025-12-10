@@ -306,11 +306,15 @@ export default function DashboardView() {
     return date.toLocaleDateString('ja-JP');
   };
 
-  // Handle notification click
+  // Handle notification click - navigate directly to asset details
   const handleNotificationClick = (notif) => {
     markAsRead(notif.id);
     setShowNotificationPanel(false);
-    if (notif.asset?.building) {
+    if (notif.asset?.id) {
+      // Navigate directly to asset details page
+      navigate(`/asset/${encodeURIComponent(notif.asset.id)}`);
+    } else if (notif.asset?.building) {
+      // Fallback to building if no asset ID
       navigate(`/building/${encodeURIComponent(notif.asset.building)}`);
     }
   };

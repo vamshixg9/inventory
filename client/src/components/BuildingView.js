@@ -596,8 +596,8 @@ function AssetCard({ asset, onClick }) {
         <p className="text-[9px] text-gray-500 font-mono mb-1 truncate">ID: {String(asset.id)}</p>
         <div className="flex items-center justify-between text-[9px] text-gray-600">
           <span className="flex items-center gap-0.5">
-            <MapPin className="w-2.5 h-2.5 text-indigo-500" />
-            <span className="font-medium truncate">{asset.room}</span>
+            <Users className="w-2.5 h-2.5 text-indigo-500" />
+            <span className="font-medium truncate">{asset.realuser}</span>
           </span>
           <span className="flex items-center gap-0.5">
             <User className="w-2.5 h-2.5 text-purple-500" />
@@ -637,8 +637,8 @@ function AssetListItem({ asset, onClick }) {
             <span className="truncate">{asset.user || "-"}</span>
           </span>
           <span className="flex items-center gap-1 min-w-[50px]">
-            <MapPin className="w-3 h-3 text-indigo-500" />
-            <span>{asset.room}</span>
+            <Users className="w-3 h-3 text-indigo-500" />
+            <span>{asset.realuser}</span>
           </span>
           <span className="text-gray-400 min-w-[30px]">{asset.floor}</span>
         </div>

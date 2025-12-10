@@ -70,78 +70,19 @@ export default function LoginPage() {
   const isMobile = windowWidth < 768;
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      {/* Animated Background - Optimized for all devices */}
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+      {/* Static Background - No animations */}
       <div className="absolute inset-0 overflow-hidden">
-        {/* Gradient Orbs - Responsive sizing */}
-        <motion.div
-          animate={{
-            scale: [1, 1.2, 1],
-            rotate: [0, 180, 360],
-            x: isMobile ? [0, 50, 0] : [0, 100, 0],
-            y: isMobile ? [0, -50, 0] : [0, -100, 0],
-          }}
-          transition={{
-            duration: 20,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-          className="absolute -top-20 sm:-top-40 -left-20 sm:-left-40 w-48 h-48 sm:w-96 sm:h-96 bg-purple-500/30 rounded-full blur-3xl"
-        />
-        <motion.div
-          animate={{
-            scale: [1.2, 1, 1.2],
-            rotate: [360, 180, 0],
-            x: isMobile ? [0, -50, 0] : [0, -100, 0],
-            y: isMobile ? [0, 50, 0] : [0, 100, 0],
-          }}
-          transition={{
-            duration: 25,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-          className="absolute -bottom-20 sm:-bottom-40 -right-20 sm:-right-40 w-48 h-48 sm:w-96 sm:h-96 bg-blue-500/30 rounded-full blur-3xl"
-        />
-        <motion.div
-          animate={{
-            scale: [1, 1.3, 1],
-            x: isMobile ? [0, -25, 0] : [0, -50, 0],
-            y: isMobile ? [0, 25, 0] : [0, 50, 0],
-          }}
-          transition={{
-            duration: 15,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 sm:w-96 sm:h-96 bg-pink-500/20 rounded-full blur-3xl"
-        />
+        {/* Static Gradient Orbs */}
+        <div className="absolute -top-20 sm:-top-40 -left-20 sm:-left-40 w-48 h-48 sm:w-96 sm:h-96 bg-indigo-500/20 rounded-full blur-3xl" />
+        <div className="absolute -bottom-20 sm:-bottom-40 -right-20 sm:-right-40 w-48 h-48 sm:w-96 sm:h-96 bg-blue-500/15 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 sm:w-96 sm:h-96 bg-violet-500/10 rounded-full blur-3xl" />
 
-        {/* Floating Particles - Fewer on mobile for performance */}
-        {[...Array(isMobile ? 10 : 20)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute w-0.5 h-0.5 sm:w-1 sm:h-1 bg-white/40 rounded-full"
-            initial={{
-              x: Math.random() * windowWidth,
-              y: Math.random() * window.innerHeight,
-            }}
-            animate={{
-              y: [null, Math.random() * window.innerHeight],
-              x: [null, Math.random() * windowWidth],
-            }}
-            transition={{
-              duration: Math.random() * 10 + 10,
-              repeat: Infinity,
-              ease: "linear",
-            }}
-          />
-        ))}
-
-        {/* Grid Pattern - Responsive */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.05)_1px,transparent_1px)] bg-[size:50px_50px] sm:bg-[size:100px_100px] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_50%,black,transparent)]" />
+        {/* Subtle Grid Pattern - Static */}
+        <div className="absolute inset-0 bg-[linear-gradient(rgba(99,102,241,.04)_1px,transparent_1px),linear-gradient(90deg,rgba(99,102,241,.04)_1px,transparent_1px)] bg-[size:50px_50px] sm:bg-[size:100px_100px] [mask-image:radial-gradient(ellipse_80%_50%_at_50%_50%,black,transparent)]" />
       </div>
 
-      {/* Main Content - Fully Responsive */}
+      {/* Main Content */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 flex items-center justify-center gap-6 lg:gap-12 flex-col lg:flex-row">
         {/* Left Side - Branding */}
         <motion.div
@@ -150,23 +91,18 @@ export default function LoginPage() {
           transition={{ duration: 0.8, delay: 0.2 }}
           className="flex-1 text-center lg:text-left space-y-4 sm:space-y-6 max-w-xl"
         >
-          {/* Logo Animation - Responsive sizing */}
+          {/* Logo - Static gradient */}
           <motion.div
-            initial={{ scale: 0, rotate: -180 }}
-            animate={{ scale: 1, rotate: 0 }}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.3 }}
-            className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 bg-gradient-to-br from-purple-500 via-pink-500 to-blue-500 rounded-2xl sm:rounded-3xl shadow-2xl mx-auto lg:mx-0 relative"
+            className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 bg-gradient-to-br from-indigo-500 via-blue-500 to-violet-500 rounded-2xl sm:rounded-3xl shadow-2xl mx-auto lg:mx-0 relative"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500 via-pink-500 to-blue-500 rounded-2xl sm:rounded-3xl blur-xl opacity-50 animate-pulse" />
             <Building2 className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 text-white relative z-10" />
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-0 border-2 sm:border-4 border-white/20 border-t-white/60 rounded-2xl sm:rounded-3xl"
-            />
+            <div className="absolute inset-0 border-2 sm:border-4 border-white/20 border-t-white/60 rounded-2xl sm:rounded-3xl" />
           </motion.div>
 
-          {/* Title - Responsive text sizing */}
+          {/* Title */}
           <div>
             <motion.h1
               initial={{ opacity: 0, y: 20 }}
@@ -174,7 +110,7 @@ export default function LoginPage() {
               transition={{ delay: 0.4 }}
               className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-black mb-2 sm:mb-4 leading-tight"
             >
-              <span className="bg-gradient-to-r from-purple-400 via-pink-400 to-blue-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-indigo-300 via-blue-300 to-violet-300 bg-clip-text text-transparent">
                 SPring-8
               </span>
               <br />
@@ -190,7 +126,7 @@ export default function LoginPage() {
             </motion.p>
           </div>
 
-          {/* Mobile Features - Compact version for mobile only */}
+          {/* Mobile Features */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -203,58 +139,55 @@ export default function LoginPage() {
                 initial={{ opacity: 0, scale: 0 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.7 + i * 0.1 }}
-                className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-lg border border-white/20 flex items-center justify-center"
+                className="w-12 h-12 rounded-xl bg-white/5 backdrop-blur-lg border border-white/10 flex items-center justify-center"
               >
-                <Icon className="w-5 h-5 text-purple-400" />
+                <Icon className="w-5 h-5 text-indigo-300" />
               </motion.div>
             ))}
           </motion.div>
         </motion.div>
 
-        {/* Right Side - Login Form - Fully Responsive */}
+        {/* Right Side - Login Form */}
         <motion.div
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: mounted ? 1 : 0, x: mounted ? 0 : 50 }}
           transition={{ duration: 0.8, delay: 0.3 }}
           className="w-full max-w-md"
         >
-          {/* Glassmorphism Card - Responsive padding and sizing */}
+          {/* Glassmorphism Card - No glow */}
           <div className="relative">
-            {/* Glow Effect */}
-            <div className="absolute -inset-0.5 sm:-inset-1 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-2xl sm:rounded-3xl blur-xl sm:blur-2xl opacity-50 animate-pulse" />
+            {/* Static border accent */}
+            <div className="absolute -inset-0.5 sm:-inset-1 bg-gradient-to-r from-indigo-500 via-blue-500 to-violet-500 rounded-2xl sm:rounded-3xl opacity-20" />
             
-            {/* Card - Responsive padding */}
+            {/* Card */}
             <div className="relative bg-white/10 backdrop-blur-2xl rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-10 border border-white/20 shadow-2xl">
-              {/* Header - Responsive text sizing */}
+              {/* Header */}
               <div className="text-center mb-6 sm:mb-8">
                 <motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", delay: 0.5 }}
-                  className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-purple-500/20 to-blue-500/20 rounded-full border border-white/20 mb-3 sm:mb-4"
+                  className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-indigo-500/20 rounded-full border border-indigo-400/30 mb-3 sm:mb-4"
                 >
-                  <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400" />
-                  <span className="text-xs sm:text-sm text-gray-300 font-medium">Welcome Back</span>
+                  <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-indigo-300" />
+                  <span className="text-xs sm:text-sm text-indigo-200 font-medium">Welcome Back</span>
                 </motion.div>
                 <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1 sm:mb-2">Sign In</h2>
               </div>
 
-              {/* Form - Responsive spacing */}
+              {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-                {/* Error Message - Responsive */}
+                {/* Error Message */}
                 <AnimatePresence mode="wait">
                   {error && (
                     <motion.div
                       initial={{ opacity: 0, y: -10, scale: 0.9 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: -10, scale: 0.9 }}
-                      className="relative overflow-hidden"
+                      className="bg-red-500/10 backdrop-blur-xl border border-red-400/30 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex items-start gap-2 sm:gap-3"
                     >
-                      <div className="absolute inset-0 bg-gradient-to-r from-red-500/20 to-pink-500/20 rounded-xl sm:rounded-2xl blur-lg sm:blur-xl" />
-                      <div className="relative bg-red-500/10 backdrop-blur-xl border border-red-500/30 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex items-start gap-2 sm:gap-3">
-                        <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                        <p className="text-xs sm:text-sm text-red-200">{error}</p>
-                      </div>
+                      <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-red-300 flex-shrink-0 mt-0.5" />
+                      <p className="text-xs sm:text-sm text-red-200">{error}</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -265,17 +198,16 @@ export default function LoginPage() {
                     User ID
                   </label>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
                     <div className="relative flex items-center">
                       <div className="absolute left-3 sm:left-4 z-10">
-                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-purple-300 transition-colors" />
+                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-indigo-300 transition-colors" />
                       </div>
                       <input
                         type="text"
                         value={userId}
                         onChange={(e) => setUserId(e.target.value)}
                         placeholder="Enter your user ID"
-                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-purple-400/60 focus:bg-white/15 transition-all group-hover:border-white/30"
+                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-indigo-400/60 focus:bg-white/10 transition-all group-hover:border-white/30"
                         style={{ 
                           textShadow: '0 1px 2px rgba(0,0,0,0.3)',
                           WebkitTextFillColor: 'white'
@@ -292,17 +224,16 @@ export default function LoginPage() {
                     Password
                   </label>
                   <div className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-xl sm:rounded-2xl blur opacity-0 group-hover:opacity-20 transition-opacity" />
                     <div className="relative flex items-center">
                       <div className="absolute left-3 sm:left-4 z-10">
-                        <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-purple-300 transition-colors" />
+                        <Lock className="w-4 h-4 sm:w-5 sm:h-5 text-gray-300 group-hover:text-indigo-300 transition-colors" />
                       </div>
                       <input
                         type={showPassword ? "text" : "password"}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-4 bg-white/10 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-purple-400/60 focus:bg-white/15 transition-all group-hover:border-white/30"
+                        className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-indigo-400/60 focus:bg-white/10 transition-all group-hover:border-white/30"
                         style={{ 
                           textShadow: '0 1px 2px rgba(0,0,0,0.3)',
                           WebkitTextFillColor: 'white'
@@ -325,7 +256,7 @@ export default function LoginPage() {
                   </div>
                 </div>
 
-                {/* Submit Button - Responsive */}
+                {/* Submit Button - Static gradient */}
                 <motion.button
                   type="submit"
                   disabled={loading}
@@ -333,9 +264,8 @@ export default function LoginPage() {
                   whileTap={{ scale: loading ? 1 : 0.98 }}
                   className="relative w-full group overflow-hidden"
                 >
-                  {/* Animated Background */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-xl sm:rounded-2xl" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 rounded-xl sm:rounded-2xl blur-lg sm:blur-xl opacity-50 group-hover:opacity-75 transition-opacity" />
+                  {/* Stable gradient button */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-blue-500 to-violet-500 rounded-xl sm:rounded-2xl" />
                   <motion.div
                     animate={{
                       x: loading ? ["-100%", "100%"] : "0%",
@@ -348,7 +278,7 @@ export default function LoginPage() {
                     className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
                   />
                   
-                  {/* Button Content - Responsive sizing */}
+                  {/* Button Content */}
                   <div className="relative flex items-center justify-center gap-2 sm:gap-3 py-3 sm:py-4 px-4 sm:px-6">
                     {loading ? (
                       <>
@@ -362,47 +292,39 @@ export default function LoginPage() {
                     ) : (
                       <>
                         <span className="text-white font-bold text-base sm:text-lg">Sign In</span>
-                        <motion.div
-                          animate={{ x: [0, 5, 0] }}
-                          transition={{ duration: 1.5, repeat: Infinity }}
-                        >
-                          <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                        </motion.div>
+                        <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                       </>
                     )}
                   </div>
                 </motion.button>
               </form>
 
-              {/* Demo Credentials - Always visible */}
+              {/* Demo Credentials */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
                 className="mt-6 sm:mt-8"
               >
-                <div className="relative">
-                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-xl sm:rounded-2xl blur-lg sm:blur-xl" />
-                  <div className="relative bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-4">
-                    <div className="flex items-center gap-2 mb-2 sm:mb-3">
-                      <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-purple-400" />
-                      <p className="text-[10px] sm:text-xs text-gray-400 font-semibold uppercase tracking-wider">
-                        Demo Credentials
+                <div className="relative bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl sm:rounded-2xl p-3 sm:p-4">
+                  <div className="flex items-center gap-2 mb-2 sm:mb-3">
+                    <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-indigo-300" />
+                    <p className="text-[10px] sm:text-xs text-gray-400 font-semibold uppercase tracking-wider">
+                      Demo Credentials
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
+                    <div>
+                      <p className="text-gray-400 mb-1 text-[10px] sm:text-xs">User ID</p>
+                      <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
+                        {staffCredentials.demoUser}
                       </p>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 sm:gap-3 text-xs">
-                      <div>
-                        <p className="text-gray-500 mb-1 text-[10px] sm:text-xs">User ID</p>
-                        <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
-                          {staffCredentials.demoUser}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-gray-500 mb-1 text-[10px] sm:text-xs">Password</p>
-                        <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
-                          {staffCredentials.demoPass}
-                        </p>
-                      </div>
+                    <div>
+                      <p className="text-gray-400 mb-1 text-[10px] sm:text-xs">Password</p>
+                      <p className="text-white font-mono font-bold bg-white/5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg border border-white/10 text-xs sm:text-sm">
+                        {staffCredentials.demoPass}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -412,7 +334,7 @@ export default function LoginPage() {
         </motion.div>
       </div>
 
-      {/* Footer - Responsive */}
+      {/* Footer */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

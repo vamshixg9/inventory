@@ -115,6 +115,18 @@ export default function BuildingView() {
     }
   }, [location.state, assets]);
 
+  // Disable body scroll when modal is open
+  useEffect(() => {
+    if (selectedAsset || mobileSidebarOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [selectedAsset, mobileSidebarOpen]);
+
   const floors = useMemo(() => {
     const unique = new Set(assets.map((a) => a.floor || "Unknown"));
     return Array.from(unique).sort();

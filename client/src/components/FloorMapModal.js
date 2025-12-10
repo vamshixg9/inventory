@@ -444,6 +444,14 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   const [undoTimer, setUndoTimer] = useState(null);
   const [justCompleted, setJustCompleted] = useState(false);
 
+  // Disable body scroll when modal is open
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, []);
+
   // Reset state when selected asset changes
   useEffect(() => {
     if (selectedAsset) {

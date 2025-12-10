@@ -473,6 +473,18 @@ export default function DashboardView() {
     };
   }, [showScanner, scannerMode, scanSuccess]);
 
+  // Disable body scroll when modals are open
+  useEffect(() => {
+    if (showScanner || showLogoutConfirm) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'auto';
+    }
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
+  }, [showScanner, showLogoutConfirm]);
+
   // Filtered Buildings (NO PAGINATION)
   const filteredBuildings = useMemo(() => {
     const q = search.toLowerCase();

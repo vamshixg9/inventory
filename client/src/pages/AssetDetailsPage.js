@@ -83,6 +83,18 @@ export default function AssetDetailsPage() {
     fetchAssetDetails();
   }, [assetId]);
 
+  // Disable body scroll when modals are open
+  useEffect(() => {
+    if (showImageZoom || showDeleteConfirm || showPhotoUpload || showCamera) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'auto';
+    }
+    return () => {
+      document.body.style.overflow = 'auto';
+    };
+  }, [showImageZoom, showDeleteConfirm, showPhotoUpload, showCamera]);
+
   const fetchAssetDetails = async () => {
     try {
       setLoading(true);

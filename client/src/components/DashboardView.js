@@ -1,14 +1,17 @@
-// client/src/components/DashboardView.js - COMPLETE FILE PART 1/2
+// client/src/components/DashboardView.js - PART 1/6
 import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
 import MapPanel from "./MapPanel";
 import {
-  Search, Building2, Activity, Package, ShieldAlert,ArrowLeft,
+  Search, Building2, Activity, Package, ShieldAlert, ArrowLeft,
   MapPin, Grid3x3, RefreshCw, AlertCircle,
   Clock, Loader2, Menu, LogOut, User, Camera, X,
-  ScanLine, CheckCircle2, ChevronLeft, ChevronRight, Bell
+  ScanLine, CheckCircle2, ChevronLeft, ChevronRight, Bell,
+  Home,
+  StepBack,
+  Undo
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import AIAssistant from './Chatbot';
@@ -22,8 +25,6 @@ export default function DashboardView() {
   const [buildings, setBuildings] = useState([]);
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("list");
-  const [buildingsPerPage, setBuildingsPerPage] = useState(10);
-  const [currentPage, setCurrentPage] = useState(1);
   const [highlightBuildingId, setHighlightBuildingId] = useState(null);
   const [focusBuildingId, setFocusBuildingId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -137,6 +138,7 @@ export default function DashboardView() {
     fetchAssets();
     fetchBuildings();
   }, [fetchAssets, fetchBuildings]);
+  // client/src/components/DashboardView.js - PART 2/6 (CONTINUE FROM PART 1)
 
   // Fetch user's read notification IDs from backend
   const fetchReadNotifications = useCallback(async () => {
@@ -343,6 +345,7 @@ export default function DashboardView() {
       }
     });
   };
+  // client/src/components/DashboardView.js - PART 3/6 (CONTINUE FROM PART 2)
 
   // Asset Search Function
   const searchAssetByCode = async (code) => {
@@ -470,26 +473,11 @@ export default function DashboardView() {
     };
   }, [showScanner, scannerMode, scanSuccess]);
 
-  // Buildings Data Processing
-
-
-  // Filtered Buildings
+  // Filtered Buildings (NO PAGINATION)
   const filteredBuildings = useMemo(() => {
     const q = search.toLowerCase();
     return buildings.filter((b) => b.name.toLowerCase().includes(q));
   }, [buildings, search]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredBuildings.length / buildingsPerPage);
-  const paginatedBuildings = useMemo(() => {
-    const startIndex = (currentPage - 1) * buildingsPerPage;
-    return filteredBuildings.slice(startIndex, startIndex + buildingsPerPage);
-  }, [filteredBuildings, currentPage, buildingsPerPage]);
-
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, buildingsPerPage]);
 
   // Statistics
   const totalAssets = assets.length;
@@ -532,9 +520,8 @@ export default function DashboardView() {
       </div>
     );
   }
-
-  // CONTINUE TO PART 2 FOR JSX RETURN...
-  // PART 2/2: JSX RETURN - CONTINUE FROM PART 1
+  // client/src/components/DashboardView.js - PART 4/6 (CONTINUE FROM PART 3)
+// JSX RETURN STARTS HERE
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-indigo-50 via-white to-purple-50">
@@ -774,9 +761,8 @@ export default function DashboardView() {
                     onClick={() => setViewMode("list")}
                     className="mt-1 flex items-center gap-1 px-2 py-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-lg transition-all"
                   >
-                    
-                    <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-                    Back to Dashboard
+                    <Undo className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+                    Dashboard
                   </button>
                 )}
               </motion.div>
@@ -990,7 +976,6 @@ export default function DashboardView() {
                   className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm"
                 />
               </div>
-
             </div>
           </div>
 
@@ -1063,20 +1048,18 @@ export default function DashboardView() {
         </div>
       </header>
 
-      {/* ============ LIST VIEW ============ */}
+      {/* ============ LIST VIEW (NO PAGINATION) ============ */}
       {viewMode === "list" && (
         <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
             <p className="text-gray-600 text-xs sm:text-sm font-medium">
-              Showing <span className="font-bold text-indigo-600">{paginatedBuildings.length}</span> of {filteredBuildings.length} buildings
+              Showing <span className="font-bold text-indigo-600">{filteredBuildings.length}</span> buildings
               {search && <span className="text-gray-500"> (filtered)</span>}
             </p>
-
-
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-5">
-            {paginatedBuildings.map((b, i) => (
+            {filteredBuildings.map((b, i) => (
               <motion.div
                 key={b.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -1110,68 +1093,10 @@ export default function DashboardView() {
               </div>
             )}
           </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <p className="text-sm text-gray-600">
-                Page <span className="font-bold text-indigo-600">{currentPage}</span> of {totalPages}
-              </p>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                  disabled={currentPage === 1}
-                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  Previous
-                </button>
-
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = currentPage - 2 + i;
-                    }
-
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => setCurrentPage(pageNum)}
-                        className={`w-10 h-10 rounded-lg text-sm font-semibold transition-all ${currentPage === pageNum
-                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg'
-                          : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
-                          }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                  disabled={currentPage === totalPages}
-                  className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-                >
-                  Next
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
         </main>
       )}
 
       {/* ============ MAP VIEW ============ */}
-      {/* Main Content - Map View */}
       {viewMode === "map" && (
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
           <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-r border-gray-200 overflow-y-auto bg-white p-3 sm:p-5 shadow-sm lg:absolute lg:left-0 lg:top-0 lg:bottom-0 lg:z-10">
@@ -1214,17 +1139,16 @@ export default function DashboardView() {
         </div>
       )}
 
+      {/* ============ AI ASSISTANT (MOVABLE & MINIMIZABLE) ============ */}
       <AIAssistant
         assets={assets}
         onNavigate={handleNavigateToAsset}
       />
     </div>
-
-
   );
 }
 
-// Compact Stat Component
+// ============ COMPACT STAT COMPONENT ============
 function CompactStat({ icon, value, label, color, isMobile }) {
   const colors = {
     blue: "from-blue-500 to-blue-600",
@@ -1258,7 +1182,7 @@ function CompactStat({ icon, value, label, color, isMobile }) {
   );
 }
 
-// Building Card Component
+// ============ BUILDING CARD COMPONENT ============
 function BuildingCard({ building, onShowMap }) {
   return (
     <div className="group bg-white rounded-2xl overflow-hidden border border-gray-200 hover:border-indigo-300 hover:shadow-2xl transition-all duration-300 h-full flex flex-col">

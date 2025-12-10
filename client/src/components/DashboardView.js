@@ -5,7 +5,7 @@ import axios from "axios";
 import { API_BASE_URL } from '../config';
 import MapPanel from "./MapPanel";
 import {
-  Search, Building2, Activity, Package, ShieldAlert,
+  Search, Building2, Activity, Package, ShieldAlert,ArrowLeft,
   MapPin, Grid3x3, RefreshCw, AlertCircle,
   Clock, Loader2, Menu, LogOut, User, Camera, X,
   ScanLine, CheckCircle2, ChevronLeft, ChevronRight, Bell
@@ -768,7 +768,17 @@ export default function DashboardView() {
                 <h1 className="text-lg sm:text-xl lg:text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
                   SPring-8
                 </h1>
-
+                {/* List View button under SPring-8 - visible only in Map View */}
+                {viewMode === "map" && (
+                  <button
+                    onClick={() => setViewMode("list")}
+                    className="mt-1 flex items-center gap-1 px-2 py-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-lg transition-all"
+                  >
+                    
+                    <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+                    Back to Dashboard
+                  </button>
+                )}
               </motion.div>
 
               {/* Desktop Stats */}

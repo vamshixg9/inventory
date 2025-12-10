@@ -56,6 +56,7 @@ export default function AssetDetailsPage() {
   const [deleting, setDeleting] = useState(false); // Deleting image state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null); // Image URL to confirm delete
   const [changeHistory, setChangeHistory] = useState([]);
+  const [showDownloadMenu, setShowDownloadMenu] = useState(false); // Download format dropdown
 
   // Camera capture states
   const [showCamera, setShowCamera] = useState(false);
@@ -105,7 +106,7 @@ export default function AssetDetailsPage() {
           }
         }
         console.log('Parsed change history:', history);
-        setChangeHistory(Array.isArray(history) ? history.slice(0, 3) : []);
+        setChangeHistory(Array.isArray(history) ? history.slice(0, 10) : []);
       } catch (e) {
         console.error('Error parsing change history:', e);
         setChangeHistory([]);
@@ -202,8 +203,8 @@ export default function AssetDetailsPage() {
       const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
       console.log('Update response:', response.data);
 
-      // Update local change history for display
-      setChangeHistory(existingHistory.slice(0, 3));
+      // Update local change history for display (show up to 10 items)
+      setChangeHistory(existingHistory.slice(0, 10));
 
       setAsset(response.data);
       setEditedAsset(response.data);
@@ -605,7 +606,11 @@ export default function AssetDetailsPage() {
     printAssetPDF(asset);
   };
 
-  const handleDownloadData = () => {
+  // Download format state
+  const [downloadFormat, setDownloadFormat] = useState('text');
+  const [showDownloadOptions, setShowDownloadOptions] = useState(false);
+
+  const handleDownloadData = (format = 'text') => {
     const data = {
       assetNumber: String(asset.id),
       invoiceNumber: asset.invoice_number || "To be configured",
@@ -629,14 +634,81 @@ export default function AssetDetailsPage() {
       coordinates: asset.lat && asset.lon ? `${asset.lat}, ${asset.lon}` : "N/A"
     };
 
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    let blob, filename, mimeType;
+
+    if (format === 'excel') {
+      // CSV format for Excel compatibility
+      const headers = Object.keys(data);
+      const values = Object.values(data).map(v => `"${String(v).replace(/"/g, '""')}"`);
+      const csvContent = headers.join(',') + '\\n' + values.join(',');
+      blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      filename = `asset-${asset.id}-${new Date().toISOString().split('T')[0]}.csv`;
+      mimeType = 'text/csv';
+    } else if (format === 'text') {
+      // Formatted text file
+      const textContent = `
+================================================================================
+ASSET DETAILS REPORT
+================================================================================
+Generated: ${new Date().toLocaleString()}
+
+BASIC INFORMATION
+-----------------
+Asset Number:        ${data.assetNumber}
+Product Name:        ${data.productName}
+Invoice Number:      ${data.invoiceNumber}
+Company Name:        ${data.companyName}
+
+LOCATION
+--------
+Building:            ${data.building}
+Floor:               ${data.floor}
+Room:                ${data.room}
+Installation:        ${data.installationLocation}
+GPS Coordinates:     ${data.coordinates}
+
+USER INFORMATION
+----------------
+Registered User:     ${data.userName}
+Actual User:         ${data.actualUserName}
+Management Location: ${data.managementLocation}
+Parent Asset ID:     ${data.parentAssetId}
+
+STATUS
+------
+Status:              ${data.status}
+Condition:           ${data.condition}
+
+ADDITIONAL NOTES
+----------------
+Description:         ${data.description}
+Notes:               ${data.notes}
+
+TIMESTAMPS
+----------
+Created:             ${data.createdAt || 'N/A'}
+Last Updated:        ${data.lastUpdated || 'N/A'}
+
+================================================================================
+`;
+      blob = new Blob([textContent], { type: 'text/plain;charset=utf-8;' });
+      filename = `asset-${asset.id}-${new Date().toISOString().split('T')[0]}.txt`;
+      mimeType = 'text/plain';
+    } else {
+      // JSON format (original)
+      blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      filename = `asset-${asset.id}-${new Date().toISOString().split('T')[0]}.json`;
+      mimeType = 'application/json';
+    }
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `asset-${asset.id}-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
-    showNotification("Asset data downloaded successfully", "success");
+    setShowDownloadOptions(false);
+    showNotification(`Asset data downloaded as ${format.toUpperCase()}`, "success");
   };
 
   // Handle Photo Delete
@@ -1298,6 +1370,41 @@ export default function AssetDetailsPage() {
                     <Printer className="w-4 h-4" />
                     <span className="hidden sm:inline">Print PDF</span>
                   </button>
+                  {/* Download button with format dropdown */}
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowDownloadMenu(!showDownloadMenu)}
+                      className="flex items-center gap-2 px-4 py-2 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded-lg font-medium transition-all shadow-sm"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span className="hidden sm:inline">Download</span>
+                    </button>
+                    {showDownloadMenu && (
+                      <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                        <button
+                          onClick={() => { handleDownloadData('text'); setShowDownloadMenu(false); }}
+                          className="w-full text-left px-4 py-2 hover:bg-gray-50 text-gray-700 flex items-center gap-2"
+                        >
+                          <FileText className="w-4 h-4" />
+                          テキスト (.txt)
+                        </button>
+                        <button
+                          onClick={() => { handleDownloadData('excel'); setShowDownloadMenu(false); }}
+                          className="w-full text-left px-4 py-2 hover:bg-gray-50 text-gray-700 flex items-center gap-2"
+                        >
+                          <Layers className="w-4 h-4" />
+                          Excel (.csv)
+                        </button>
+                        <button
+                          onClick={() => { handleDownloadData('json'); setShowDownloadMenu(false); }}
+                          className="w-full text-left px-4 py-2 hover:bg-gray-50 text-gray-700 flex items-center gap-2"
+                        >
+                          <Package className="w-4 h-4" />
+                          JSON
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
               {isEditing ? (
@@ -1456,8 +1563,13 @@ export default function AssetDetailsPage() {
                   <div className="flex items-center gap-1 mb-2">
                     <Clock className="w-3 h-3 text-yellow-600" />
                     <p className="text-xs font-bold text-yellow-800">Recent Changes (変更履歴)</p>
+                    {changeHistory.length > 0 && (
+                      <span className="text-[9px] bg-yellow-200 text-yellow-800 px-1.5 py-0.5 rounded-full ml-1">
+                        {changeHistory.length}件
+                      </span>
+                    )}
                   </div>
-                  <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                  <div className="space-y-1.5 max-h-64 overflow-y-auto">
                     {changeHistory.length === 0 ? (
                       <>
                         <div className="bg-white rounded p-1.5 border border-yellow-100 opacity-60">
@@ -1474,43 +1586,33 @@ export default function AssetDetailsPage() {
                         </div>
                       </>
                     ) : (
-                      [0, 1, 2].map(i => {
-                        if (i < changeHistory.length) {
-                          const change = changeHistory[i];
-                          const dateStr = new Date(change.date).toLocaleString('ja-JP', {
-                            month: '2-digit',
-                            day: '2-digit',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          });
+                      changeHistory.map((change, i) => {
+                        const dateStr = new Date(change.date).toLocaleString('ja-JP', {
+                          month: '2-digit',
+                          day: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        });
 
-                          return (
-                            <div
-                              key={i}
-                              className={`bg-white rounded p-1.5 border border-yellow-100 ${i === 1 ? 'opacity-80' : i === 2 ? 'opacity-60' : ''}`}
-                            >
-                              <div className="flex items-center justify-between mb-0.5">
-                                <p className="text-[9px] text-gray-500">{dateStr}</p>
-                                {i === 0 && (
-                                  <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-semibold">Latest</span>
-                                )}
-                                {i > 0 && (
-                                  <span className="text-[8px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">#{i + 1}</span>
-                                )}
-                              </div>
-                              <p className="text-[10px] text-gray-700 line-clamp-2">
-                                <span className="font-medium text-indigo-600">{change.user}</span>: {change.changes}
-                              </p>
+                        return (
+                          <div
+                            key={i}
+                            className={`bg-white rounded p-1.5 border border-yellow-100 ${i >= 3 ? 'opacity-70' : i === 1 ? 'opacity-90' : i === 2 ? 'opacity-80' : ''}`}
+                          >
+                            <div className="flex items-center justify-between mb-0.5">
+                              <p className="text-[9px] text-gray-500">{dateStr}</p>
+                              {i === 0 && (
+                                <span className="text-[8px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-semibold">Latest</span>
+                              )}
+                              {i > 0 && (
+                                <span className="text-[8px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded-full">#{i + 1}</span>
+                              )}
                             </div>
-                          );
-                        } else {
-                          return (
-                            <div key={i} className={`bg-white rounded p-1.5 border border-yellow-100 ${i === 1 ? 'opacity-40' : 'opacity-30'}`}>
-                              <p className="text-[9px] text-gray-400 mb-0.5">No change #{i + 1}</p>
-                              <p className="text-[10px] text-gray-500 italic">History will appear here</p>
-                            </div>
-                          );
-                        }
+                            <p className="text-[10px] text-gray-700 line-clamp-2">
+                              <span className="font-medium text-indigo-600">{change.user}</span>: {change.changes}
+                            </p>
+                          </div>
+                        );
                       })
                     )}
                   </div>

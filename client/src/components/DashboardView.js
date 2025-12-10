@@ -8,7 +8,7 @@ import {
   Search, Building2, Activity, Package, ShieldAlert,
   MapPin, Grid3x3, RefreshCw, AlertCircle,
   Clock, Loader2, Menu, LogOut, User, Camera, X,
-  ScanLine, CheckCircle2, ChevronLeft, ChevronRight
+  ScanLine, CheckCircle2, ChevronLeft, ChevronRight, Bell
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import AIAssistant from './Chatbot';
@@ -41,8 +41,17 @@ export default function DashboardView() {
   const [scanning, setScanning] = useState(false);
   const [scanSuccess, setScanSuccess] = useState(false);
 
+  // Notification Panel States
+  const [notifications, setNotifications] = useState([]);
+  const [showNotificationPanel, setShowNotificationPanel] = useState(false);
+  const [readNotificationIds, setReadNotificationIds] = useState(() => {
+    const saved = localStorage.getItem('readNotificationIds');
+    return saved ? JSON.parse(saved) : [];
+  });
+
   // Refs
   const html5QrCodeRef = useRef(null);
+  const notificationPanelRef = useRef(null);
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
@@ -130,6 +139,129 @@ export default function DashboardView() {
     fetchAssets();
     fetchBuildings();
   }, [fetchAssets, fetchBuildings]);
+
+  // Generate notifications from assets data
+  const generateNotifications = useCallback(() => {
+    if (assets.length === 0) return;
+    
+    const notifs = [];
+    const now = new Date();
+    
+    // Inventory completed notifications
+    assets.forEach(asset => {
+      if (asset.inventory_status === 'completed' && asset.last_inventoried) {
+        const inventoriedDate = new Date(asset.last_inventoried);
+        const daysDiff = Math.floor((now - inventoriedDate) / (1000 * 60 * 60 * 24));
+        if (daysDiff <= 7) {
+          notifs.push({
+            id: `inv-${asset.id}`,
+            type: 'inventory',
+            title: '棚卸完了',
+            message: `${asset.name || asset.id} の棚卸が完了しました`,
+            asset: asset,
+            timestamp: inventoriedDate,
+            color: 'green'
+          });
+        }
+      }
+      
+      // GPS location updates (last 24 hours)
+      if (asset.gps_lat && asset.gps_lon && asset.updated_at) {
+        const updatedDate = new Date(asset.updated_at);
+        const hoursDiff = Math.floor((now - updatedDate) / (1000 * 60 * 60));
+        if (hoursDiff <= 24) {
+          notifs.push({
+            id: `gps-${asset.id}`,
+            type: 'location',
+            title: '位置情報更新',
+            message: `${asset.name || asset.id} の位置が更新されました`,
+            asset: asset,
+            timestamp: updatedDate,
+            color: 'blue'
+          });
+        }
+      }
+      
+      // Maintenance/attention needed
+      if (asset.inventory_status === 'pending') {
+        const createdDate = asset.created_at ? new Date(asset.created_at) : now;
+        notifs.push({
+          id: `pending-${asset.id}`,
+          type: 'pending',
+          title: '未棚卸',
+          message: `${asset.name || asset.id} は棚卸が必要です`,
+          asset: asset,
+          timestamp: createdDate,
+          color: 'orange'
+        });
+      }
+    });
+    
+    // Sort by timestamp (newest first) and limit
+    notifs.sort((a, b) => b.timestamp - a.timestamp);
+    setNotifications(notifs.slice(0, 20));
+  }, [assets]);
+
+  // Update notifications when assets change
+  useEffect(() => {
+    generateNotifications();
+  }, [assets, generateNotifications]);
+
+  // Close notification panel when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (notificationPanelRef.current && !notificationPanelRef.current.contains(event.target)) {
+        setShowNotificationPanel(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Get unread count
+  const unreadCount = useMemo(() => {
+    return notifications.filter(n => !readNotificationIds.includes(n.id)).length;
+  }, [notifications, readNotificationIds]);
+
+  // Mark notification as read
+  const markAsRead = (notifId) => {
+    if (!readNotificationIds.includes(notifId)) {
+      const newReadIds = [...readNotificationIds, notifId];
+      setReadNotificationIds(newReadIds);
+      localStorage.setItem('readNotificationIds', JSON.stringify(newReadIds));
+    }
+  };
+
+  // Mark all as read
+  const markAllAsRead = () => {
+    const allIds = notifications.map(n => n.id);
+    setReadNotificationIds(allIds);
+    localStorage.setItem('readNotificationIds', JSON.stringify(allIds));
+  };
+
+  // Format time ago
+  const formatTimeAgo = (date) => {
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / (1000 * 60));
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    
+    if (diffMins < 1) return 'たった今';
+    if (diffMins < 60) return `${diffMins}分前`;
+    if (diffHours < 24) return `${diffHours}時間前`;
+    if (diffDays < 7) return `${diffDays}日前`;
+    return date.toLocaleDateString('ja-JP');
+  };
+
+  // Handle notification click
+  const handleNotificationClick = (notif) => {
+    markAsRead(notif.id);
+    setShowNotificationPanel(false);
+    if (notif.asset?.building) {
+      navigate(`/building/${encodeURIComponent(notif.asset.building)}`);
+    }
+  };
 
   // Notification Handler
   const showNotification = (message, type = "info") => {
@@ -615,6 +747,101 @@ export default function DashboardView() {
 
               {/* Desktop Action Buttons */}
               <div className="hidden lg:flex items-center gap-2">
+                {/* Notification Bell */}
+                <div className="relative" ref={notificationPanelRef}>
+                  <button
+                    onClick={() => setShowNotificationPanel(!showNotificationPanel)}
+                    className="relative p-2 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl transition-all shadow-sm border border-gray-200"
+                    title="Notifications"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadCount > 0 && (
+                      <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  
+                  {/* Notification Panel */}
+                  <AnimatePresence>
+                    {showNotificationPanel && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden z-[100]"
+                      >
+                        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-4 py-3 flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Bell className="w-4 h-4 text-white" />
+                            <span className="text-white font-semibold text-sm">通知</span>
+                            {unreadCount > 0 && (
+                              <span className="bg-white/20 text-white text-xs px-2 py-0.5 rounded-full">
+                                {unreadCount}件の未読
+                              </span>
+                            )}
+                          </div>
+                          {unreadCount > 0 && (
+                            <button
+                              onClick={markAllAsRead}
+                              className="text-xs text-white/80 hover:text-white transition-colors"
+                            >
+                              すべて既読
+                            </button>
+                          )}
+                        </div>
+                        
+                        <div className="max-h-80 overflow-y-auto">
+                          {notifications.length === 0 ? (
+                            <div className="p-6 text-center text-gray-500">
+                              <Bell className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                              <p className="text-sm">通知はありません</p>
+                            </div>
+                          ) : (
+                            notifications.map((notif) => {
+                              const isUnread = !readNotificationIds.includes(notif.id);
+                              return (
+                                <div
+                                  key={notif.id}
+                                  onClick={() => handleNotificationClick(notif)}
+                                  className={`p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors ${isUnread ? 'bg-indigo-50/50' : ''}`}
+                                >
+                                  <div className="flex items-start gap-3">
+                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                      notif.color === 'green' ? 'bg-green-100 text-green-600' :
+                                      notif.color === 'blue' ? 'bg-blue-100 text-blue-600' :
+                                      notif.color === 'orange' ? 'bg-orange-100 text-orange-600' :
+                                      'bg-gray-100 text-gray-600'
+                                    }`}>
+                                      {notif.type === 'inventory' && <CheckCircle2 className="w-4 h-4" />}
+                                      {notif.type === 'location' && <MapPin className="w-4 h-4" />}
+                                      {notif.type === 'pending' && <Clock className="w-4 h-4" />}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-2">
+                                        <p className={`text-xs font-semibold ${isUnread ? 'text-gray-900' : 'text-gray-600'}`}>
+                                          {notif.title}
+                                        </p>
+                                        {isUnread && (
+                                          <span className="w-2 h-2 bg-indigo-500 rounded-full"></span>
+                                        )}
+                                      </div>
+                                      <p className="text-xs text-gray-600 truncate">{notif.message}</p>
+                                      <p className="text-[10px] text-gray-400 mt-0.5">
+                                        {notif.asset?.building} • {formatTimeAgo(notif.timestamp)}
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
                 <button
                   onClick={() => fetchAssets(true)}
                   disabled={refreshing}

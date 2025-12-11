@@ -140,67 +140,74 @@ export default function AIAssistant({ assets, onNavigate }) {
     };
   }, [language]);
 
+  // Create lightweight asset index for fast lookups (computed once when assets change)
+  const assetIndex = React.useMemo(() => {
+    if (!assets || assets.length === 0) return null;
+    
+    const buildings = [...new Set(assets.map(a => a.building).filter(Boolean))];
+    const floors = [...new Set(assets.map(a => a.floor).filter(Boolean))];
+    const rooms = [...new Set(assets.map(a => a.room).filter(Boolean))];
+    const verifiedCount = assets.filter(a => a.inventory_status === 'completed').length;
+    
+    // Build lookup maps for O(1) access
+    const byBuilding = {};
+    const byFloor = {};
+    const byRoom = {};
+    
+    buildings.forEach(b => { byBuilding[b] = assets.filter(a => a.building === b).length; });
+    floors.forEach(f => { byFloor[f] = assets.filter(a => a.floor === f).length; });
+    rooms.forEach(r => { byRoom[r] = assets.filter(a => a.room === r).length; });
+    
+    return {
+      total: assets.length,
+      verified: verifiedCount,
+      unverified: assets.length - verifiedCount,
+      buildings,
+      floors, 
+      rooms,
+      byBuilding,
+      byFloor,
+      byRoom
+    };
+  }, [assets]);
+
   useEffect(() => {
-    if (assets.length > 0 && !chatRef.current) {
+    if (assets.length > 0 && !chatRef.current && assetIndex) {
       try {
         const ai = new GoogleGenAI({ apiKey: process.env.REACT_APP_API_KEY });
         
-        const systemInstruction = `You are a friendly and highly intelligent AI assistant for the SPring-8 facility's inventory management.
-        You support both English and Japanese languages. Detect the user's language and respond in the SAME language they use.
-        If the user asks in English, respond in English. If they ask in Japanese, respond in Japanese.
-        Your goal is to answer user questions based *exclusively* on the provided inventory data. Do not make up information.
-        The inventory data is provided to you as a JSON array. Each object in the array represents ONE asset.
-        Analyze the user's query and the provided data. Your response must be in JSON format matching the specified schema.
-        The 'responseText' should be a friendly, conversational reply in the user's language.
-        The 'asset_ids' array should contain the 'id' strings of assets ONLY when the user wants to see/find/locate specific assets.
-        
-        IMPORTANT - INVENTORY STATUS FIELD:
-        - Each asset has an 'inventory_status' field
-        - inventory_status === 'completed' means the asset is VERIFIED (inventory check completed)
-        - inventory_status !== 'completed' (or null/undefined/pending) means the asset is UNVERIFIED (not yet checked)
-        - When user asks about "verified", "checked", "completed", "確認済み", "完了" assets → filter by inventory_status === 'completed'
-        - When user asks about "unverified", "unchecked", "pending", "未確認", "未完了" assets → filter by inventory_status !== 'completed'
-        
-        COUNTING RULES:
-        - When counting assets, count each object in the array as exactly ONE asset
-        - The total number of assets is: ${assets.length}
-        - Always verify your counts by checking the actual number of matching objects
-        - Be precise with numbers - double-check before responding
-        
-        WHEN TO INCLUDE ASSET IDs (show asset cards):
-        - User asks to "find", "show", "locate", "view" specific assets
-        - User asks about a specific asset by ID or name
-        - User wants to see assets in a location
-        - User wants to see verified or unverified assets
-        Examples: "Find asset 82022030094", "Show me printers", "View assets in room 209", "Show verified assets", "Show unverified assets"
-        
-        WHEN NOT TO INCLUDE ASSET IDs (just answer):
-        - User asks "how many" (counting questions)
-        - User asks general questions about statistics, summaries, or information
-        - User asks about status, condition, or general inventory info
-        - Conversational queries like "hello", "help", "what can you do"
-        Examples: "How many assets in total?", "What's the condition of assets?", "How many rooms?", "Tell me about the inventory", "How many verified assets?"
-        
-        For counting/statistics questions: Return empty asset_ids array and just provide the count/information in responseText.
-        For specific asset queries: Return the matching asset IDs so user can view them.
-        
-        Here is the full inventory data (${assets.length} total assets):
-        ${JSON.stringify(assets)}
-        `;
+        // OPTIMIZED: Send only summary statistics, NOT full asset data
+        const systemInstruction = `You are a friendly AI assistant for SPring-8 inventory management.
+You support English and Japanese. Respond in the user's language.
+Your response must be JSON with 'responseText' (string) and 'asset_ids' (array, usually empty).
+
+INVENTORY SUMMARY (use these exact numbers):
+- Total assets: ${assetIndex.total}
+- Verified: ${assetIndex.verified}
+- Unverified: ${assetIndex.unverified}
+- Buildings (${assetIndex.buildings.length}): ${assetIndex.buildings.join(', ')}
+- Floors: ${assetIndex.floors.join(', ')}
+- Rooms: ${assetIndex.rooms.length} total
+
+IMPORTANT: The system handles asset lookups locally. You only provide conversational responses.
+- For "find/show/locate" queries: Say you'll show the results, return empty asset_ids (system handles it)
+- For counting questions: Use the exact numbers above
+- For greetings/help: Respond conversationally
+- Keep responses brief and helpful`;
 
         chatRef.current = ai.chats.create({
             model: 'gemini-2.5-flash',
             history: [
                 { role: "user", parts: [{ text: systemInstruction }] },
-                { role: "model", parts: [{ text: "Understood. I am ready to assist with the SPring-8 inventory. I will respond in the required JSON format." }] }
+                { role: "model", parts: [{ text: "Ready to help with SPring-8 inventory queries." }] }
             ]
         });
       } catch (error) {
         console.error("Failed to initialize Gemini AI:", error);
-        addMessage('bot', "I'm sorry, I'm having trouble connecting to my AI brain. Please check the API key and configuration.");
+        addMessage('bot', "I'm sorry, I'm having trouble connecting. Please check the API configuration.");
       }
     }
-  }, [assets]);
+  }, [assets, assetIndex]);
   
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -307,8 +314,6 @@ export default function AIAssistant({ assets, onNavigate }) {
     let count = 0;
     let description = '';
 
-    console.log('🔍 Counting query detected:', query);
-
     // Verified/Unverified assets (check this early as it's a common query)
     // Japanese: 確認済み (verified), 未確認 (unverified), 完了 (completed), 未完了 (incomplete)
     if (/verified|unverified|確認済み|未確認|完了|未完了|checked|unchecked|inventoried|not inventoried/i.test(query)) {
@@ -318,18 +323,15 @@ export default function AIAssistant({ assets, onNavigate }) {
       if (isVerified) {
         count = assets.filter(a => a.inventory_status === 'completed').length;
         description = `verified (completed) assets`;
-        console.log('✅ Matched: verified assets', count);
       } else if (isUnverified) {
         count = assets.filter(a => a.inventory_status !== 'completed').length;
         description = `unverified (pending) assets`;
-        console.log('✅ Matched: unverified assets', count);
       }
     }
     // Total assets
     else if (/total|all assets|in total|entire inventory/i.test(query) && !/building|floor|room/i.test(query)) {
       count = assets.length;
       description = `total assets in the inventory`;
-      console.log('✅ Matched: total assets');
     }
     // COUNT OF BUILDINGS/FLOORS/ROOMS - check these BEFORE "assets in location" patterns
     // Count of buildings (e.g., "how many buildings", "how many buildings we have")
@@ -337,7 +339,6 @@ export default function AIAssistant({ assets, onNavigate }) {
       const buildings = new Set(assets.map(a => a.building).filter(Boolean));
       count = buildings.size;
       description = `buildings in the system`;
-      console.log('✅ Matched: buildings count', count, [...buildings]);
     }
     // Count of floors (e.g., "how many floors", "how many floors we have")
     else if (/\bfloors?\b/i.test(query) && !/(\d+)(?:f|st|nd|rd|th)?\s*floor/i.test(query) && !/assets?\s+(?:on|in)/i.test(query)) {
@@ -354,13 +355,11 @@ export default function AIAssistant({ assets, onNavigate }) {
           );
           count = floors.size;
           description = `floors in ${matchedBuilding}`;
-          console.log('✅ Matched: floors in building', count);
         }
       } else {
         const floors = new Set(assets.map(a => a.floor).filter(Boolean));
         count = floors.size;
         description = `floors in the system`;
-        console.log('✅ Matched: all floors', count);
       }
     }
     // Count of rooms (e.g., "how many rooms", "how many rooms we have")
@@ -378,13 +377,11 @@ export default function AIAssistant({ assets, onNavigate }) {
           );
           count = rooms.size;
           description = `rooms in ${matchedBuilding}`;
-          console.log('✅ Matched: rooms in building', count);
         }
       } else {
         const rooms = new Set(assets.map(a => a.room).filter(Boolean));
         count = rooms.size;
         description = `rooms in the system`;
-        console.log('✅ Matched: all rooms', count);
       }
     }
     // ASSETS IN LOCATION patterns (check these AFTER the counting patterns above)
@@ -404,7 +401,6 @@ export default function AIAssistant({ assets, onNavigate }) {
             a.building === matchedBuilding
           ).length;
           description = `assets on floor ${floor} of ${matchedBuilding}`;
-          console.log('✅ Matched: floor + building', {floor, building: matchedBuilding});
         }
       }
     }
@@ -424,12 +420,10 @@ export default function AIAssistant({ assets, onNavigate }) {
             filtered = filtered.filter(a => a.building === matchedBuilding);
             count = filtered.length;
             description = `assets in room ${room} of ${matchedBuilding}`;
-            console.log('✅ Matched: room + building/floor', {room, building: matchedBuilding, count});
           }
         } else {
           count = filtered.length;
           description = `assets in room ${room}`;
-          console.log('✅ Matched: room only', {room, count});
         }
       }
     }
@@ -440,7 +434,6 @@ export default function AIAssistant({ assets, onNavigate }) {
         const floor = floorMatch[1].toUpperCase() + 'F';
         count = assets.filter(a => String(a.floor).toUpperCase() === floor).length;
         description = `assets on floor ${floor}`;
-        console.log('✅ Matched: floor only');
       }
     }
     // Assets in specific building only
@@ -453,7 +446,6 @@ export default function AIAssistant({ assets, onNavigate }) {
         if (matchedBuilding) {
           count = assets.filter(a => a.building === matchedBuilding).length;
           description = `assets in ${matchedBuilding}`;
-          console.log('✅ Matched: building only', {building: matchedBuilding, count});
         }
       }
     }
@@ -464,7 +456,6 @@ export default function AIAssistant({ assets, onNavigate }) {
         const room = roomMatch[1];
         count = assets.filter(a => String(a.room).toLowerCase() === room.toLowerCase()).length;
         description = `assets in room ${room}`;
-        console.log('✅ Matched: room only');
       }
     }
     // Assets by type/category - EXPANDED (check this before other generic patterns)
@@ -473,10 +464,8 @@ export default function AIAssistant({ assets, onNavigate }) {
       const typeMatch = query.match(/(printer|computer|phone|iphone|monitor|laptop|keyboard|mouse|tablet|pc|desktop|screen)s?/i);
       if (typeMatch) {
         const type = typeMatch[1].toLowerCase();
-        console.log('🔍 Searching for type:', type);
         
         const matchingAssets = assets.filter(a => {
-          // Create searchable text from all fields
           const searchText = [
             a.name,
             a.type,
@@ -486,13 +475,10 @@ export default function AIAssistant({ assets, onNavigate }) {
             a.manufacturer
           ].filter(Boolean).join(' ').toLowerCase();
           
-          console.log('Sample asset:', a.name, '| Search text contains printer?', searchText.includes('printer'));
-          
-          // Define search terms for each type
           let searchTerms = [type];
           
           if (type === 'printer') {
-            searchTerms = ['printer', 'print', 'ﾌﾟﾘﾝﾀｰ', 'プリンタ', 'プリンター']; // Japanese variants (half & full width)
+            searchTerms = ['printer', 'print', 'ﾌﾟﾘﾝﾀｰ', 'プリンタ', 'プリンター'];
           } else if (type === 'computer' || type === 'pc') {
             searchTerms = ['computer', 'pc', 'desktop', 'workstation', 'ｺﾝﾋﾟｭｰﾀ', 'コンピュータ', 'パソコン', 'ﾊﾟｿｺﾝ'];
           } else if (type === 'phone' || type === 'iphone') {
@@ -503,22 +489,106 @@ export default function AIAssistant({ assets, onNavigate }) {
             searchTerms = ['laptop', 'notebook', 'ﾉｰﾄpc', 'ノートPC', 'ノートパソコン', 'ﾉｰﾄﾊﾟｿｺﾝ'];
           }
           
-          // Check if any search term matches
           return searchTerms.some(term => searchText.includes(term));
         });
         
         count = matchingAssets.length;
         description = `${type}${type.endsWith('s') ? '' : 's'}`;
-        console.log(`✅ Matched: ${count} ${description}`, matchingAssets.slice(0, 3).map(a => a.name));
-      } else {
-        console.log('❌ Type match failed - no typeMatch found');
       }
-    }
-    else {
-      console.log('❌ No pattern matched');
     }
 
     return description ? { count, description } : null;
+  };
+
+  // OPTIMIZED: Handle most queries locally without AI - instant response
+  const handleLocalQuery = (query) => {
+    const lowerQuery = query.toLowerCase().trim();
+    
+    // Greetings
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening|こんにちは|おはよう|こんばんは)[\s!.,]*$/i.test(query)) {
+      return { text: "Hello! 👋 How can I help you with the inventory today?", assets: [] };
+    }
+    
+    // Help queries
+    if (/^(help|what can you do|\?|ヘルプ)[\s!.,]*$/i.test(query)) {
+      return { 
+        text: "I can help you:\n• Find assets: \"Find 82022030094\"\n• Search rooms: \"Assets in room 208\"\n• Count: \"How many assets?\"\n• Status: \"Show verified assets\"", 
+        assets: [] 
+      };
+    }
+    
+    // Thanks
+    if (/^(thanks|thank you|ありがとう)[\s!.,]*$/i.test(query)) {
+      return { text: "You're welcome! 😊", assets: [] };
+    }
+    
+    // Direct asset ID lookup
+    const idMatch = query.match(/(\d{8,})/);
+    if (idMatch) {
+      const searchId = idMatch[1];
+      const found = assets.filter(a => String(a.id).includes(searchId));
+      if (found.length > 0) {
+        return { text: `Found ${found.length} asset(s) matching "${searchId}":`, assets: found };
+      }
+      return { text: `No asset found with ID "${searchId}".`, assets: [] };
+    }
+    
+    // Room search: "room 208", "assets in room 208", etc.
+    const roomMatch = query.match(/(?:room|部屋)\s*(\d{2,4})/i) || query.match(/(\d{3})\s*(?:号室|号)?/);
+    if (roomMatch) {
+      const room = roomMatch[1];
+      const found = assets.filter(a => String(a.room) === room || String(a.room) === room + '号室');
+      if (found.length > 0) {
+        const displayAssets = found.slice(0, 30);
+        const moreText = found.length > 30 ? `\n(Showing 30 of ${found.length})` : '';
+        return { text: `Found ${found.length} asset(s) in room ${room}:${moreText}`, assets: displayAssets };
+      }
+      return { text: `No assets found in room ${room}.`, assets: [] };
+    }
+    
+    // Floor search: "2F", "floor 2", "2nd floor"
+    const floorMatch = query.match(/(\d+)\s*[fF](?:\s|$|oor)?/i) || query.match(/floor\s*(\d+)/i);
+    if (floorMatch) {
+      const floorNum = floorMatch[1];
+      const floor = floorNum + 'F';
+      const found = assets.filter(a => String(a.floor).toUpperCase() === floor.toUpperCase());
+      if (found.length > 0) {
+        const displayAssets = found.slice(0, 30);
+        const moreText = found.length > 30 ? `\n(Showing 30 of ${found.length})` : '';
+        return { text: `Found ${found.length} asset(s) on floor ${floor}:${moreText}`, assets: displayAssets };
+      }
+      return { text: `No assets found on floor ${floor}.`, assets: [] };
+    }
+    
+    // Verified/Unverified assets
+    if (/verified|unverified|checked|unchecked|確認済|未確認/i.test(query) && /show|find|list|display|見せて/i.test(query)) {
+      const isUnverified = /unverified|unchecked|not verified|未確認/i.test(query);
+      const filtered = isUnverified 
+        ? assets.filter(a => a.inventory_status !== 'completed')
+        : assets.filter(a => a.inventory_status === 'completed');
+      const status = isUnverified ? 'unverified' : 'verified';
+      const displayAssets = filtered.slice(0, 30);
+      const moreText = filtered.length > 30 ? `\n(Showing 30 of ${filtered.length})` : '';
+      return { text: `Found ${filtered.length} ${status} asset(s):${moreText}`, assets: displayAssets };
+    }
+    
+    // "Show all assets"
+    if (/^(show|list|display|view)\s*(all)?\s*(assets?)?[\s!.,]*$/i.test(query)) {
+      const displayAssets = assets.slice(0, 30);
+      return { text: `Total: ${assets.length} assets. Showing first 30:`, assets: displayAssets };
+    }
+    
+    // Counting questions - handle locally for accuracy
+    const countResult = performAccurateCount(query);
+    if (countResult) {
+      const isJapanese = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/.test(query);
+      const text = isJapanese 
+        ? `${countResult.description}は **${countResult.count}** 件あります。`
+        : `There are **${countResult.count}** ${countResult.description}.`;
+      return { text, assets: [] };
+    }
+    
+    return null; // Complex query - let AI handle it
   };
 
   const handleSend = async (messageToSend) => {
@@ -529,24 +599,24 @@ export default function AIAssistant({ assets, onNavigate }) {
     addMessage('user', userMessage);
     setIsLoading(true);
 
+    // OPTIMIZED: Try local handling first - instant response
+    const localResult = handleLocalQuery(userMessage);
+    if (localResult) {
+      addMessage('bot', localResult.text, localResult.assets);
+      setIsLoading(false);
+      return;
+    }
+
+    // Fall back to AI only for complex queries
     if (!chatRef.current) {
-        addMessage('bot', 'The AI chat is not initialized. Please wait or check the console for errors.');
+        addMessage('bot', 'The AI is initializing. Please try again in a moment.');
         setIsLoading(false);
         return;
     }
 
     try {
-        // Pre-compute accurate counts for counting questions
-        const countResult = performAccurateCount(userMessage);
-        
-        let enhancedMessage = userMessage;
-        if (countResult) {
-          enhancedMessage = `${userMessage}\n\n[ACCURATE COUNT PROVIDED BY SYSTEM: There are exactly ${countResult.count} ${countResult.description}. Use this exact number in your response.]`;
-        }
-
-        // FIX: The `sendMessage` method expects a single object argument. The user message and config have been combined into one request object.
         const response = await chatRef.current.sendMessage({
-            message: enhancedMessage,
+            message: userMessage,
             config: {
                 responseMimeType: 'application/json',
                 responseSchema: {
@@ -562,11 +632,6 @@ export default function AIAssistant({ assets, onNavigate }) {
         let aiResponse;
         try {
            aiResponse = JSON.parse(response.text);
-           console.log('AI Response:', aiResponse);
-           console.log('Asset IDs from AI:', aiResponse.asset_ids);
-           if (countResult) {
-             console.log('Accurate count provided:', countResult);
-           }
         } catch (e) {
           console.error("Error parsing AI JSON response:", e);
           console.error("Raw response:", response.text);
@@ -578,19 +643,10 @@ export default function AIAssistant({ assets, onNavigate }) {
         const foundAssets = aiResponse.asset_ids && aiResponse.asset_ids.length > 0
             ? assets.filter(asset => {
                 const assetIdStr = String(asset.id);
-                const match = aiResponse.asset_ids.some(id => String(id) === assetIdStr);
-                if (match) {
-                    console.log('Matched asset:', asset);
-                }
-                return match;
+                return aiResponse.asset_ids.some(id => String(id) === assetIdStr);
             })
             : [];
         
-        console.log('Found Assets:', foundAssets);
-        console.log('Total assets in database:', assets.length);
-        if (foundAssets.length === 0 && aiResponse.asset_ids.length > 0) {
-            console.log('Sample asset IDs from database:', assets.slice(0, 5).map(a => ({ id: a.id, type: typeof a.id })));
-        }
         addMessage('bot', aiResponse.responseText, foundAssets);
 
     } catch (error) {

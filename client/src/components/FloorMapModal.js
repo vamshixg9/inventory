@@ -545,142 +545,131 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     const categoryInfo = room ? CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' } : null;
 
     return (
-      <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white overflow-y-auto">
-        {/* Back button */}
-        <button
-          onClick={onBack}
-          className="flex items-center gap-2 text-blue-400 hover:text-blue-300 mb-4 text-sm font-medium"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to room
-        </button>
+      <div className="bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-700 h-full flex flex-col text-white overflow-hidden">
+        {/* Header with Back button and Status */}
+        <div className="flex items-center justify-between mb-3 flex-shrink-0">
+          <button
+            onClick={onBack}
+            className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 text-xs font-medium"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Room
+          </button>
+          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
+            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+            : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+            }`}>
+            {inventoryStatus === 'completed' ? '✓ Verified' : '⏳ Pending'}
+          </span>
+        </div>
 
-        {/* Asset Image */}
-        <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-700 bg-gray-900 mb-4 flex-shrink-0" style={{ height: '130px' }}>
+        {/* Asset Image - Responsive */}
+        <div className="relative rounded-lg overflow-hidden border border-gray-700 bg-gray-900 mb-3 flex-shrink-0 aspect-[16/9]">
           <img
             src={(selectedAsset.image_urls && selectedAsset.image_urls[0]) || selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
             alt={selectedAsset.name}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain bg-gray-900"
             onError={(e) => {
               e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop';
             }}
           />
-          {selectedAsset.image_urls && selectedAsset.image_urls.length > 1 && (
-            <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-lg">
-              +{selectedAsset.image_urls.length - 1} more
-            </div>
+        </div>
+
+        {/* Asset Name & ID */}
+        <div className="mb-3 flex-shrink-0">
+          <h3 className="text-base font-bold text-white truncate">{selectedAsset.name}</h3>
+          <p className="text-xs text-gray-400 font-mono">ID: {selectedAsset.id}</p>
+        </div>
+
+        {/* Action Buttons - Compact */}
+        <div className="flex gap-2 mb-3 flex-shrink-0">
+          {inventoryStatus !== 'completed' ? (
+            <>
+              <button
+                onClick={() => onRequestScan((code) => {
+                  const normalizedCode = code.trim().toLowerCase();
+                  const assetId = selectedAsset.id.toLowerCase();
+                  if (normalizedCode === assetId || normalizedCode.includes(assetId)) {
+                    handleInventoryComplete();
+                    return true;
+                  }
+                  return false;
+                })}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-xs transition-all"
+                // className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-all shadow-lg mb-2"
+
+              >
+                <ScanLine className="w-3.5 h-3.5" />
+                Scan and Verify
+              </button>
+              <button
+                onClick={handleInventoryComplete}
+                disabled={updating}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
+              >
+                {updating ? (
+                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <CheckCircle className="w-3.5 h-3.5" />
+                )}
+                Mark Completed (Manual)
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={handleUndoInventory}
+              disabled={updating}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
+            >
+              {updating ? (
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <RotateCcw className="w-3.5 h-3.5" />
+              )}
+              Undo Verification
+            </button>
           )}
         </div>
 
-        {/* Asset Details */}
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-xl font-bold text-white">{selectedAsset.name}</h3>
-            <p className="text-sm text-gray-400 font-mono mt-1">ID: {selectedAsset.id}</p>
-          </div>
-
-          {/* Inventory Status Badge */}
-          <div className="flex items-center gap-2">
-            <span className={`px-3 py-1 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
-              ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-              : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-              }`}>
-              {inventoryStatus === 'completed' ? '✓ Inventory Completed' : '⏳ Inventory Pending'}
-            </span>
-          </div>
-
-          {/* Inventory Action Buttons */}
-          <div className="flex flex-col gap-2">
-            {inventoryStatus !== 'completed' && (
-              <>
-                <button
-                  onClick={() => onRequestScan((code) => {
-                    // Check if scanned code matches asset ID (case-insensitive)
-                    // Also check if scanned code is in URL format or raw ID
-                    const normalizedCode = code.trim().toLowerCase();
-                    const assetId = selectedAsset.id.toLowerCase();
-
-                    if (normalizedCode === assetId || normalizedCode.includes(assetId)) {
-                      handleInventoryComplete();
-                      return true;
-                    }
-                    return false;
-                  })}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-all shadow-lg mb-2"
-                >
-                  <ScanLine className="w-4 h-4" />
-                  Scan to Verify
-                </button>
-
-                <button
-                  onClick={handleInventoryComplete}
-                  disabled={updating}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-                >
-                  {updating ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  ) : (
-                    <CheckCircle className="w-4 h-4" />
-                  )}
-                  Mark Completed (Manual)
-                </button>
-              </>
-            )}
-
-            {inventoryStatus === 'completed' && (
-              <button
-                onClick={handleUndoInventory}
-                disabled={updating}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white rounded-lg font-medium text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-              >
-                {updating ? (
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                ) : (
-                  <RotateCcw className="w-4 h-4" />
-                )}
-                Undo
-              </button>
-            )}
-          </div>
-
-          {/* Info Grid - Important Details */}
-          <div className="grid grid-cols-2 gap-3">
-            <InfoCard icon={<User />} label="使用者名 (User)" value={selectedAsset.user || "Unassigned"} />
-            <InfoCard icon={<User />} label="実使用者 (Actual User)" value={selectedAsset.actual_user || "N/A"} />
-            <InfoCard icon={<Building />} label="会社名 (Company)" value={selectedAsset.company_name || "N/A"} />
-            <InfoCard icon={<MapPin />} label="Location" value={`${selectedAsset.building} ${selectedAsset.floor} Room ${selectedAsset.room}`} />
-          </div>
-
-          {/* Category Info */}
-          {categoryInfo && (
-            <div className="bg-gray-900 rounded-lg p-3 border border-gray-700">
-              <p className="text-xs text-gray-400 mb-1">Room Category</p>
-              <span style={{ backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs font-medium">
-                {categoryInfo.label}
-              </span>
+        {/* Info Grid - Compact 2x2 */}
+        <div className="grid grid-cols-2 gap-2 flex-shrink-0">
+          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+            <div className="flex items-center gap-1 mb-0.5">
+              <User className="w-3 h-3 text-blue-400" />
+              <span className="text-[10px] text-gray-500">User</span>
             </div>
-          )}
-
-          {/* Description */}
-          {selectedAsset.description && (
-            <div className="bg-gray-900 rounded-lg p-4 border border-gray-700">
-              <h5 className="text-sm font-semibold text-gray-300 mb-2">Description</h5>
-              <p className="text-sm text-gray-400">{selectedAsset.description}</p>
-            </div>
-          )}
-
-          {/* Notes */}
-          {selectedAsset.notes && (
-            <div className="bg-blue-900/30 rounded-lg p-4 border border-blue-700">
-              <h5 className="text-sm font-semibold text-blue-300 mb-2">Notes</h5>
-              <p className="text-sm text-blue-200">{selectedAsset.notes}</p>
-            </div>
-          )}
-
-          {/* Last Updated */}
-          <div className="text-xs text-gray-500 pt-3 border-t border-gray-700">
-            Last updated: {new Date(selectedAsset.last_updated).toLocaleDateString()}
+            <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.user || "N/A"}</p>
           </div>
+          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+            <div className="flex items-center gap-1 mb-0.5">
+              <Building className="w-3 h-3 text-blue-400" />
+              <span className="text-[10px] text-gray-500">Company</span>
+            </div>
+            <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.company_name || "N/A"}</p>
+          </div>
+          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+            <div className="flex items-center gap-1 mb-0.5">
+              <MapPin className="w-3 h-3 text-blue-400" />
+              <span className="text-[10px] text-gray-500">Location</span>
+            </div>
+            <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.floor} / {selectedAsset.room}</p>
+          </div>
+          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+            <div className="flex items-center gap-1 mb-0.5">
+              <Info className="w-3 h-3 text-blue-400" />
+              <span className="text-[10px] text-gray-500">Category</span>
+            </div>
+            <p className="text-xs font-medium truncate" style={{ color: categoryInfo?.fill || '#9ca3af' }}>
+              {categoryInfo?.label || "Unknown"}
+            </p>
+          </div>
+        </div>
+
+        {/* Footer - Last Updated */}
+        <div className="mt-auto pt-2 border-t border-gray-700 flex-shrink-0">
+          <p className="text-[10px] text-gray-500 text-center">
+            Updated: {new Date(selectedAsset.last_updated).toLocaleDateString()}
+          </p>
         </div>
       </div>
     );

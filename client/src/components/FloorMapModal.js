@@ -568,131 +568,131 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
       <>
         {ConfirmDialogElement}
         <div className="bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-700 h-full flex flex-col text-white overflow-hidden">
-        {/* Header with Back button and Status */}
-        <div className="flex items-center justify-between mb-3 flex-shrink-0">
-          <button
-            onClick={onBack}
-            className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 text-xs font-medium"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Room
-          </button>
-          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
-            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-            : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-            }`}>
-            {inventoryStatus === 'completed' ? '✓ Verified' : '⏳ Pending'}
-          </span>
-        </div>
+          {/* Header with Back button and Status */}
+          <div className="flex items-center justify-between mb-3 flex-shrink-0">
+            <button
+              onClick={onBack}
+              className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 text-xs font-medium"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back to Room
+            </button>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
+              ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+              : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
+              }`}>
+              {inventoryStatus === 'completed' ? '✓ Verified' : '⏳ Pending'}
+            </span>
+          </div>
 
-        {/* Asset Image - Responsive */}
-        <div className="relative rounded-lg overflow-hidden border border-gray-700 bg-gray-900 mb-3 flex-shrink-0 aspect-[16/9]">
-          <img
-            src={(selectedAsset.image_urls && selectedAsset.image_urls[0]) || selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
-            alt={selectedAsset.name}
-            className="w-full h-full object-contain bg-gray-900"
-            onError={(e) => {
-              e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop';
-            }}
-          />
-        </div>
+          {/* Asset Image - Responsive */}
+          <div className="relative rounded-lg overflow-hidden border border-gray-700 bg-gray-900 mb-3 flex-shrink-0 aspect-[16/9]">
+            <img
+              src={(selectedAsset.image_urls && selectedAsset.image_urls[0]) || selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
+              alt={selectedAsset.name}
+              className="w-full h-full object-contain bg-gray-900"
+              onError={(e) => {
+                e.target.src = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop';
+              }}
+            />
+          </div>
 
-        {/* Asset Name & ID */}
-        <div className="mb-3 flex-shrink-0">
-          <h3 className="text-base font-bold text-white truncate">{selectedAsset.name}</h3>
-          <p className="text-xs text-gray-400 font-mono">ID: {selectedAsset.id}</p>
-        </div>
+          {/* Asset Name & ID */}
+          <div className="mb-3 flex-shrink-0">
+            <h3 className="text-base font-bold text-white truncate">{selectedAsset.name}</h3>
+            <p className="text-xs text-gray-400 font-mono">ID: {selectedAsset.id}</p>
+          </div>
 
-        {/* Action Buttons - Compact */}
-        <div className="flex gap-2 mb-3 flex-shrink-0">
-          {inventoryStatus !== 'completed' ? (
-            <>
-              <button
-                onClick={() => onRequestScan((code) => {
-                  const normalizedCode = code.trim().toLowerCase();
-                  const assetId = selectedAsset.id.toLowerCase();
-                  if (normalizedCode === assetId || normalizedCode.includes(assetId)) {
-                    handleInventoryComplete();
-                    return true;
-                  }
-                  return false;
-                })}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-xs transition-all"
+          {/* Action Buttons - Compact */}
+          <div className="flex gap-2 mb-3 flex-shrink-0">
+            {inventoryStatus !== 'completed' ? (
+              <>
+                <button
+                  onClick={() => onRequestScan((code) => {
+                    const normalizedCode = code.trim().toLowerCase();
+                    const assetId = selectedAsset.id.toLowerCase();
+                    if (normalizedCode === assetId || normalizedCode.includes(assetId)) {
+                      handleInventoryComplete();
+                      return true;
+                    }
+                    return false;
+                  })}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-xs transition-all"
                 // className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-all shadow-lg mb-2"
 
-              >
-                <ScanLine className="w-3.5 h-3.5" />
-                Scan and Verify
-              </button>
+                >
+                  <ScanLine className="w-3.5 h-3.5" />
+                  Scan and Verify
+                </button>
+                <button
+                  onClick={handleInventoryComplete}
+                  disabled={updating}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
+                >
+                  {updating ? (
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  ) : (
+                    <CheckCircle className="w-3.5 h-3.5" />
+                  )}
+                  Mark Completed (Manual)
+                </button>
+              </>
+            ) : (
               <button
-                onClick={handleInventoryComplete}
+                onClick={handleUndoInventory}
                 disabled={updating}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
               >
                 {updating ? (
                   <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                 ) : (
-                  <CheckCircle className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5" />
                 )}
-                Mark Completed (Manual)
+                Undo Verification
               </button>
-            </>
-          ) : (
-            <button
-              onClick={handleUndoInventory}
-              disabled={updating}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
-            >
-              {updating ? (
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-              ) : (
-                <RotateCcw className="w-3.5 h-3.5" />
-              )}
-              Undo Verification
-            </button>
-          )}
-        </div>
+            )}
+          </div>
 
-        {/* Info Grid - Compact 2x2 */}
-        <div className="grid grid-cols-2 gap-2 flex-shrink-0">
-          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
-            <div className="flex items-center gap-1 mb-0.5">
-              <User className="w-3 h-3 text-blue-400" />
-              <span className="text-[10px] text-gray-500">User</span>
+          {/* Info Grid - Compact 2x2 */}
+          <div className="grid grid-cols-2 gap-2 flex-shrink-0">
+            <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+              <div className="flex items-center gap-1 mb-0.5">
+                <User className="w-3 h-3 text-blue-400" />
+                <span className="text-[10px] text-gray-500">User</span>
+              </div>
+              <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.user || "N/A"}</p>
             </div>
-            <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.user || "N/A"}</p>
+            <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+              <div className="flex items-center gap-1 mb-0.5">
+                <Building className="w-3 h-3 text-blue-400" />
+                <span className="text-[10px] text-gray-500">Company</span>
+              </div>
+              <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.company_name || "N/A"}</p>
+            </div>
+            <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+              <div className="flex items-center gap-1 mb-0.5">
+                <MapPin className="w-3 h-3 text-blue-400" />
+                <span className="text-[10px] text-gray-500">Location</span>
+              </div>
+              <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.floor} / {selectedAsset.room}</p>
+            </div>
+            <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+              <div className="flex items-center gap-1 mb-0.5">
+                <Info className="w-3 h-3 text-blue-400" />
+                <span className="text-[10px] text-gray-500">Category</span>
+              </div>
+              <p className="text-xs font-medium truncate" style={{ color: categoryInfo?.fill || '#9ca3af' }}>
+                {categoryInfo?.label || "Unknown"}
+              </p>
+            </div>
           </div>
-          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
-            <div className="flex items-center gap-1 mb-0.5">
-              <Building className="w-3 h-3 text-blue-400" />
-              <span className="text-[10px] text-gray-500">Company</span>
-            </div>
-            <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.company_name || "N/A"}</p>
-          </div>
-          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
-            <div className="flex items-center gap-1 mb-0.5">
-              <MapPin className="w-3 h-3 text-blue-400" />
-              <span className="text-[10px] text-gray-500">Location</span>
-            </div>
-            <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.floor} / {selectedAsset.room}</p>
-          </div>
-          <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
-            <div className="flex items-center gap-1 mb-0.5">
-              <Info className="w-3 h-3 text-blue-400" />
-              <span className="text-[10px] text-gray-500">Category</span>
-            </div>
-            <p className="text-xs font-medium truncate" style={{ color: categoryInfo?.fill || '#9ca3af' }}>
-              {categoryInfo?.label || "Unknown"}
+
+          {/* Footer - Last Updated */}
+          <div className="mt-auto pt-2 border-t border-gray-700 flex-shrink-0">
+            <p className="text-[10px] text-gray-500 text-center">
+              Updated: {new Date(selectedAsset.last_updated).toLocaleDateString()}
             </p>
           </div>
-        </div>
-
-        {/* Footer - Last Updated */}
-        <div className="mt-auto pt-2 border-t border-gray-700 flex-shrink-0">
-          <p className="text-[10px] text-gray-500 text-center">
-            Updated: {new Date(selectedAsset.last_updated).toLocaleDateString()}
-          </p>
-        </div>
         </div>
       </>
     );
@@ -725,61 +725,61 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
           </p>
         </div>
 
-      {/* Search Bar */}
-      {assets.length > 5 && (
-        <div className="mt-3 sm:mt-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-            <input
-              type="text"
-              placeholder="Search assets..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-700 flex-grow flex flex-col min-h-0">
-        <h4 className="text-base sm:text-lg font-semibold mb-3 flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <Package className="w-4 h-4 sm:w-5 sm:h-5" /> Assets
-          </span>
-          <span className="text-sm font-bold bg-blue-600 px-2.5 py-1 rounded-full">
-            {filteredAssets.length}
-          </span>
-        </h4>
-
-        {filteredAssets.length > 0 ? (
-          <ul className="space-y-2 overflow-y-auto pr-2 flex-1 custom-scrollbar">
-            {filteredAssets.map(asset => {
-              const inventoryStatusColor = asset.inventory_status === 'completed' ? 'bg-green-500' : 'bg-orange-500';
-              return (
-                <li
-                  key={asset.id}
-                  onClick={() => onAssetSelect(asset)}
-                  className="text-gray-400 text-xs sm:text-sm p-2 sm:p-3 bg-gray-900/50 rounded-lg border border-gray-700 hover:border-blue-600 hover:bg-gray-900/70 transition-all cursor-pointer flex items-start gap-2 sm:gap-3"
-                >
-                  <div className={`w-2 h-2 rounded-full ${inventoryStatusColor} mt-1.5 flex-shrink-0`}></div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-200 leading-tight truncate">{asset.name}</p>
-                    <p className="text-xs font-mono text-gray-500 truncate mt-0.5">{asset.id}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="text-gray-400 text-xs sm:text-sm flex-1 flex flex-col items-center justify-center">
-            <Package className="w-8 h-8 opacity-30 mb-2" />
-            <p>{searchTerm ? 'No matching assets found' : 'No assets in this room'}</p>
+        {/* Search Bar */}
+        {assets.length > 5 && (
+          <div className="mt-3 sm:mt-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <input
+                type="text"
+                placeholder="Search assets..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+              />
+            </div>
           </div>
         )}
-      </div>
 
-      {/* Custom Scrollbar Styles */}
-      <style jsx>{`
+        <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-700 flex-grow flex flex-col min-h-0">
+          <h4 className="text-base sm:text-lg font-semibold mb-3 flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <Package className="w-4 h-4 sm:w-5 sm:h-5" /> Assets
+            </span>
+            <span className="text-sm font-bold bg-blue-600 px-2.5 py-1 rounded-full">
+              {filteredAssets.length}
+            </span>
+          </h4>
+
+          {filteredAssets.length > 0 ? (
+            <ul className="space-y-2 overflow-y-auto pr-2 flex-1 custom-scrollbar">
+              {filteredAssets.map(asset => {
+                const inventoryStatusColor = asset.inventory_status === 'completed' ? 'bg-green-500' : 'bg-orange-500';
+                return (
+                  <li
+                    key={asset.id}
+                    onClick={() => onAssetSelect(asset)}
+                    className="text-gray-400 text-xs sm:text-sm p-2 sm:p-3 bg-gray-900/50 rounded-lg border border-gray-700 hover:border-blue-600 hover:bg-gray-900/70 transition-all cursor-pointer flex items-start gap-2 sm:gap-3"
+                  >
+                    <div className={`w-2 h-2 rounded-full ${inventoryStatusColor} mt-1.5 flex-shrink-0`}></div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-gray-200 leading-tight truncate">{asset.name}</p>
+                      <p className="text-xs font-mono text-gray-500 truncate mt-0.5">{asset.id}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="text-gray-400 text-xs sm:text-sm flex-1 flex flex-col items-center justify-center">
+              <Package className="w-8 h-8 opacity-30 mb-2" />
+              <p>{searchTerm ? 'No matching assets found' : 'No assets in this room'}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Custom Scrollbar Styles */}
+        <style jsx>{`
         .custom-scrollbar::-webkit-scrollbar {
           width: 6px;
         }
@@ -824,6 +824,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
   const [inventoryFilter, setInventoryFilter] = useState("all"); // all, Verified, Unverified
   const [notification, setNotification] = useState(null);
+  const [mobileTab, setMobileTab] = useState('map'); // 'map' or 'info' - for mobile tab switching
 
   // GPS Positioning State
   const [useGpsPositioning, setUseGpsPositioning] = useState(false);
@@ -1031,41 +1032,42 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-            {/* Inventory Filter Buttons */}
-            <div className="hidden sm:flex items-center gap-1 bg-white/20 rounded-xl p-1">
+            {/* Inventory Filter Buttons - Compact on mobile */}
+            <div className="flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setInventoryFilter("all")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${inventoryFilter === "all"
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${inventoryFilter === "all"
                   ? "bg-white text-indigo-700 shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
-                All
+                <span className="hidden sm:inline">All</span>
+                <span className="sm:hidden">A</span>
               </button>
               <button
                 onClick={() => setInventoryFilter("Verified")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Verified"
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 sm:gap-1.5 ${inventoryFilter === "Verified"
                   ? "bg-green-500 text-white shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-green-400"></div>
-                <span>Verified</span>
+                <span className="hidden sm:inline">Verified</span>
               </button>
               <button
                 onClick={() => setInventoryFilter("Unverified")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Unverified"
+                className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 sm:gap-1.5 ${inventoryFilter === "Unverified"
                   ? "bg-orange-500 text-white shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
-                <span>Unverified</span>
+                <span className="hidden sm:inline">Unverified</span>
               </button>
             </div>
 
-            {/* GPS Controls */}
-            <div className="hidden md:flex items-center gap-1 bg-white/20 rounded-xl p-1">
+            {/* GPS Controls - Icon only on mobile */}
+            <div className="flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setUseGpsPositioning(!useGpsPositioning)}
                 title={useGpsPositioning ? "Disable GPS positioning" : "Enable GPS positioning"}
@@ -1132,17 +1134,57 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
         </div>
 
-        {/* Content - Responsive Layout */}
+        {/* Content - Responsive Layout with Tabs on Mobile */}
         <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
-          {/* Floor Plan */}
-          <div className="flex-1 bg-gray-900 p-2 sm:p-4 lg:p-6 overflow-hidden flex items-center justify-center">
+          {/* Mobile Tab Switcher - Only visible on mobile */}
+          <div className="lg:hidden bg-gray-800 border-b border-gray-700 flex">
+            <button
+              onClick={() => setMobileTab('map')}
+              className={`flex-1 px-4 py-3 text-sm font-medium transition-all ${mobileTab === 'map'
+                ? 'bg-gray-900 text-white border-b-2 border-indigo-500'
+                : 'text-gray-400 hover:text-gray-200'
+                }`}
+            >
+              <div className="flex items-center justify-center gap-2">
+                <Layers className="w-4 h-4" />
+                <span>Floor Map</span>
+              </div>
+            </button>
+            <button
+              onClick={() => setMobileTab('info')}
+              className={`flex-1 px-4 py-3 text-sm font-medium transition-all ${mobileTab === 'info'
+                ? 'bg-gray-900 text-white border-b-2 border-indigo-500'
+                : 'text-gray-400 hover:text-gray-200'
+                }`}
+            >
+              <div className="flex items-center justify-center gap-2">
+                <Package className="w-4 h-4" />
+                <span>Room Info</span>
+                {selectedRoom && roomAssets.length > 0 && (
+                  <span className="bg-indigo-600 text-white text-xs px-2 py-0.5 rounded-full">
+                    {roomAssets.length}
+                  </span>
+                )}
+              </div>
+            </button>
+          </div>
+
+          {/* Floor Plan - Full height on mobile when tab is active */}
+          <div className={`flex-1 bg-gray-900 p-2 sm:p-4 lg:p-6 overflow-hidden flex items-center justify-center ${mobileTab === 'map' ? 'block' : 'hidden lg:flex'
+            }`}>
             <div className="bg-gray-800 rounded-lg sm:rounded-xl shadow-lg w-full h-full border border-gray-700 flex items-center justify-center">
               {hasLayout ? (
                 <LayoutMap
                   rooms={currentRooms}
                   selectedRoomId={selectedRoomId}
                   hoveredRoomId={hoveredRoomId}
-                  onRoomClick={setSelectedRoomId}
+                  onRoomClick={(roomId) => {
+                    setSelectedRoomId(roomId);
+                    // Auto-switch to info tab on mobile when room is selected
+                    if (window.innerWidth < 1024) {
+                      setMobileTab('info');
+                    }
+                  }}
                   onRoomHover={setHoveredRoomId}
                   assets={floorAssets}
                   onAssetClick={handleAssetClick}
@@ -1165,8 +1207,9 @@ export default function FloorMapModal({ buildingName, onClose }) {
             </div>
           </div>
 
-          {/* Room/Asset Info Panel */}
-          <div className="w-full lg:w-96 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-700 overflow-y-auto max-h-[40vh] lg:max-h-none p-2 sm:p-4">
+          {/* Room/Asset Info Panel - Full height on mobile when tab is active */}
+          <div className={`w-full lg:w-96 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-700 overflow-y-auto p-2 sm:p-4 ${mobileTab === 'info' ? 'flex-1' : 'hidden lg:block'
+            }`}>
             <RoomAssetPanel
               room={selectedRoom}
               assets={roomAssets}

@@ -1,5 +1,6 @@
 // client/src/components/DashboardView.js - PART 1/6
 import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import { useConfirmDialog } from "./useConfirmDialog";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
@@ -33,7 +34,7 @@ export default function DashboardView() {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [notification, setNotification] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const { confirm, ConfirmDialogElement } = useConfirmDialog();
 
   // Scanner States
   const [showScanner, setShowScanner] = useState(false);
@@ -143,7 +144,7 @@ export default function DashboardView() {
   // Fetch user's read notification IDs from backend
   const fetchReadNotifications = useCallback(async () => {
     if (!user.userId) return;
-    
+
     try {
       setLoadingNotifications(true);
       const res = await axios.get(`${API_BASE_URL}/notifications/read/${user.userId}`);
@@ -166,10 +167,10 @@ export default function DashboardView() {
   // Generate notifications from assets data
   const generateNotifications = useCallback(() => {
     if (assets.length === 0) return;
-    
+
     const notifs = [];
     const now = new Date();
-    
+
     // Inventory completed notifications
     assets.forEach(asset => {
       if (asset.inventory_status === 'completed' && asset.last_inventoried) {
@@ -187,7 +188,7 @@ export default function DashboardView() {
           });
         }
       }
-      
+
       // GPS location updates (last 24 hours)
       if (asset.gps_lat && asset.gps_lon && asset.updated_at) {
         const updatedDate = new Date(asset.updated_at);
@@ -204,7 +205,7 @@ export default function DashboardView() {
           });
         }
       }
-      
+
       // Maintenance/attention needed
       if (asset.inventory_status === 'pending') {
         const createdDate = asset.created_at ? new Date(asset.created_at) : now;
@@ -219,7 +220,7 @@ export default function DashboardView() {
         });
       }
     });
-    
+
     // Sort by timestamp (newest first) and limit
     notifs.sort((a, b) => b.timestamp - a.timestamp);
     setNotifications(notifs.slice(0, 20));
@@ -249,14 +250,14 @@ export default function DashboardView() {
   // Mark notification as read (API call)
   const markAsRead = async (notifId) => {
     if (readNotificationIds.includes(notifId)) return;
-    
+
     // Optimistic update
     const newReadIds = [...readNotificationIds, notifId];
     setReadNotificationIds(newReadIds);
-    
+
     // Save to localStorage as backup
     localStorage.setItem(`readNotificationIds_${user.userId}`, JSON.stringify(newReadIds));
-    
+
     // API call
     if (user.userId) {
       try {
@@ -273,13 +274,13 @@ export default function DashboardView() {
   // Mark all as read (API call)
   const markAllAsRead = async () => {
     const allIds = notifications.map(n => n.id);
-    
+
     // Optimistic update
     setReadNotificationIds(allIds);
-    
+
     // Save to localStorage as backup
     localStorage.setItem(`readNotificationIds_${user.userId}`, JSON.stringify(allIds));
-    
+
     // API call
     if (user.userId) {
       try {
@@ -300,7 +301,7 @@ export default function DashboardView() {
     const diffMins = Math.floor(diffMs / (1000 * 60));
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    
+
     if (diffMins < 1) return 'たった今';
     if (diffMins < 60) return `${diffMins}分前`;
     if (diffHours < 24) return `${diffHours}時間前`;
@@ -475,7 +476,7 @@ export default function DashboardView() {
 
   // Disable body scroll when modals are open
   useEffect(() => {
-    if (showScanner || showLogoutConfirm) {
+    if (showScanner) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'auto';
@@ -483,7 +484,7 @@ export default function DashboardView() {
     return () => {
       document.body.style.overflow = 'auto';
     };
-  }, [showScanner, showLogoutConfirm]);
+  }, [showScanner]);
 
   // Filtered Buildings (NO PAGINATION)
   const filteredBuildings = useMemo(() => {
@@ -533,7 +534,7 @@ export default function DashboardView() {
     );
   }
   // client/src/components/DashboardView.js - PART 4/6 (CONTINUE FROM PART 3)
-// JSX RETURN STARTS HERE
+  // JSX RETURN STARTS HERE
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-indigo-50 via-white to-purple-50">
@@ -710,48 +711,8 @@ export default function DashboardView() {
         )}
       </AnimatePresence>
 
-      {/* ============ LOGOUT CONFIRMATION MODAL ============ */}
-      <AnimatePresence>
-        {showLogoutConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[9999] flex items-center justify-center p-4"
-            onClick={() => setShowLogoutConfirm(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full border border-gray-100"
-            >
-              <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-                  <LogOut className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">Logout Confirmation</h3>
-                <p className="text-gray-600 mb-6">Are you sure you want to logout?</p>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setShowLogoutConfirm(false)}
-                    className="flex-1 px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold transition-all"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleLogout}
-                    className="flex-1 px-4 py-3 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white rounded-xl font-semibold transition-all shadow-lg"
-                  >
-                    Logout
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* ============ CONFIRMATION DIALOG ============ */}
+      {ConfirmDialogElement}
 
       {/* ============ HEADER ============ */}
       <header className="bg-white shadow-sm sticky top-0 z-50 border-b border-gray-100">
@@ -825,7 +786,7 @@ export default function DashboardView() {
                       </span>
                     )}
                   </button>
-                  
+
                   {/* Notification Panel */}
                   <AnimatePresence>
                     {showNotificationPanel && (
@@ -854,7 +815,7 @@ export default function DashboardView() {
                             </button>
                           )}
                         </div>
-                        
+
                         <div className="max-h-80 overflow-y-auto">
                           {notifications.filter(n => !readNotificationIds.includes(n.id)).length === 0 ? (
                             <div className="p-6 text-center text-gray-500">
@@ -865,39 +826,38 @@ export default function DashboardView() {
                             notifications
                               .filter(notif => !readNotificationIds.includes(notif.id))
                               .map((notif) => {
-                              return (
-                                <div
-                                  key={notif.id}
-                                  onClick={() => handleNotificationClick(notif)}
-                                  className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors bg-indigo-50/50"
-                                >
-                                  <div className="flex items-start gap-3">
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                      notif.color === 'green' ? 'bg-green-100 text-green-600' :
-                                      notif.color === 'blue' ? 'bg-blue-100 text-blue-600' :
-                                      notif.color === 'orange' ? 'bg-orange-100 text-orange-600' :
-                                      'bg-gray-100 text-gray-600'
-                                    }`}>
-                                      {notif.type === 'inventory' && <CheckCircle2 className="w-4 h-4" />}
-                                      {notif.type === 'location' && <MapPin className="w-4 h-4" />}
-                                      {notif.type === 'pending' && <Clock className="w-4 h-4" />}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center gap-2">
-                                        <p className="text-xs font-semibold text-gray-900">
-                                          {notif.title}
-                                        </p>
-                                        <span className="w-2 h-2 bg-indigo-500 rounded-full"></span>
+                                return (
+                                  <div
+                                    key={notif.id}
+                                    onClick={() => handleNotificationClick(notif)}
+                                    className="p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer transition-colors bg-indigo-50/50"
+                                  >
+                                    <div className="flex items-start gap-3">
+                                      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${notif.color === 'green' ? 'bg-green-100 text-green-600' :
+                                        notif.color === 'blue' ? 'bg-blue-100 text-blue-600' :
+                                          notif.color === 'orange' ? 'bg-orange-100 text-orange-600' :
+                                            'bg-gray-100 text-gray-600'
+                                        }`}>
+                                        {notif.type === 'inventory' && <CheckCircle2 className="w-4 h-4" />}
+                                        {notif.type === 'location' && <MapPin className="w-4 h-4" />}
+                                        {notif.type === 'pending' && <Clock className="w-4 h-4" />}
                                       </div>
-                                      <p className="text-xs text-gray-600 truncate">{notif.message}</p>
-                                      <p className="text-[10px] text-gray-400 mt-0.5">
-                                        {notif.asset?.building} • {formatTimeAgo(notif.timestamp)}
-                                      </p>
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2">
+                                          <p className="text-xs font-semibold text-gray-900">
+                                            {notif.title}
+                                          </p>
+                                          <span className="w-2 h-2 bg-indigo-500 rounded-full"></span>
+                                        </div>
+                                        <p className="text-xs text-gray-600 truncate">{notif.message}</p>
+                                        <p className="text-[10px] text-gray-400 mt-0.5">
+                                          {notif.asset?.building} • {formatTimeAgo(notif.timestamp)}
+                                        </p>
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
-                              );
-                            })
+                                );
+                              })
                           )}
                         </div>
                       </motion.div>
@@ -950,7 +910,21 @@ export default function DashboardView() {
                   </div>
                 </div>
                 <button
-                  onClick={() => setShowLogoutConfirm(true)}
+                  onClick={async () => {
+                    const confirmed = await confirm({
+                      title: "Logout Confirmation",
+                      message: "Are you sure you want to logout?",
+                      confirmText: "Logout",
+                      cancelText: "Cancel",
+                      confirmVariant: "danger",
+                      body: (
+                        <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                          <LogOut className="w-8 h-8 text-white" />
+                        </div>
+                      ),
+                    });
+                    if (confirmed) handleLogout();
+                  }}
                   className="p-2 bg-gradient-to-br from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 text-red-600 rounded-xl transition-all shadow-sm border border-red-100"
                   title="Logout"
                 >
@@ -1044,9 +1018,21 @@ export default function DashboardView() {
                   </button>
 
                   <button
-                    onClick={() => {
+                    onClick={async () => {
                       setMobileMenuOpen(false);
-                      setShowLogoutConfirm(true);
+                      const confirmed = await confirm({
+                        title: "Logout Confirmation",
+                        message: "Are you sure you want to logout?",
+                        confirmText: "Logout",
+                        cancelText: "Cancel",
+                        confirmVariant: "danger",
+                        body: (
+                          <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                            <LogOut className="w-8 h-8 text-white" />
+                          </div>
+                        ),
+                      });
+                      if (confirmed) handleLogout();
                     }}
                     className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-br from-red-50 to-pink-50 hover:from-red-100 hover:to-pink-100 text-red-600 rounded-xl text-sm font-semibold shadow-sm border border-red-200"
                   >

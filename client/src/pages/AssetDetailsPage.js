@@ -273,10 +273,64 @@ export default function AssetDetailsPage() {
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
+    if (isEditing) {
+      const confirmed = await confirm({
+        title: "Discard Changes?",
+        message: "You have unsaved changes. Are you sure you want to discard them?",
+        confirmText: "Discard",
+        cancelText: "Keep Editing",
+        confirmVariant: "danger",
+      });
+      if (!confirmed) return;
+    }
     setEditedAsset({ ...asset });
     setIsEditing(false);
   };
+
+  // Handle browser back/forward button with confirmation for unsaved changes
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (isEditing) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    };
+
+    const handlePopState = async (e) => {
+      if (isEditing) {
+        e.preventDefault();
+
+        const confirmed = await confirm({
+          title: "Discard Changes?",
+          message: "You have unsaved changes. Are you sure you want to leave?",
+          confirmText: "Leave",
+          cancelText: "Stay",
+          confirmVariant: "danger",
+        });
+
+        if (confirmed) {
+          setIsEditing(false);
+          window.removeEventListener('popstate', handlePopState);
+          navigate(-1);
+        } else {
+          window.history.pushState(null, '', window.location.pathname);
+        }
+      }
+    };
+
+    if (isEditing) {
+      window.history.pushState(null, '', window.location.pathname);
+      window.addEventListener('beforeunload', handleBeforeUnload);
+      window.addEventListener('popstate', handlePopState);
+    }
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [isEditing, confirm, navigate]);
 
   // Handle Inventory Complete
   const handleInventoryComplete = async () => {

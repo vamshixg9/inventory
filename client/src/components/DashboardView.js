@@ -1095,9 +1095,11 @@ export default function DashboardView() {
       )}
 
       {/* ============ MAP VIEW ============ */}
+      {/* ============ MAP VIEW ============ */}
       {viewMode === "map" && (
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
-          <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-r border-gray-200 overflow-y-auto bg-white p-3 sm:p-5 shadow-sm lg:absolute lg:left-0 lg:top-0 lg:bottom-0 lg:z-10">
+          {/* Building List Sidebar - DESKTOP ONLY (hidden on mobile/tablet) */}
+          <div className="hidden lg:block w-96 flex-shrink-0 border-r border-gray-200 overflow-y-auto bg-white p-5 shadow-sm absolute left-0 top-0 bottom-0 z-10">
             <h3 className="text-base font-bold text-gray-800 mb-3 flex items-center gap-2 sticky top-0 bg-white z-10 pb-2">
               <MapPin className="w-5 h-5 text-indigo-600" />
               Buildings ({filteredBuildings.length})
@@ -1107,15 +1109,23 @@ export default function DashboardView() {
               {filteredBuildings.map((b) => (
                 <div
                   key={b.id}
-                  className={`flex items-center gap-3 cursor-pointer rounded-xl p-2 sm:p-3 transition-all ${highlightBuildingId === b.id
-                    ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
-                    : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
-                    }`}
+                  className={`flex items-center gap-3 cursor-pointer rounded-xl p-3 transition-all ${
+                    highlightBuildingId === b.id
+                      ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
+                      : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
+                  }`}
                   onMouseEnter={() => setHighlightBuildingId(b.id)}
                   onMouseLeave={() => setHighlightBuildingId(null)}
                   onClick={() => setFocusBuildingId(b.id)}
                 >
-                  <img src={b.image} alt={b.name} className="w-16 h-16 object-cover rounded-lg shadow-sm" />
+                  <img 
+                    src={b.image} 
+                    alt={b.name} 
+                    className="w-16 h-16 object-cover rounded-lg shadow-sm" 
+                    onError={(e) => {
+                      e.target.src = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400&h=300&fit=crop';
+                    }}
+                  />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-semibold text-sm truncate text-gray-900">{b.name}</h4>
                     <p className="text-xs text-gray-500 font-medium">{b.total} assets</p>
@@ -1125,7 +1135,9 @@ export default function DashboardView() {
             </div>
           </div>
 
+          {/* Map Container - Full screen on mobile/tablet, sidebar offset on desktop */}
           <div className="flex-1 min-h-0 overflow-hidden lg:pl-96">
+            
             <MapPanel
               buildings={filteredBuildings}
               focusBuildingId={focusBuildingId}

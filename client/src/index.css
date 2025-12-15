@@ -933,3 +933,107 @@ input[type="radio"] {
     page-break-inside: avoid;
   }
 }
+/* ========================================
+   MOBILE-RESPONSIVE MAP VIEW ENHANCEMENTS
+   ======================================== */
+
+/* Ensure full-screen map on mobile/tablet */
+@media (max-width: 1023px) {
+  .map-view-container {
+    height: calc(100vh - 120px); /* Account for header height */
+  }
+  
+  /* Hide building list sidebar on mobile/tablet */
+  .building-list-sidebar {
+    display: none !important;
+  }
+  
+  /* Map takes full width on mobile/tablet */
+  .leaflet-container {
+    width: 100vw !important;
+    height: calc(100vh - 120px) !important;
+  }
+}
+
+/* Desktop: sidebar visible, map adjusted */
+@media (min-width: 1024px) {
+  .leaflet-container {
+    height: 100% !important;
+  }
+}
+
+/* Mobile info banner positioning */
+@media (max-width: 640px) {
+  .mobile-map-banner {
+    top: 0.5rem;
+    left: 0.5rem;
+    right: 0.5rem;
+  }
+}
+
+/* Improve map marker touch targets on mobile */
+@media (max-width: 1023px) {
+  .leaflet-marker-icon {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  
+  /* Larger touch targets for building markers */
+  .bldg-bubble {
+    min-width: 120px !important;
+    padding: 10px 12px !important;
+    font-size: 12px !important;
+  }
+  
+  .bname {
+    font-size: 12px !important;
+  }
+  
+  .bcount {
+    font-size: 11px !important;
+  }
+}
+
+/* Map controls repositioning on mobile */
+@media (max-width: 1023px) {
+  .leaflet-control-container {
+    margin-top: 80px; /* Account for mobile banner */
+  }
+  
+  .leaflet-top.leaflet-left {
+    top: 80px;
+  }
+  
+  .leaflet-bottom.leaflet-right {
+    bottom: 10px;
+    right: 10px;
+  }
+}
+
+/* Smooth transitions for view mode changes */
+.map-view-transition {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Prevent overscroll on mobile map */
+@media (max-width: 1023px) {
+  .leaflet-container {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Mobile: Hide desktop-only UI elements in map view */
+@media (max-width: 1023px) {
+  .map-desktop-only {
+    display: none !important;
+  }
+}
+
+/* Tablet-specific adjustments */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .mobile-map-banner {
+    max-width: 400px;
+    margin: 0 auto;
+  }
+}

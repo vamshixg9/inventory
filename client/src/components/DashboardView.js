@@ -1100,10 +1100,7 @@ export default function DashboardView() {
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
           {/* Building List Sidebar - DESKTOP ONLY (hidden on mobile/tablet) */}
           <div className="hidden lg:block w-96 flex-shrink-0 border-r border-gray-200 overflow-y-auto bg-white p-5 shadow-sm absolute left-0 top-0 bottom-0 z-10">
-            <h3 className="text-base font-bold text-gray-800 mb-3 flex items-center gap-2 sticky top-0 bg-white z-10 pb-2">
-              <MapPin className="w-5 h-5 text-indigo-600" />
-              Buildings ({filteredBuildings.length})
-            </h3>
+            
 
             <div className="space-y-2 pb-4">
               {filteredBuildings.map((b) => (

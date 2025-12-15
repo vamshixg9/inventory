@@ -1,4 +1,4 @@
-// client/src/components/MapPanel.js - WITH FLOOR MAP STATE CALLBACK
+// client/src/components/MapPanel.js - PROPERLY FIXED VERSION
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -11,14 +11,13 @@ export default function MapPanel({
   focusBuildingId,
   onMarkerHover,
   onMarkerClick,
-  onFloorMapStateChange, // NEW: Callback to notify parent about floor map state
+  onFloorMapStateChange, // Callback to notify parent about floor map state
 }) {
   const mapRef = useRef(null);
   const markersRef = useRef({});
   const [selectedBuilding, setSelectedBuilding] = useState(null);
-  const [mapDisabled, setMapDisabled] = useState(false);
 
-  // NEW: Notify parent component when floor map opens/closes
+  // Notify parent component when floor map opens/closes
   useEffect(() => {
     if (onFloorMapStateChange) {
       onFloorMapStateChange(!!selectedBuilding);
@@ -78,23 +77,6 @@ export default function MapPanel({
 
     const map = mapRef.current;
 
-    // Disable map interaction when floor map is open
-    if (mapDisabled) {
-      map.dragging.disable();
-      map.touchZoom.disable();
-      map.doubleClickZoom.disable();
-      map.scrollWheelZoom.disable();
-      map.boxZoom.disable();
-      map.keyboard.disable();
-    } else {
-      map.dragging.enable();
-      map.touchZoom.enable();
-      map.doubleClickZoom.enable();
-      map.scrollWheelZoom.enable();
-      map.boxZoom.enable();
-      map.keyboard.enable();
-    }
-
     // Remove old markers
     Object.values(markersRef.current).forEach((m) => m.remove());
     markersRef.current = {};
@@ -103,7 +85,7 @@ export default function MapPanel({
     buildings.forEach((b) => {
       const marker = L.marker([b.lat, b.lon], { icon: createIcon(false) }).addTo(map);
 
-      // Create super compact popup content
+      // Create popup content
       const popupContent = document.createElement("div");
       popupContent.className = "building-popup";
       popupContent.innerHTML = `
@@ -116,7 +98,6 @@ export default function MapPanel({
           border: 1px solid #e5e7eb;
           font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         ">
-          <!-- Compact Header with Image -->
           <div style="
             position: relative;
             height: 60px;
@@ -157,9 +138,7 @@ export default function MapPanel({
             </div>
           </div>
           
-          <!-- Content Section -->
           <div style="padding: 10px;">
-            <!-- Asset Count Row -->
             <div style="
               display: flex;
               align-items: center;
@@ -208,12 +187,8 @@ export default function MapPanel({
                   ">Assets</span>
                 </div>
               </div>
-              
-              <!-- Status Badge -->
-              
             </div>
             
-            <!-- Action Button -->
             <button class="view-floor-map-btn" style="
               width: 100%;
               background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
@@ -228,7 +203,7 @@ export default function MapPanel({
               box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
               display: flex;
               align-items: center;
-              justify-content: center;
+              justify-center;
               gap: 5px;
               text-transform: uppercase;
               letter-spacing: 0.3px;
@@ -247,7 +222,6 @@ export default function MapPanel({
       viewBtn.onclick = (e) => {
         e.stopPropagation();
         setSelectedBuilding(b.name);
-        setMapDisabled(true);
         marker.closePopup();
       };
 
@@ -259,33 +233,27 @@ export default function MapPanel({
         minWidth: 180,
       });
 
-      // Enhanced hover effects
+      // Hover effects
       marker.on("mouseover", () => {
-        if (!mapDisabled) {
-          marker.setIcon(createIcon(true));
-          marker.openPopup();
-          onMarkerHover?.(b.id);
-        }
+        marker.setIcon(createIcon(true));
+        marker.openPopup();
+        onMarkerHover?.(b.id);
       });
 
       marker.on("mouseout", () => {
-        if (!mapDisabled) {
-          const isHighlighted = highlightBuildingId === b.id;
-          marker.setIcon(createIcon(isHighlighted));
-          if (!isHighlighted) {
-            marker.closePopup();
-          }
-          onMarkerHover?.(null);
+        const isHighlighted = highlightBuildingId === b.id;
+        marker.setIcon(createIcon(isHighlighted));
+        if (!isHighlighted) {
+          marker.closePopup();
         }
+        onMarkerHover?.(null);
       });
 
       // Marker click centers map & opens popup
       marker.on("click", () => {
-        if (!mapDisabled) {
-          onMarkerClick?.(b.id);
-          map.flyTo([b.lat, b.lon], 15, { duration: 0.8, easeLinearity: 0.25 });
-          marker.openPopup();
-        }
+        onMarkerClick?.(b.id);
+        map.flyTo([b.lat, b.lon], 15, { duration: 0.8, easeLinearity: 0.25 });
+        marker.openPopup();
       });
 
       markersRef.current[b.id] = marker;
@@ -295,52 +263,40 @@ export default function MapPanel({
       Object.values(markersRef.current).forEach((m) => m.remove());
       markersRef.current = {};
     };
-  }, [buildings, onMarkerHover, onMarkerClick, mapDisabled]);
+  }, [buildings, onMarkerHover, onMarkerClick, highlightBuildingId]);
 
   // Highlight from sidebar hover
   useEffect(() => {
-    if (!mapDisabled) {
-      Object.entries(markersRef.current).forEach(([id, marker]) => {
-        marker.setIcon(createIcon(id === highlightBuildingId));
-      });
-    }
-  }, [highlightBuildingId, mapDisabled]);
+    Object.entries(markersRef.current).forEach(([id, marker]) => {
+      marker.setIcon(createIcon(id === highlightBuildingId));
+    });
+  }, [highlightBuildingId]);
 
-  // Focus on building from sidebar click - NO ANIMATION
+  // Focus on building from sidebar click
   useEffect(() => {
-    if (focusBuildingId && markersRef.current[focusBuildingId] && !mapDisabled) {
+    if (focusBuildingId && markersRef.current[focusBuildingId]) {
       const building = buildings.find((b) => b.id === focusBuildingId);
       if (building) {
-        // Use setView instead of flyTo for instant movement (no animation)
         mapRef.current.setView([building.lat, building.lon], 17, { 
-          animate: false // Disable animation
+          animate: false
         });
         markersRef.current[focusBuildingId].openPopup();
       }
     }
-  }, [focusBuildingId, buildings, mapDisabled]);
+  }, [focusBuildingId, buildings]);
 
   const handleCloseFloorMap = () => {
     setSelectedBuilding(null);
-    setMapDisabled(false);
   };
 
   return (
     <>
+      {/* Main Map - Always visible in background */}
       <div
         id="map"
-        className={`w-full h-full rounded-lg relative ${mapDisabled ? 'pointer-events-none opacity-30' : ''}`}
-        style={{ overflow: "hidden", borderRadius: "0.75rem", transition: 'opacity 0.3s ease' }}
+        className="w-full h-full rounded-lg relative"
+        style={{ overflow: "hidden", borderRadius: "0.75rem" }}
       >
-        {mapDisabled && (
-          <div className="absolute inset-0 bg-black bg-opacity-10 z-10 flex items-center justify-center">
-            <div className="bg-white px-6 py-3 rounded-lg shadow-lg">
-              <p className="text-gray-700 font-medium">Floor map is open</p>
-            </div>
-          </div>
-        )}
-        
-        {/* Custom CSS for super compact popup styling */}
         <style jsx global>{`
           .custom-popup .leaflet-popup-content-wrapper {
             padding: 0 !important;
@@ -396,12 +352,14 @@ export default function MapPanel({
         `}</style>
       </div>
 
-      {/* Floor Map Modal */}
+      {/* Floor Map Modal - Overlays on top with higher z-index */}
       {selectedBuilding && (
-        <FloorMapModal
-          buildingName={selectedBuilding}
-          onClose={handleCloseFloorMap}
-        />
+        <div style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
+          <FloorMapModal
+            buildingName={selectedBuilding}
+            onClose={handleCloseFloorMap}
+          />
+        </div>
       )}
     </>
   );

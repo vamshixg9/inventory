@@ -1,6 +1,6 @@
 // client/src/components/FloorMapModal.js - IMPROVED ASSET VISIBILITY & ORGANIZATION
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building, CheckCircle, RotateCcw, Navigation, RefreshCw, Wifi, ScanLine } from "lucide-react";
+import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building, CheckCircle, RotateCcw, Navigation, RefreshCw, ScanLine } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
@@ -798,9 +798,7 @@ export default function FloorMapModal({ buildingName, onClose, variant = "modal"
 
   // GPS Positioning State
   const [useGpsPositioning, setUseGpsPositioning] = useState(false);
-  const [realtimeEnabled, setRealtimeEnabled] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
-  const pollingIntervalRef = React.useRef(null);
 
   // Scanner State
   const [showScanner, setShowScanner] = useState(false);
@@ -909,34 +907,7 @@ export default function FloorMapModal({ buildingName, onClose, variant = "modal"
     fetchAssets();
   }, [fetchAssets]);
 
-  // Real-time polling (every 5 seconds when enabled)
-  useEffect(() => {
-    if (realtimeEnabled && !loading) {
-      pollingIntervalRef.current = setInterval(() => {
-        fetchAssets();
-      }, 5000); // Poll every 5 seconds
-
-      return () => {
-        if (pollingIntervalRef.current) {
-          clearInterval(pollingIntervalRef.current);
-        }
-      };
-    }
-  }, [realtimeEnabled, loading, fetchAssets]);
-
-  // Toggle real-time updates
-  const toggleRealtime = () => {
-    const newState = !realtimeEnabled;
-    setRealtimeEnabled(newState);
-    if (newState) {
-      showNotification("📡 Real-time tracking enabled (updates every 5s)", "success");
-    } else {
-      showNotification("Real-time tracking disabled", "info");
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
-      }
-    }
-  };
+  // (Live polling removed — GPS positioning is available without real-time refresh)
 
   // Manual refresh
   const handleManualRefresh = () => {
@@ -1074,7 +1045,7 @@ export default function FloorMapModal({ buildingName, onClose, variant = "modal"
               </button>
             </div>
 
-            {/* GPS & Real-time Controls */}
+            {/* GPS Controls */}
             <div className="hidden md:flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setUseGpsPositioning(!useGpsPositioning)}
@@ -1086,17 +1057,6 @@ export default function FloorMapModal({ buildingName, onClose, variant = "modal"
               >
                 <Navigation className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">GPS</span>
-              </button>
-              <button
-                onClick={toggleRealtime}
-                title={realtimeEnabled ? "Disable real-time updates" : "Enable real-time updates (5s)"}
-                className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${realtimeEnabled
-                  ? "bg-green-500 text-white shadow-md animate-pulse"
-                  : "text-white hover:bg-white/20"
-                  }`}
-              >
-                <Wifi className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">Live</span>
               </button>
               <button
                 onClick={handleManualRefresh}
@@ -1203,18 +1163,12 @@ export default function FloorMapModal({ buildingName, onClose, variant = "modal"
 
         {/* Footer Legend */}
         <div className="bg-gray-800 px-4 sm:px-6 py-2 sm:py-3 border-t border-gray-700 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 flex-shrink-0">
-          {/* GPS & Real-time Status */}
+          {/* GPS Status */}
           <div className="flex items-center gap-3 text-xs text-gray-400">
             {useGpsPositioning && (
               <span className="flex items-center gap-1">
                 <Navigation className="w-3 h-3 text-blue-400" />
                 GPS Mode
-              </span>
-            )}
-            {realtimeEnabled && (
-              <span className="flex items-center gap-1 text-green-400">
-                <Wifi className="w-3 h-3 animate-pulse" />
-                Live
               </span>
             )}
             {lastUpdate && (

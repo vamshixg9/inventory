@@ -1,9 +1,9 @@
 // client/src/components/MapPanel.js - PROPERLY FIXED VERSION
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { API_BASE_URL } from '../config';
-import FloorMapModal from "./FloorMapModal";
+import { useNavigate } from "react-router-dom";
 
 export default function MapPanel({
   buildings = [],
@@ -15,14 +15,14 @@ export default function MapPanel({
 }) {
   const mapRef = useRef(null);
   const markersRef = useRef({});
-  const [selectedBuilding, setSelectedBuilding] = useState(null);
+  const navigate = useNavigate();
 
-  // Notify parent component when floor map opens/closes
+  // Floor map is now a dedicated page (not a modal). Keep legacy callback stable.
   useEffect(() => {
     if (onFloorMapStateChange) {
-      onFloorMapStateChange(!!selectedBuilding);
+      onFloorMapStateChange(false);
     }
-  }, [selectedBuilding, onFloorMapStateChange]);
+  }, [onFloorMapStateChange]);
 
   const createIcon = (isHighlighted = false) =>
     L.divIcon({
@@ -221,7 +221,7 @@ export default function MapPanel({
       const viewBtn = popupContent.querySelector('.view-floor-map-btn');
       viewBtn.onclick = (e) => {
         e.stopPropagation();
-        setSelectedBuilding(b.name);
+        navigate(`/floor-map/${encodeURIComponent(b.name)}`);
         marker.closePopup();
       };
 
@@ -285,10 +285,6 @@ export default function MapPanel({
     }
   }, [focusBuildingId, buildings]);
 
-  const handleCloseFloorMap = () => {
-    setSelectedBuilding(null);
-  };
-
   return (
     <>
       {/* Main Map - Always visible in background */}
@@ -351,16 +347,6 @@ export default function MapPanel({
           }
         `}</style>
       </div>
-
-      {/* Floor Map Modal - Overlays on top with higher z-index */}
-      {selectedBuilding && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
-          <FloorMapModal
-            buildingName={selectedBuilding}
-            onClose={handleCloseFloorMap}
-          />
-        </div>
-      )}
     </>
   );
 }

@@ -7,6 +7,7 @@ import BuildingView from "./components/BuildingView";
 import BuildingAssetsPage from "./pages/BuildingAssetsPage";
 import AssetDetailsPage from "./pages/AssetDetailsPage";
 import GpsTrackerPage from "./pages/GpsTrackerPage";
+import FloorMapPage from "./pages/FloorMapPage";
 
 // Protected Route Component
 function ProtectedRoute({ children }) {
@@ -75,6 +76,16 @@ function App() {
             </ProtectedRoute>
           }
         /> }
+
+        {/* 🗺️ Floor Map Page (replaces modal) - Protected */}
+        <Route
+          path="/floor-map/:buildingName"
+          element={
+            <ProtectedRoute>
+              <FloorMapPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Default redirect to login */}
         <Route path="/" element={<Navigate to="/login" replace />} />

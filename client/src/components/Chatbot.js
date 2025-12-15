@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { MessageCircle, X, Send, Mic, MicOff, Loader2, Bot, User, Volume2, VolumeX, Trash2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useDragControls, useMotionValue } from 'framer-motion';
 import { GoogleGenAI, Chat, GenerateContentResponse, Type } from '@google/genai';
 
 // Helper component for rendering individual asset cards
@@ -39,6 +39,12 @@ const AssetCard = ({ asset, onNavigate }) => (
 );
 
 export default function AIAssistant({ assets, onNavigate }) {
+  const dragControls = useDragControls();
+  const dragConstraintsRef = useRef(null);
+  const floatingRef = useRef(null);
+  const dragX = useMotionValue(0);
+  const dragY = useMotionValue(0);
+
   // Load persisted state from localStorage
   const [isOpen, setIsOpen] = useState(() => {
     const saved = localStorage.getItem('chatbot_isOpen');
@@ -86,6 +92,60 @@ export default function AIAssistant({ assets, onNavigate }) {
   const recognitionRef = useRef(null); // Using 'any' for SpeechRecognition to support webkit prefix
   const synthesisRef = useRef(null);
   const chatRef = useRef(null);
+
+  // Load persisted position (drag offset) from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem('chatbot_position');
+    if (!saved) return;
+
+    try {
+      const parsed = JSON.parse(saved);
+      const x = typeof parsed?.x === 'number' ? parsed.x : 0;
+      const y = typeof parsed?.y === 'number' ? parsed.y : 0;
+      dragX.set(x);
+      dragY.set(y);
+    } catch {
+      // ignore
+    }
+  }, [dragX, dragY]);
+
+  const persistPosition = useCallback(() => {
+    localStorage.setItem(
+      'chatbot_position',
+      JSON.stringify({ x: dragX.get(), y: dragY.get() })
+    );
+  }, [dragX, dragY]);
+
+  // Keep the floating widget inside the viewport (prevents the header from getting stuck off-screen)
+  useEffect(() => {
+    const clampIntoViewport = () => {
+      if (!floatingRef.current) return;
+
+      const rect = floatingRef.current.getBoundingClientRect();
+      const padding = 8;
+
+      let dx = 0;
+      let dy = 0;
+
+      if (rect.left < padding) dx = padding - rect.left;
+      else if (rect.right > window.innerWidth - padding) dx = (window.innerWidth - padding) - rect.right;
+
+      if (rect.top < padding) dy = padding - rect.top;
+      else if (rect.bottom > window.innerHeight - padding) dy = (window.innerHeight - padding) - rect.bottom;
+
+      if (dx !== 0) dragX.set(dragX.get() + dx);
+      if (dy !== 0) dragY.set(dragY.get() + dy);
+      if (dx !== 0 || dy !== 0) persistPosition();
+    };
+
+    const rafId = window.requestAnimationFrame(clampIntoViewport);
+    window.addEventListener('resize', clampIntoViewport);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', clampIntoViewport);
+    };
+  }, [dragX, dragY, persistPosition]);
 
   // Persist messages to localStorage whenever they change
   useEffect(() => {
@@ -666,6 +726,20 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
 
   return (
     <>
+      {/* Drag bounds */}
+      <div ref={dragConstraintsRef} className="fixed inset-0 pointer-events-none" />
+
+      <motion.div
+        ref={floatingRef}
+        className="fixed bottom-6 right-6 z-50"
+        drag
+        dragControls={dragControls}
+        dragListener={false}
+        dragMomentum={false}
+        dragConstraints={dragConstraintsRef}
+        onDragEnd={persistPosition}
+        style={{ x: dragX, y: dragY }}
+      >
       <AnimatePresence>
         {!isOpen && (
           <motion.button
@@ -673,7 +747,8 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0, opacity: 0 }}
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-6 right-6 z-50 w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:shadow-blue-500/50 transition-all hover:scale-110"
+            onPointerDown={(e) => dragControls.start(e)}
+            className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:shadow-blue-500/50 transition-all hover:scale-110 cursor-move"
             aria-label="Open AI Assistant"
           >
             <MessageCircle className="w-8 h-8" />
@@ -693,14 +768,17 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
             transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-            className="fixed bottom-6 right-6 z-50 w-[400px] h-[600px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200"
+            className="w-[400px] h-[600px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200"
           >
-            <header className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between text-white flex-shrink-0">
+            <header
+              onPointerDown={(e) => dragControls.start(e)}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between text-white flex-shrink-0 cursor-move"
+            >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
                   <Bot className="w-6 h-6" />
                 </div>
-                <div>
+                <div title="Drag to move">
                   <h3 className="font-bold">AI Assistant</h3>
                   <p className="text-blue-100 text-xs">SPring-8 Inventory</p>
                 </div>
@@ -708,12 +786,18 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
               <div className="flex items-center gap-2">
                 <button 
                   onClick={() => setLanguage(language === 'en-US' ? 'ja-JP' : 'en-US')} 
+                  onPointerDown={(e) => e.stopPropagation()}
                   className="px-2 py-1 hover:bg-white/20 rounded-lg transition-colors text-xs font-semibold" 
                   title="Switch language / 言語を切り替え"
                 >
                   {language === 'en-US' ? '🇺🇸 EN' : '🇯🇵 JP'}
                 </button>
-                <button onClick={() => setVoiceEnabled(!voiceEnabled)} className="p-2 hover:bg-white/20 rounded-full transition-colors" title={voiceEnabled ? 'Disable voice' : 'Enable voice'}>
+                <button
+                  onClick={() => setVoiceEnabled(!voiceEnabled)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                  title={voiceEnabled ? 'Disable voice' : 'Enable voice'}
+                >
                   {voiceEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
                 </button>
                 <button 
@@ -727,12 +811,18 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
                     setMessages([initialMsg]);
                     stopSpeaking();
                   }} 
+                  onPointerDown={(e) => e.stopPropagation()}
                   className="p-2 hover:bg-white/20 rounded-full transition-colors" 
                   title="Clear chat history / チャット履歴をクリア"
                 >
                   <Trash2 className="w-5 h-5" />
                 </button>
-                <button onClick={() => { setIsOpen(false); stopSpeaking(); }} className="p-2 hover:bg-white/20 rounded-full transition-colors" aria-label="Close chat">
+                <button
+                  onClick={() => { setIsOpen(false); stopSpeaking(); }}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                  aria-label="Close chat"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -775,12 +865,17 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
               <div ref={messagesEndRef} />
             </main>
 
-            <footer className="p-4 border-t border-gray-200 bg-white flex-shrink-0">
+            <footer
+              onPointerDown={(e) => dragControls.start(e)}
+              className="p-4 border-t border-gray-200 bg-white flex-shrink-0 cursor-move"
+              title="Drag to move"
+            >
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
+                  onPointerDown={(e) => e.stopPropagation()}
                   onKeyPress={handleKeyPress}
                   placeholder={isListening ? (language === 'ja-JP' ? '聞いています...' : 'Listening...') : (language === 'ja-JP' ? 'メッセージを入力...' : 'Type your message...')}
                   disabled={isLoading || isListening}
@@ -789,6 +884,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
                 <button
                   onClick={toggleListening}
                   disabled={isLoading}
+                  onPointerDown={(e) => e.stopPropagation()}
                   className={`p-3 rounded-full transition-all flex-shrink-0 ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'} disabled:opacity-50`}
                   title={isListening ? 'Stop listening' : 'Start voice input'}
                 >
@@ -797,6 +893,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
                 <button
                   onClick={() => handleSend()}
                   disabled={!input.trim() || isLoading}
+                  onPointerDown={(e) => e.stopPropagation()}
                   className="p-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 transition-all flex-shrink-0"
                   aria-label="Send message"
                 >
@@ -807,13 +904,20 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
                 <div className="flex items-center gap-2 mt-2 text-xs text-gray-600">
                   <Volume2 className="w-4 h-4 animate-pulse text-blue-600" />
                   <span>Speaking...</span>
-                  <button onClick={stopSpeaking} className="ml-auto text-red-600 hover:text-red-700 font-medium">Stop</button>
+                  <button
+                    onClick={stopSpeaking}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="ml-auto text-red-600 hover:text-red-700 font-medium"
+                  >
+                    Stop
+                  </button>
                 </div>
               )}
             </footer>
           </motion.div>
         )}
       </AnimatePresence>
+      </motion.div>
     </>
   );
 }

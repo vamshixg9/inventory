@@ -785,7 +785,7 @@ function InfoCard({ icon, label, value }) {
 }
 
 // Main FloorMapModal Component
-export default function FloorMapModal({ buildingName, onClose, variant = "modal" }) {
+export default function FloorMapModal({ buildingName, onClose }) {
   const [assets, setAssets] = useState([]);
   const [selectedFloor, setSelectedFloor] = useState("");
   const [selectedRoomId, setSelectedRoomId] = useState(null);
@@ -954,13 +954,8 @@ export default function FloorMapModal({ buildingName, onClose, variant = "modal"
   };
 
   if (loading) {
-    const loadingContainerClassName =
-      variant === "page"
-        ? "min-h-screen bg-gray-900 flex items-center justify-center p-4"
-        : "fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4";
-
     return (
-      <div className={loadingContainerClassName}>
+      <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
           <p className="mt-4 text-gray-600 text-sm sm:text-base">Loading floor map...</p>
@@ -969,13 +964,8 @@ export default function FloorMapModal({ buildingName, onClose, variant = "modal"
     );
   }
 
-  const containerClassName =
-    variant === "page"
-      ? "min-h-screen bg-gray-900 flex items-center justify-center p-2 sm:p-4"
-      : "fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4";
-
   return (
-    <div className={containerClassName}>
+    <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
       {/* Notification Toast */}
       <AnimatePresence>
         {notification && (

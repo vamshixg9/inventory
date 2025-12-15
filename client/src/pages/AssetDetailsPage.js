@@ -5,6 +5,7 @@ import axios from "axios";
 import { API_BASE_URL } from '../config';
 import { motion } from "framer-motion";
 import { printAssetPDF } from '../utils/printAsset';
+import { useConfirmDialog } from "../components/useConfirmDialog";
 import {
   ArrowLeft,
   MapPin,
@@ -33,6 +34,7 @@ import {
   Upload,
   Image,
   Trash2,
+  Copy,
   Tag,
   MessageSquare,
   RefreshCw,
@@ -54,9 +56,10 @@ export default function AssetDetailsPage() {
   const [selectedPhotoType, setSelectedPhotoType] = useState('full');
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false); // Deleting image state
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(null); // Image URL to confirm delete
   const [changeHistory, setChangeHistory] = useState([]);
   const [showDownloadMenu, setShowDownloadMenu] = useState(false); // Download format dropdown
+
+  const { confirm, ConfirmDialogElement } = useConfirmDialog();
 
   // Camera capture states
   const [showCamera, setShowCamera] = useState(false);
@@ -79,13 +82,39 @@ export default function AssetDetailsPage() {
     setTimeout(() => setNotification(null), 4000);
   };
 
+  const copyAssetNumber = async () => {
+    const textToCopy = String(asset?.id ?? "");
+    if (!textToCopy) return;
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      showNotification("📋 Asset number copied", "success");
+    } catch {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = textToCopy;
+        textarea.style.position = "fixed";
+        textarea.style.top = "-1000px";
+        textarea.style.left = "-1000px";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showNotification("📋 Asset number copied", "success");
+      } catch {
+        showNotification("Failed to copy asset number", "error");
+      }
+    }
+  };
+
   useEffect(() => {
     fetchAssetDetails();
   }, [assetId]);
 
   // Disable body scroll when modals are open
   useEffect(() => {
-    if (showImageZoom || showDeleteConfirm || showPhotoUpload || showCamera) {
+    if (showImageZoom || showPhotoUpload || showCamera) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'auto';
@@ -93,7 +122,7 @@ export default function AssetDetailsPage() {
     return () => {
       document.body.style.overflow = 'auto';
     };
-  }, [showImageZoom, showDeleteConfirm, showPhotoUpload, showCamera]);
+  }, [showImageZoom, showPhotoUpload, showCamera]);
 
   const fetchAssetDetails = async () => {
     try {
@@ -133,8 +162,6 @@ export default function AssetDetailsPage() {
 
   const handleSave = async () => {
     try {
-      setSaving(true);
-
       // Detect what fields changed
       const changedFields = [];
       const fieldLabels = {
@@ -212,6 +239,21 @@ export default function AssetDetailsPage() {
       console.log('Sending update:', updateData);
       console.log('Changed fields:', changedFields);
 
+      if (changedFields.length === 0) {
+        showNotification("No changes to save", "info");
+        return;
+      }
+
+      const confirmed = await confirm({
+        title: "Save changes?",
+        message: "Do you want to save your changes to this asset?",
+        confirmText: "Save",
+        cancelText: "Cancel",
+      });
+      if (!confirmed) return;
+
+      setSaving(true);
+
       const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
       console.log('Update response:', response.data);
 
@@ -239,6 +281,14 @@ export default function AssetDetailsPage() {
   // Handle Inventory Complete
   const handleInventoryComplete = async () => {
     try {
+      const confirmed = await confirm({
+        title: "Inventory complete?",
+        message: "Mark inventory as complete for this asset?",
+        confirmText: "Confirm",
+        cancelText: "Cancel",
+      });
+      if (!confirmed) return;
+
       setSaving(true);
       const updateData = {
         inventory_status: 'completed',
@@ -262,6 +312,15 @@ export default function AssetDetailsPage() {
   // Handle Undo Inventory
   const handleUndoInventory = async () => {
     try {
+      const confirmed = await confirm({
+        title: "Undo inventory?",
+        message: "Set inventory status back to pending?",
+        confirmText: "Undo",
+        cancelText: "Cancel",
+        confirmVariant: "danger",
+      });
+      if (!confirmed) return;
+
       setSaving(true);
       const updateData = {
         inventory_status: 'pending',
@@ -735,7 +794,6 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
       });
 
       showNotification("🗑️ Image deleted successfully", "success");
-      setShowDeleteConfirm(null);
 
       // Reset to first image after deletion
       setSelectedImageIndex(0);
@@ -749,6 +807,31 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
     } finally {
       setDeleting(false);
     }
+  };
+
+  const requestDeleteImage = async (imageUrl) => {
+    if (!imageUrl) return;
+    if (deleting) return;
+
+    const confirmed = await confirm({
+      title: "Delete photo?",
+      message: "Are you sure you want to delete this photo? This action cannot be undone.",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      confirmVariant: "danger",
+      body: (
+        <div className="rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
+          <img
+            src={imageUrl}
+            alt="To delete"
+            className="w-full h-32 object-contain"
+          />
+        </div>
+      ),
+    });
+
+    if (!confirmed) return;
+    await handleDeleteImage(imageUrl);
   };
 
   // Handle Photo Upload with type selection
@@ -988,6 +1071,7 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50">
+      {ConfirmDialogElement}
       {/* Notification */}
       {notification && (
         <motion.div
@@ -1027,7 +1111,7 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
               className="absolute top-4 left-4 p-2 bg-red-500/80 hover:bg-red-600 rounded-full transition-all z-10 flex items-center gap-2"
               onClick={(e) => {
                 e.stopPropagation();
-                setShowDeleteConfirm(displayImages[selectedImageIndex]);
+                requestDeleteImage(displayImages[selectedImageIndex]);
               }}
               title="Delete this image"
             >
@@ -1090,60 +1174,6 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
           {/* Image counter */}
           <div className="mt-2 bg-black/50 px-4 py-2 rounded-lg text-white text-sm">
             {selectedImageIndex + 1} / {displayImages.length}
-          </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && (
-        <div
-          className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4"
-          onClick={() => setShowDeleteConfirm(null)}
-        >
-          <div
-            className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="text-center">
-              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Trash2 className="w-8 h-8 text-red-600" />
-              </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">Delete Image?</h3>
-              <p className="text-sm text-gray-600 mb-4">
-                Are you sure you want to delete this image? This action cannot be undone.
-              </p>
-
-              {/* Preview of image to delete */}
-              <div className="mb-4 rounded-lg overflow-hidden border border-gray-200">
-                <img
-                  src={showDeleteConfirm}
-                  alt="To delete"
-                  className="w-full h-32 object-contain bg-gray-50"
-                />
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setShowDeleteConfirm(null)}
-                  disabled={deleting}
-                  className="flex-1 py-2 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium transition-all disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => handleDeleteImage(showDeleteConfirm)}
-                  disabled={deleting}
-                  className="flex-1 py-2 px-4 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  {deleting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-4 h-4" />
-                  )}
-                  {deleting ? 'Deleting...' : 'Delete'}
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       )}
@@ -1494,7 +1524,7 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setShowDeleteConfirm(img);
+                                  requestDeleteImage(img);
                                 }}
                                 className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md"
                                 title="Delete image"
@@ -1645,7 +1675,18 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
                       {/* 資産番号 */}
                       <div className="bg-indigo-50 rounded p-2 border border-indigo-200">
                         <p className="text-[10px] font-bold text-indigo-700 mb-0.5">資産番号 (Asset Number)</p>
-                        <p className="text-xs font-semibold text-gray-900">{asset.id || ''}</p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-gray-900 font-mono truncate">{asset.id || ''}</p>
+                          <button
+                            type="button"
+                            onClick={copyAssetNumber}
+                            className="p-1.5 rounded-lg bg-white/70 hover:bg-white border border-indigo-200 text-indigo-700 transition-all flex-shrink-0"
+                            title="Copy asset number"
+                            aria-label="Copy asset number"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
 
                       {/* 管理箇所 */}

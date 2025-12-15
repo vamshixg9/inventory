@@ -31,8 +31,10 @@ import {
   Eye,
   ExternalLink,
   Undo2,
+  Copy,
 } from "lucide-react";
 import AIAssistant from './Chatbot';
+import { useConfirmDialog } from "./useConfirmDialog";
 
 export default function BuildingView() {
   const navigate = useNavigate();
@@ -660,6 +662,34 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   const [undoTimer, setUndoTimer] = useState(null);
   const [justCompleted, setJustCompleted] = useState(false); // Track if completed in THIS session
 
+  const { confirm, ConfirmDialogElement } = useConfirmDialog();
+
+  const handleCopyAssetNumber = async () => {
+    const textToCopy = String(asset?.id ?? "");
+    if (!textToCopy) return;
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      showNotification("📋 Asset number copied", "success");
+    } catch {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = textToCopy;
+        textarea.style.position = "fixed";
+        textarea.style.top = "-1000px";
+        textarea.style.left = "-1000px";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        showNotification("📋 Asset number copied", "success");
+      } catch {
+        showNotification("Failed to copy asset number", "error");
+      }
+    }
+  };
+
   // Use image_urls array if available, fallback to single image_url
   const assetImages = asset.image_urls && asset.image_urls.length > 0
     ? asset.image_urls
@@ -682,6 +712,14 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   // Handle Inventory Complete
   const handleInventoryComplete = async () => {
     try {
+      const confirmed = await confirm({
+        title: "Inventory complete?",
+        message: "Mark inventory as complete for this asset?",
+        confirmText: "Confirm",
+        cancelText: "Cancel",
+      });
+      if (!confirmed) return;
+
       setUpdating(true);
       const updateData = {
         inventory_status: 'completed',
@@ -711,6 +749,15 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   // Handle Undo Inventory
   const handleUndoInventory = async () => {
     try {
+      const confirmed = await confirm({
+        title: "Undo inventory?",
+        message: "Set inventory status back to pending?",
+        confirmText: "Undo",
+        cancelText: "Cancel",
+        confirmVariant: "danger",
+      });
+      if (!confirmed) return;
+
       setUpdating(true);
       const updateData = {
         inventory_status: 'pending',
@@ -750,6 +797,7 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
       className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[1000] p-2 md:p-4"
       onClick={onClose}
     >
+      {ConfirmDialogElement}
       <motion.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
@@ -884,7 +932,18 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                   <Barcode className="w-3 h-3 text-indigo-600" />
                   <p className="text-[9px] md:text-[10px] font-bold text-indigo-700 uppercase tracking-wide">資産番号 (Asset Number)</p>
                 </div>
-                <p className="text-xs md:text-sm font-bold text-gray-900 font-mono">{asset.id}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs md:text-sm font-bold text-gray-900 font-mono truncate">{asset.id}</p>
+                  <button
+                    type="button"
+                    onClick={handleCopyAssetNumber}
+                    className="p-1.5 rounded-lg bg-white/70 hover:bg-white border border-indigo-200 text-indigo-700 transition-all flex-shrink-0"
+                    title="Copy asset number"
+                    aria-label="Copy asset number"
+                  >
+                    <Copy className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
 

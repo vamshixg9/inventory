@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { gpsToSvgCoordinates } from '../utils/gpsMapping';
+import { useConfirmDialog } from "./useConfirmDialog";
 // Room definitions for 1F (First Floor)
 const ROOMS_1F = [
   // Left side - Bottom to Top
@@ -444,6 +445,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   const [undoTimer, setUndoTimer] = useState(null);
   const [justCompleted, setJustCompleted] = useState(false);
 
+  const { confirm, ConfirmDialogElement } = useConfirmDialog();
+
   // Disable body scroll when modal is open
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -478,6 +481,14 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   const handleInventoryComplete = async () => {
     if (!selectedAsset) return;
     try {
+      const confirmed = await confirm({
+        title: "Inventory complete?",
+        message: "Mark inventory as complete for this asset?",
+        confirmText: "Confirm",
+        cancelText: "Cancel",
+      });
+      if (!confirmed) return;
+
       setUpdating(true);
       const updateData = {
         inventory_status: 'completed',
@@ -508,6 +519,15 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   const handleUndoInventory = async () => {
     if (!selectedAsset) return;
     try {
+      const confirmed = await confirm({
+        title: "Undo inventory?",
+        message: "Set inventory status back to pending?",
+        confirmText: "Undo",
+        cancelText: "Cancel",
+        confirmVariant: "danger",
+      });
+      if (!confirmed) return;
+
       setUpdating(true);
       const updateData = {
         inventory_status: 'pending',
@@ -545,7 +565,9 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     const categoryInfo = room ? CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' } : null;
 
     return (
-      <div className="bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-700 h-full flex flex-col text-white overflow-hidden">
+      <>
+        {ConfirmDialogElement}
+        <div className="bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-700 h-full flex flex-col text-white overflow-hidden">
         {/* Header with Back button and Status */}
         <div className="flex items-center justify-between mb-3 flex-shrink-0">
           <button
@@ -671,31 +693,37 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
             Updated: {new Date(selectedAsset.last_updated).toLocaleDateString()}
           </p>
         </div>
-      </div>
+        </div>
+      </>
     );
   }
 
   // Show room asset list if no asset is selected
   if (!room) {
     return (
-      <div className="bg-gray-800 rounded-xl p-4 sm:p-6 h-full flex flex-col justify-center items-center text-center border border-gray-700">
-        <Layers className="w-12 h-12 text-gray-600 mb-3" />
-        <h3 className="text-lg sm:text-xl font-bold text-white">No Room Selected</h3>
-        <p className="text-gray-400 mt-2 text-xs sm:text-sm">Click a room on the map to see its details.</p>
-      </div>
+      <>
+        {ConfirmDialogElement}
+        <div className="bg-gray-800 rounded-xl p-4 sm:p-6 h-full flex flex-col justify-center items-center text-center border border-gray-700">
+          <Layers className="w-12 h-12 text-gray-600 mb-3" />
+          <h3 className="text-lg sm:text-xl font-bold text-white">No Room Selected</h3>
+          <p className="text-gray-400 mt-2 text-xs sm:text-sm">Click a room on the map to see its details.</p>
+        </div>
+      </>
     );
   }
 
   const categoryInfo = CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' };
 
   return (
-    <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white">
-      <div>
-        <h2 className="text-xl sm:text-2xl font-bold truncate">{room.name}</h2>
-        <p className="text-xs sm:text-sm text-gray-400 mt-1">
-          Category: <span style={{ backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
-        </p>
-      </div>
+    <>
+      {ConfirmDialogElement}
+      <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold truncate">{room.name}</h2>
+          <p className="text-xs sm:text-sm text-gray-400 mt-1">
+            Category: <span style={{ backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
+          </p>
+        </div>
 
       {/* Search Bar */}
       {assets.length > 5 && (
@@ -767,7 +795,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
           background: #6b7280;
         }
       `}</style>
-    </div>
+      </div>
+    </>
   );
 }
 

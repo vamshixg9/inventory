@@ -978,6 +978,9 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
   const handleAssetClick = (asset) => {
     setSelectedAsset(asset);
+    if (window.innerWidth < 1024) {
+      setMobileTab('info');
+    }
   };
 
   const handleBackToRoom = () => {
@@ -1160,7 +1163,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             >
               <div className="flex items-center justify-center gap-2">
                 <Package className="w-4 h-4" />
-                <span>Room Info</span>
+                <span>Room and Asset Info</span>
                 {selectedRoom && roomAssets.length > 0 && (
                   <span className="bg-indigo-600 text-white text-xs px-2 py-0.5 rounded-full">
                     {roomAssets.length}
@@ -1179,13 +1182,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
                   rooms={currentRooms}
                   selectedRoomId={selectedRoomId}
                   hoveredRoomId={hoveredRoomId}
-                  onRoomClick={(roomId) => {
-                    setSelectedRoomId(roomId);
-                    // Auto-switch to info tab on mobile when room is selected
-                    if (window.innerWidth < 1024) {
-                      setMobileTab('info');
-                    }
-                  }}
+                  onRoomClick={setSelectedRoomId}
                   onRoomHover={setHoveredRoomId}
                   assets={floorAssets}
                   onAssetClick={handleAssetClick}

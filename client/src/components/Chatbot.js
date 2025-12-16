@@ -246,7 +246,7 @@ INVENTORY SUMMARY (use these exact numbers):
 - Total assets: ${assetIndex.total}
 - Verified: ${assetIndex.verified}
 - Unverified: ${assetIndex.unverified}
-- Buildings (${assetIndex.buildings.length}): ${assetIndex.buildings.join(', ')}
+- Buildings (${assetIndex.buildings.length}): ${assetIndex.buildings.map(b => `${b} (${assetIndex.byBuilding[b]})`).join(', ')}
 - Floors: ${assetIndex.floors.join(', ')}
 - Rooms: ${assetIndex.rooms.length} total
 
@@ -565,23 +565,35 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
   // OPTIMIZED: Handle most queries locally without AI - instant response
   const handleLocalQuery = (query) => {
     const lowerQuery = query.toLowerCase().trim();
+    // Detect if query contains Japanese characters (Hiragana, Katakana, Kanji)
+    const isJapanese = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/.test(query);
 
     // Greetings
     if (/^(hi|hello|hey|good morning|good afternoon|good evening|こんにちは|おはよう|こんばんは)[\s!.,]*$/i.test(query)) {
-      return { text: "Hello! 👋 How can I help you with the inventory today?", assets: [] };
+      return {
+        text: isJapanese
+          ? "こんにちは！👋 在庫管理について何かお手伝いできますか？"
+          : "Hello! 👋 How can I help you with the inventory today?",
+        assets: []
+      };
     }
 
     // Help queries
     if (/^(help|what can you do|\?|ヘルプ)[\s!.,]*$/i.test(query)) {
       return {
-        text: "I can help you:\n• Find assets: \"Find 82022030094\"\n• Search rooms: \"Assets in room 208\"\n• Count: \"How many assets?\"\n• Status: \"Show verified assets\"",
+        text: isJapanese
+          ? "以下のことができます：\n• 資産の検索: 「資産 82022030094」\n• 部屋の検索: 「208号室の資産」\n• カウント: 「資産はいくつ？」\n• ステータス: 「確認済みの資産を見せて」"
+          : "I can help you:\n• Find assets: \"Find 82022030094\"\n• Search rooms: \"Assets in room 208\"\n• Count: \"How many assets?\"\n• Status: \"Show verified assets\"",
         assets: []
       };
     }
 
     // Thanks
     if (/^(thanks|thank you|ありがとう)[\s!.,]*$/i.test(query)) {
-      return { text: "You're welcome! 😊", assets: [] };
+      return {
+        text: isJapanese ? "どういたしまして！😊" : "You're welcome! 😊",
+        assets: []
+      };
     }
 
     // Direct asset ID lookup
@@ -590,9 +602,19 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       const searchId = idMatch[1];
       const found = assets.filter(a => String(a.id).includes(searchId));
       if (found.length > 0) {
-        return { text: `Found ${found.length} asset(s) matching "${searchId}":`, assets: found };
+        return {
+          text: isJapanese
+            ? `ID「${searchId}」に一致する資産が${found.length}件見つかりました：`
+            : `Found ${found.length} asset(s) matching "${searchId}":`,
+          assets: found
+        };
       }
-      return { text: `No asset found with ID "${searchId}".`, assets: [] };
+      return {
+        text: isJapanese
+          ? `ID「${searchId}」の資産は見つかりませんでした。`
+          : `No asset found with ID "${searchId}".`,
+        assets: []
+      };
     }
 
     // Room search: "room 208", "assets in room 208", etc.
@@ -602,10 +624,20 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       const found = assets.filter(a => String(a.room) === room || String(a.room) === room + '号室');
       if (found.length > 0) {
         const displayAssets = found.slice(0, 30);
-        const moreText = found.length > 30 ? `\n(Showing 30 of ${found.length})` : '';
-        return { text: `Found ${found.length} asset(s) in room ${room}:${moreText}`, assets: displayAssets };
+        const moreText = found.length > 30 ? (isJapanese ? `\n(${found.length}件中30件を表示)` : `\n(Showing 30 of ${found.length})`) : '';
+        return {
+          text: isJapanese
+            ? `${room}号室で${found.length}件の資産が見つかりました：${moreText}`
+            : `Found ${found.length} asset(s) in room ${room}:${moreText}`,
+          assets: displayAssets
+        };
       }
-      return { text: `No assets found in room ${room}.`, assets: [] };
+      return {
+        text: isJapanese
+          ? `${room}号室には資産が見つかりませんでした。`
+          : `No assets found in room ${room}.`,
+        assets: []
+      };
     }
 
     // Floor search: "2F", "floor 2", "2nd floor"
@@ -616,10 +648,20 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       const found = assets.filter(a => String(a.floor).toUpperCase() === floor.toUpperCase());
       if (found.length > 0) {
         const displayAssets = found.slice(0, 30);
-        const moreText = found.length > 30 ? `\n(Showing 30 of ${found.length})` : '';
-        return { text: `Found ${found.length} asset(s) on floor ${floor}:${moreText}`, assets: displayAssets };
+        const moreText = found.length > 30 ? (isJapanese ? `\n(${found.length}件中30件を表示)` : `\n(Showing 30 of ${found.length})`) : '';
+        return {
+          text: isJapanese
+            ? `${floor}で${found.length}件の資産が見つかりました：${moreText}`
+            : `Found ${found.length} asset(s) on floor ${floor}:${moreText}`,
+          assets: displayAssets
+        };
       }
-      return { text: `No assets found on floor ${floor}.`, assets: [] };
+      return {
+        text: isJapanese
+          ? `${floor}には資産が見つかりませんでした。`
+          : `No assets found on floor ${floor}.`,
+        assets: []
+      };
     }
 
     // Verified/Unverified assets
@@ -628,22 +670,31 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       const filtered = isUnverified
         ? assets.filter(a => a.inventory_status !== 'completed')
         : assets.filter(a => a.inventory_status === 'completed');
-      const status = isUnverified ? 'unverified' : 'verified';
+      const status = isUnverified ? (isJapanese ? '未確認' : 'unverified') : (isJapanese ? '確認済み' : 'verified');
       const displayAssets = filtered.slice(0, 30);
-      const moreText = filtered.length > 30 ? `\n(Showing 30 of ${filtered.length})` : '';
-      return { text: `Found ${filtered.length} ${status} asset(s):${moreText}`, assets: displayAssets };
+      const moreText = filtered.length > 30 ? (isJapanese ? `\n(${filtered.length}件中30件を表示)` : `\n(Showing 30 of ${filtered.length})`) : '';
+      return {
+        text: isJapanese
+          ? `${filtered.length}件の${status}資産が見つかりました：${moreText}`
+          : `Found ${filtered.length} ${status} asset(s):${moreText}`,
+        assets: displayAssets
+      };
     }
 
     // "Show all assets"
     if (/^(show|list|display|view)\s*(all)?\s*(assets?)?[\s!.,]*$/i.test(query)) {
       const displayAssets = assets.slice(0, 30);
-      return { text: `Total: ${assets.length} assets. Showing first 30:`, assets: displayAssets };
+      return {
+        text: isJapanese
+          ? `合計: ${assets.length}件の資産。最初の30件を表示します：`
+          : `Total: ${assets.length} assets. Showing first 30:`,
+        assets: displayAssets
+      };
     }
 
     // Counting questions - handle locally for accuracy
     const countResult = performAccurateCount(query);
     if (countResult) {
-      const isJapanese = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/.test(query);
       const text = isJapanese
         ? `${countResult.description}は ${countResult.count} 件あります。`
         : `There are ${countResult.count} ${countResult.description}.`;

@@ -1037,3 +1037,92 @@ input[type="radio"] {
     margin: 0 auto;
   }
 }
+/* ========================================
+   SEARCH INPUT TEXT VISIBILITY FIX
+   ======================================== */
+
+/* Fix search input text color on all devices */
+input[type="text"],
+input[type="search"] {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+}
+
+/* Placeholder visibility */
+input[type="text"]::placeholder,
+input[type="search"]::placeholder {
+  color: #9ca3af !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #9ca3af !important;
+}
+
+/* Focus state text color */
+input[type="text"]:focus,
+input[type="search"]:focus {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+}
+
+/* Mobile-specific - prevent iOS zoom */
+@media (max-width: 1023px) {
+  input[type="text"],
+  input[type="search"] {
+    font-size: 16px !important;
+    color: #1f2937 !important;
+    -webkit-text-fill-color: #1f2937 !important;
+  }
+}
+
+/* Dark mode text color */
+@media (prefers-color-scheme: dark) {
+  input[type="text"],
+  input[type="search"] {
+    color: #f9fafb !important;
+    -webkit-text-fill-color: #f9fafb !important;
+  }
+  
+  input[type="text"]::placeholder,
+  input[type="search"]::placeholder {
+    color: #6b7280 !important;
+    -webkit-text-fill-color: #6b7280 !important;
+  }
+}
+
+/* Autofill text color fix */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #1f2937 !important;
+}
+
+/* Disabled state */
+input[type="text"]:disabled,
+input[type="search"]:disabled {
+  color: #9ca3af !important;
+  -webkit-text-fill-color: #9ca3af !important;
+}
+
+/* Additional specificity for React components */
+form input[type="text"],
+form input[type="search"],
+.search-input,
+input[name="search"],
+input[placeholder*="Search"],
+input[placeholder*="search"] {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+}
+
+/* Select and textarea text color */
+select,
+textarea {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+}
+
+/* Fix for any inline styles that might conflict */
+input[style*="color"] {
+  color: #1f2937 !important;
+  -webkit-text-fill-color: #1f2937 !important;
+}

@@ -207,11 +207,7 @@ export default function LoginPage() {
                         value={userId}
                         onChange={(e) => setUserId(e.target.value)}
                         placeholder="Enter your user ID"
-                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-indigo-400/60 focus:bg-white/10 transition-all group-hover:border-white/30"
-                        style={{ 
-                          textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-                          WebkitTextFillColor: 'white'
-                        }}
+                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white border border-gray-300 rounded-xl sm:rounded-2xl text-gray-900 font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all group-hover:border-gray-400"
                         disabled={loading}
                       />
                     </div>
@@ -233,17 +229,13 @@ export default function LoginPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full pl-10 sm:pl-12 pr-10 sm:pr-12 py-3 sm:py-4 bg-white/5 backdrop-blur-xl border border-white/20 rounded-xl sm:rounded-2xl text-white font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-indigo-400/60 focus:bg-white/10 transition-all group-hover:border-white/30"
-                        style={{ 
-                          textShadow: '0 1px 2px rgba(0,0,0,0.3)',
-                          WebkitTextFillColor: 'white'
-                        }}
+                        className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white border border-gray-300 rounded-xl sm:rounded-2xl text-gray-900 font-medium text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all group-hover:border-gray-400"
                         disabled={loading}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 sm:right-4 text-gray-300 hover:text-white transition-colors z-10"
+                        className="absolute right-3 sm:right-4 text-gray-300 hover:text-black transition-colors z-10"
                         disabled={loading}
                       >
                         {showPassword ? (

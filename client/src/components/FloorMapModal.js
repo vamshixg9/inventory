@@ -396,12 +396,38 @@ function LayoutMap({
                             style={{ animationDuration: '2s' }}
                           />
                         )}
+
+                        {/* Selected Asset Indicator - Strong Pulsing Ring */}
+                        {isAssetSelected && (
+                          <>
+                            {/* <circle
+                              cx={pos.x}
+                              cy={pos.y}
+                              r={(assetRadius + 8) / currentScale}
+                              fill="none"
+                              stroke="#ec4899"
+                              strokeWidth={2 / currentScale}
+                              opacity={0.6}
+                              className="animate-ping"
+                              style={{ animationDuration: '1.5s' }}
+                            /> */}
+                            <circle
+                              cx={pos.x}
+                              cy={pos.y}
+                              r={(assetRadius + 4) / currentScale}
+                              fill="none"
+                              stroke="#ec4899"
+                              strokeWidth={1.5 / currentScale}
+                              opacity={0.8}
+                            />
+                          </>
+                        )}
                         <circle
                           cx={pos.x}
                           cy={pos.y}
                           r={assetRadius / currentScale}
                           fill={hasGpsPosition ? "#3b82f6" : (asset.inventory_status === "completed" ? "#10b981" : "#f59e0b")}
-                          stroke={isAssetSelected ? "#60a5fa" : (hasGpsPosition ? "#1d4ed8" : "white")}
+                          stroke={isAssetSelected ? "#ec4899" : (hasGpsPosition ? "#1d4ed8" : "white")}
                           strokeWidth={(isAssetSelected ? 2.5 : 1) / currentScale}
                           className="group-hover/asset:stroke-cyan-300 transition-all"
                           style={{ filter: isCurrentZoomedRoom ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' : 'none' }}

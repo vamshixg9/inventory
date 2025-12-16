@@ -343,8 +343,9 @@ function LayoutMap({
                       textAnchor="middle"
                       className="font-bold pointer-events-none fill-white"
                       style={{
-                        fontSize: isCurrentZoomedRoom ? 6 / currentScale : "6px",
-                        transition: "font-size 0.5s ease"
+                        fontSize: isCurrentZoomedRoom ? 18 / currentScale : "6px",
+                        transition: "font-size 0.5s ease",
+                        textShadow: "0 0 3px rgba(0,0,0,0.8)"
                       }}
                     >
                       {room.name}

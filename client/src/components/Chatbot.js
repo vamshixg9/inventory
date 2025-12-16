@@ -5,37 +5,37 @@ import { GoogleGenAI, Chat, GenerateContentResponse, Type } from '@google/genai'
 
 // Helper component for rendering individual asset cards
 const AssetCard = ({ asset, onNavigate }) => (
-    <div className="bg-white rounded-lg p-3 border border-gray-200 text-sm shadow-sm hover:shadow-md transition-shadow">
-        <div className="flex items-start justify-between mb-2">
-            <div className="flex-1 min-w-0">
-                <p className="font-semibold text-gray-900 truncate">{asset.name}</p>
-                <p className="text-xs text-gray-500 font-mono">ID: {asset.id}</p>
-            </div>
-            
-        </div>
-        <div className="space-y-1 mb-2">
-            <p className="text-xs text-gray-600">
-                <span className="font-medium">🏢 Building:</span> {asset.building}
-            </p>
-            <p className="text-xs text-gray-600">
-                <span className="font-medium">📍 Floor:</span> {asset.floor}
-                <span className="mx-1">•</span>
-                <span className="font-medium">🚪 Room:</span> {asset.room}
-            </p>
-        </div>
-        {asset.type && <p className="text-xs text-gray-600 mb-1"><span className="font-medium">Type:</span> {asset.type}</p>}
-        {asset.condition && <p className="text-xs text-gray-600 mb-1"><span className="font-medium">Condition:</span> {asset.condition}</p>}
-        {asset.description && <p className="text-xs text-gray-600 mt-2 pt-2 border-t border-gray-200 italic">"{asset.description.substring(0, 100)}{asset.description.length > 100 ? '...' : ''}"</p>}
-        {asset.notes && <p className="text-xs text-blue-600 mt-1 bg-blue-50 p-2 rounded">📝 {asset.notes}</p>}
-        {onNavigate && (
-            <button
-                onClick={() => onNavigate(asset.building, asset.floor, asset.room, asset.id)}
-                className="mt-3 w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-2 px-3 rounded-lg text-xs font-medium hover:from-blue-700 hover:to-purple-700 transition-all flex items-center justify-center gap-2"
-            >
-                <span>🎯 View on Dashboard</span>
-            </button>
-        )}
+  <div className="bg-white rounded-lg p-3 border border-gray-200 text-sm shadow-sm hover:shadow-md transition-shadow">
+    <div className="flex items-start justify-between mb-2">
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-gray-900 truncate">{asset.name}</p>
+        <p className="text-xs text-gray-500 font-mono">ID: {asset.id}</p>
+      </div>
+
     </div>
+    <div className="space-y-1 mb-2">
+      <p className="text-xs text-gray-600">
+        <span className="font-medium">🏢 Building:</span> {asset.building}
+      </p>
+      <p className="text-xs text-gray-600">
+        <span className="font-medium">📍 Floor:</span> {asset.floor}
+        <span className="mx-1">•</span>
+        <span className="font-medium">🚪 Room:</span> {asset.room}
+      </p>
+    </div>
+    {asset.type && <p className="text-xs text-gray-600 mb-1"><span className="font-medium">Type:</span> {asset.type}</p>}
+    {asset.condition && <p className="text-xs text-gray-600 mb-1"><span className="font-medium">Condition:</span> {asset.condition}</p>}
+    {asset.description && <p className="text-xs text-gray-600 mt-2 pt-2 border-t border-gray-200 italic">"{asset.description.substring(0, 100)}{asset.description.length > 100 ? '...' : ''}"</p>}
+    {asset.notes && <p className="text-xs text-blue-600 mt-1 bg-blue-50 p-2 rounded">📝 {asset.notes}</p>}
+    {onNavigate && (
+      <button
+        onClick={() => onNavigate(asset.building, asset.floor, asset.room, asset.id)}
+        className="mt-3 w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-2 px-3 rounded-lg text-xs font-medium hover:from-blue-700 hover:to-purple-700 transition-all flex items-center justify-center gap-2"
+      >
+        <span>🎯 View on Dashboard</span>
+      </button>
+    )}
+  </div>
 );
 
 export default function AIAssistant({ assets, onNavigate }) {
@@ -50,14 +50,14 @@ export default function AIAssistant({ assets, onNavigate }) {
     const saved = localStorage.getItem('chatbot_isOpen');
     return saved ? JSON.parse(saved) : false;
   });
-  
+
   const initialMessage = {
     id: 1,
     type: 'bot',
     text: 'Hello! I\'m your SPring-8 Inventory Assistant. 👋\nこんにちは！SPring-8在庫管理アシスタントです。👋\n\nI support both English and Japanese!\n英語と日本語の両方に対応しています！\n\nExamples / 例：\n• "Find asset 82022030094" / 「資産82022030094を探して」\n• "Show me printers" / 「プリンターを見せて」\n• "Assets in room 208" / 「208号室の資産」\n\nHow can I help you today? / 今日はどうお手伝いしましょうか？',
     timestamp: new Date()
   };
-  
+
   const [messages, setMessages] = useState(() => {
     const saved = localStorage.getItem('chatbot_messages');
     if (saved) {
@@ -74,7 +74,7 @@ export default function AIAssistant({ assets, onNavigate }) {
     }
     return [initialMessage];
   });
-  
+
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -203,27 +203,27 @@ export default function AIAssistant({ assets, onNavigate }) {
   // Create lightweight asset index for fast lookups (computed once when assets change)
   const assetIndex = React.useMemo(() => {
     if (!assets || assets.length === 0) return null;
-    
+
     const buildings = [...new Set(assets.map(a => a.building).filter(Boolean))];
     const floors = [...new Set(assets.map(a => a.floor).filter(Boolean))];
     const rooms = [...new Set(assets.map(a => a.room).filter(Boolean))];
     const verifiedCount = assets.filter(a => a.inventory_status === 'completed').length;
-    
+
     // Build lookup maps for O(1) access
     const byBuilding = {};
     const byFloor = {};
     const byRoom = {};
-    
+
     buildings.forEach(b => { byBuilding[b] = assets.filter(a => a.building === b).length; });
     floors.forEach(f => { byFloor[f] = assets.filter(a => a.floor === f).length; });
     rooms.forEach(r => { byRoom[r] = assets.filter(a => a.room === r).length; });
-    
+
     return {
       total: assets.length,
       verified: verifiedCount,
       unverified: assets.length - verifiedCount,
       buildings,
-      floors, 
+      floors,
       rooms,
       byBuilding,
       byFloor,
@@ -235,8 +235,9 @@ export default function AIAssistant({ assets, onNavigate }) {
     if (assets.length > 0 && !chatRef.current && assetIndex) {
       try {
         const ai = new GoogleGenAI({ apiKey: process.env.REACT_APP_API_KEY });
-        
+
         // OPTIMIZED: Send only summary statistics, NOT full asset data
+        // Update system instruction to request plain text
         const systemInstruction = `You are a friendly AI assistant for SPring-8 inventory management.
 You support English and Japanese. Respond in the user's language.
 Your response must be JSON with 'responseText' (string) and 'asset_ids' (array, usually empty).
@@ -253,14 +254,15 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
 - For "find/show/locate" queries: Say you'll show the results, return empty asset_ids (system handles it)
 - For counting questions: Use the exact numbers above
 - For greetings/help: Respond conversationally
-- Keep responses brief and helpful`;
+- Keep responses brief and helpful
+- Do NOT use markdown formatting (no **bold**, *italics*, etc). Use plain text only.`;
 
         chatRef.current = ai.chats.create({
-            model: 'gemini-2.5-flash',
-            history: [
-                { role: "user", parts: [{ text: systemInstruction }] },
-                { role: "model", parts: [{ text: "Ready to help with SPring-8 inventory queries." }] }
-            ]
+          model: 'gemini-2.5-flash',
+          history: [
+            { role: "user", parts: [{ text: systemInstruction }] },
+            { role: "model", parts: [{ text: "Ready to help with SPring-8 inventory queries." }] }
+          ]
         });
       } catch (error) {
         console.error("Failed to initialize Gemini AI:", error);
@@ -268,7 +270,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       }
     }
   }, [assets, assetIndex]);
-  
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
@@ -284,16 +286,16 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
     if (!voiceEnabled || !synthesisRef.current) return;
     synthesisRef.current.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    
+
     // Detect if text contains Japanese characters
     const hasJapanese = /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf]/.test(text);
     utterance.lang = hasJapanese ? 'ja-JP' : 'en-US';
-    
+
     // Try to find appropriate voice
     const voices = synthesisRef.current.getVoices();
     const preferredVoice = voices.find(voice => voice.lang.startsWith(hasJapanese ? 'ja' : 'en'));
     if (preferredVoice) utterance.voice = preferredVoice;
-    
+
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
@@ -307,7 +309,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
 
   const toggleListening = () => {
     if (!recognitionRef.current) {
-      const errorMsg = language === 'ja-JP' 
+      const errorMsg = language === 'ja-JP'
         ? '申し訳ございません。お使いのブラウザは音声認識に対応していません。'
         : 'Sorry, speech recognition is not supported in your browser.';
       addMessage('bot', errorMsg);
@@ -335,18 +337,18 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
   // Helper function to find best matching building name (handles typos)
   const findBestBuildingMatch = (searchTerm) => {
     if (!searchTerm) return null;
-    
+
     const searchLower = searchTerm.toLowerCase().trim();
     const allBuildings = [...new Set(assets.map(a => a.building))];
-    
+
     // Try exact match first
     const exactMatch = allBuildings.find(b => b.toLowerCase() === searchLower);
     if (exactMatch) return exactMatch;
-    
+
     // Try partial match (e.g., "high" matches "High Throughput Building")
     const partialMatch = allBuildings.find(b => b.toLowerCase().includes(searchLower));
     if (partialMatch) return partialMatch;
-    
+
     // Try fuzzy match by splitting into words and checking if most words match
     const searchWords = searchLower.split(/\s+/).filter(w => w.length > 2);
     if (searchWords.length > 0) {
@@ -359,14 +361,14 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
         }
       }
     }
-    
+
     return null;
   };
 
   // Helper function to perform accurate counting in JavaScript
   const performAccurateCount = (query) => {
     const lowerQuery = query.toLowerCase();
-    
+
     // Check if it's a counting question
     const isCountingQuestion = /how many|count|total number|number of/i.test(query);
     if (!isCountingQuestion) return null;
@@ -379,7 +381,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
     if (/verified|unverified|確認済み|未確認|完了|未完了|checked|unchecked|inventoried|not inventoried/i.test(query)) {
       const isUnverified = /unverified|未確認|未完了|unchecked|not verified|not inventoried|pending/i.test(query);
       const isVerified = /\bverified\b|確認済み|完了|checked|inventoried/i.test(query) && !isUnverified;
-      
+
       if (isVerified) {
         count = assets.filter(a => a.inventory_status === 'completed').length;
         description = `verified (completed) assets`;
@@ -449,15 +451,15 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
     else if (/floor/i.test(query) && /building/i.test(query)) {
       const floorMatch = query.match(/(\d+)(?:f|st|nd|rd|th)?(?:\s+floor)?/i);
       const buildingMatch = query.match(/(?:in|of|at)\s+(?:the\s+)?(.+?)\s+building/i);
-      
+
       if (floorMatch && buildingMatch) {
         const floor = floorMatch[1].toUpperCase() + 'F';
         const buildingSearchTerm = buildingMatch[1].trim();
         const matchedBuilding = findBestBuildingMatch(buildingSearchTerm);
-        
+
         if (matchedBuilding) {
-          count = assets.filter(a => 
-            String(a.floor).toUpperCase() === floor && 
+          count = assets.filter(a =>
+            String(a.floor).toUpperCase() === floor &&
             a.building === matchedBuilding
           ).length;
           description = `assets on floor ${floor} of ${matchedBuilding}`;
@@ -468,11 +470,11 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
     else if (/room/i.test(query) && (/building/i.test(query) || /floor/i.test(query))) {
       const roomMatch = query.match(/room\s+(\w+)/i);
       const buildingMatch = query.match(/(?:in|of|at)\s+(?:the\s+)?(.+?)\s+building/i);
-      
+
       if (roomMatch) {
         const room = roomMatch[1];
         let filtered = assets.filter(a => String(a.room).toLowerCase() === room.toLowerCase());
-        
+
         if (buildingMatch) {
           const buildingSearchTerm = buildingMatch[1].trim();
           const matchedBuilding = findBestBuildingMatch(buildingSearchTerm);
@@ -502,7 +504,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       if (buildingMatch) {
         const buildingSearchTerm = buildingMatch[1].trim();
         const matchedBuilding = findBestBuildingMatch(buildingSearchTerm);
-        
+
         if (matchedBuilding) {
           count = assets.filter(a => a.building === matchedBuilding).length;
           description = `assets in ${matchedBuilding}`;
@@ -524,7 +526,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       const typeMatch = query.match(/(printer|computer|phone|iphone|monitor|laptop|keyboard|mouse|tablet|pc|desktop|screen)s?/i);
       if (typeMatch) {
         const type = typeMatch[1].toLowerCase();
-        
+
         const matchingAssets = assets.filter(a => {
           const searchText = [
             a.name,
@@ -534,9 +536,9 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
             a.model,
             a.manufacturer
           ].filter(Boolean).join(' ').toLowerCase();
-          
+
           let searchTerms = [type];
-          
+
           if (type === 'printer') {
             searchTerms = ['printer', 'print', 'ﾌﾟﾘﾝﾀｰ', 'プリンタ', 'プリンター'];
           } else if (type === 'computer' || type === 'pc') {
@@ -548,10 +550,10 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
           } else if (type === 'laptop') {
             searchTerms = ['laptop', 'notebook', 'ﾉｰﾄpc', 'ノートPC', 'ノートパソコン', 'ﾉｰﾄﾊﾟｿｺﾝ'];
           }
-          
+
           return searchTerms.some(term => searchText.includes(term));
         });
-        
+
         count = matchingAssets.length;
         description = `${type}${type.endsWith('s') ? '' : 's'}`;
       }
@@ -563,25 +565,25 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
   // OPTIMIZED: Handle most queries locally without AI - instant response
   const handleLocalQuery = (query) => {
     const lowerQuery = query.toLowerCase().trim();
-    
+
     // Greetings
     if (/^(hi|hello|hey|good morning|good afternoon|good evening|こんにちは|おはよう|こんばんは)[\s!.,]*$/i.test(query)) {
       return { text: "Hello! 👋 How can I help you with the inventory today?", assets: [] };
     }
-    
+
     // Help queries
     if (/^(help|what can you do|\?|ヘルプ)[\s!.,]*$/i.test(query)) {
-      return { 
-        text: "I can help you:\n• Find assets: \"Find 82022030094\"\n• Search rooms: \"Assets in room 208\"\n• Count: \"How many assets?\"\n• Status: \"Show verified assets\"", 
-        assets: [] 
+      return {
+        text: "I can help you:\n• Find assets: \"Find 82022030094\"\n• Search rooms: \"Assets in room 208\"\n• Count: \"How many assets?\"\n• Status: \"Show verified assets\"",
+        assets: []
       };
     }
-    
+
     // Thanks
     if (/^(thanks|thank you|ありがとう)[\s!.,]*$/i.test(query)) {
       return { text: "You're welcome! 😊", assets: [] };
     }
-    
+
     // Direct asset ID lookup
     const idMatch = query.match(/(\d{8,})/);
     if (idMatch) {
@@ -592,7 +594,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       }
       return { text: `No asset found with ID "${searchId}".`, assets: [] };
     }
-    
+
     // Room search: "room 208", "assets in room 208", etc.
     const roomMatch = query.match(/(?:room|部屋)\s*(\d{2,4})/i) || query.match(/(\d{3})\s*(?:号室|号)?/);
     if (roomMatch) {
@@ -605,7 +607,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       }
       return { text: `No assets found in room ${room}.`, assets: [] };
     }
-    
+
     // Floor search: "2F", "floor 2", "2nd floor"
     const floorMatch = query.match(/(\d+)\s*[fF](?:\s|$|oor)?/i) || query.match(/floor\s*(\d+)/i);
     if (floorMatch) {
@@ -619,11 +621,11 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       }
       return { text: `No assets found on floor ${floor}.`, assets: [] };
     }
-    
+
     // Verified/Unverified assets
     if (/verified|unverified|checked|unchecked|確認済|未確認/i.test(query) && /show|find|list|display|見せて/i.test(query)) {
       const isUnverified = /unverified|unchecked|not verified|未確認/i.test(query);
-      const filtered = isUnverified 
+      const filtered = isUnverified
         ? assets.filter(a => a.inventory_status !== 'completed')
         : assets.filter(a => a.inventory_status === 'completed');
       const status = isUnverified ? 'unverified' : 'verified';
@@ -631,23 +633,23 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       const moreText = filtered.length > 30 ? `\n(Showing 30 of ${filtered.length})` : '';
       return { text: `Found ${filtered.length} ${status} asset(s):${moreText}`, assets: displayAssets };
     }
-    
+
     // "Show all assets"
     if (/^(show|list|display|view)\s*(all)?\s*(assets?)?[\s!.,]*$/i.test(query)) {
       const displayAssets = assets.slice(0, 30);
       return { text: `Total: ${assets.length} assets. Showing first 30:`, assets: displayAssets };
     }
-    
+
     // Counting questions - handle locally for accuracy
     const countResult = performAccurateCount(query);
     if (countResult) {
       const isJapanese = /[\u3040-\u309f\u30a0-\u30ff\u4e00-\u9faf]/.test(query);
-      const text = isJapanese 
-        ? `${countResult.description}は **${countResult.count}** 件あります。`
-        : `There are **${countResult.count}** ${countResult.description}.`;
+      const text = isJapanese
+        ? `${countResult.description}は ${countResult.count} 件あります。`
+        : `There are ${countResult.count} ${countResult.description}.`;
       return { text, assets: [] };
     }
-    
+
     return null; // Complex query - let AI handle it
   };
 
@@ -669,51 +671,51 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
 
     // Fall back to AI only for complex queries
     if (!chatRef.current) {
-        addMessage('bot', 'The AI is initializing. Please try again in a moment.');
-        setIsLoading(false);
-        return;
+      addMessage('bot', 'The AI is initializing. Please try again in a moment.');
+      setIsLoading(false);
+      return;
     }
 
     try {
-        const response = await chatRef.current.sendMessage({
-            message: userMessage,
-            config: {
-                responseMimeType: 'application/json',
-                responseSchema: {
-                    type: Type.OBJECT,
-                    properties: {
-                        responseText: { type: Type.STRING },
-                        asset_ids: { type: Type.ARRAY, items: { type: Type.STRING } },
-                    },
-                },
-            }
-        });
-        
-        let aiResponse;
-        try {
-           aiResponse = JSON.parse(response.text);
-        } catch (e) {
-          console.error("Error parsing AI JSON response:", e);
-          console.error("Raw response:", response.text);
-          addMessage('bot', "I apologize, I received an unexpected response. Please try rephrasing your question.");
-          setIsLoading(false);
-          return;
+      const response = await chatRef.current.sendMessage({
+        message: userMessage,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              responseText: { type: Type.STRING },
+              asset_ids: { type: Type.ARRAY, items: { type: Type.STRING } },
+            },
+          },
         }
+      });
 
-        const foundAssets = aiResponse.asset_ids && aiResponse.asset_ids.length > 0
-            ? assets.filter(asset => {
-                const assetIdStr = String(asset.id);
-                return aiResponse.asset_ids.some(id => String(id) === assetIdStr);
-            })
-            : [];
-        
-        addMessage('bot', aiResponse.responseText, foundAssets);
+      let aiResponse;
+      try {
+        aiResponse = JSON.parse(response.text);
+      } catch (e) {
+        console.error("Error parsing AI JSON response:", e);
+        console.error("Raw response:", response.text);
+        addMessage('bot', "I apologize, I received an unexpected response. Please try rephrasing your question.");
+        setIsLoading(false);
+        return;
+      }
+
+      const foundAssets = aiResponse.asset_ids && aiResponse.asset_ids.length > 0
+        ? assets.filter(asset => {
+          const assetIdStr = String(asset.id);
+          return aiResponse.asset_ids.some(id => String(id) === assetIdStr);
+        })
+        : [];
+
+      addMessage('bot', aiResponse.responseText, foundAssets);
 
     } catch (error) {
-        console.error('Error sending message to Gemini:', error);
-        addMessage('bot', 'I\'m sorry, I encountered an error. Please try again.');
+      console.error('Error sending message to Gemini:', error);
+      addMessage('bot', 'I\'m sorry, I encountered an error. Please try again.');
     } finally {
-        setIsLoading(false);
+      setIsLoading(false);
     }
   };
 
@@ -740,183 +742,183 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
         onDragEnd={persistPosition}
         style={{ x: dragX, y: dragY }}
       >
-      <AnimatePresence>
-        {!isOpen && (
-          <motion.button
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            onClick={() => setIsOpen(true)}
-            onPointerDown={(e) => dragControls.start(e)}
-            className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:shadow-blue-500/50 transition-all hover:scale-110 cursor-move"
-            aria-label="Open AI Assistant"
-          >
-            <MessageCircle className="w-8 h-8" />
+        <AnimatePresence>
+          {!isOpen && (
+            <motion.button
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0, opacity: 0 }}
+              onClick={() => setIsOpen(true)}
+              onPointerDown={(e) => dragControls.start(e)}
+              className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:shadow-blue-500/50 transition-all hover:scale-110 cursor-move"
+              aria-label="Open AI Assistant"
+            >
+              <MessageCircle className="w-8 h-8" />
+              <motion.div
+                animate={{ scale: [1, 1.2, 1] }}
+                transition={{ duration: 2, repeat: Infinity, repeatType: 'reverse' }}
+                className="absolute inset-0 bg-blue-400 rounded-full opacity-30"
+              />
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {isOpen && (
             <motion.div
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 2, repeat: Infinity, repeatType: 'reverse' }}
-              className="absolute inset-0 bg-blue-400 rounded-full opacity-30"
-            />
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.9 }}
-            transition={{ type: 'spring', damping: 20, stiffness: 200 }}
-            className="w-[400px] h-[600px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200"
-          >
-            <header
-              onPointerDown={(e) => dragControls.start(e)}
-              className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between text-white flex-shrink-0 cursor-move"
+              initial={{ opacity: 0, y: 50, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 50, scale: 0.9 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 200 }}
+              className="w-[400px] h-[600px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-                  <Bot className="w-6 h-6" />
-                </div>
-                <div title="Drag to move">
-                  <h3 className="font-bold">AI Assistant</h3>
-                  <p className="text-blue-100 text-xs">SPring-8 Inventory</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={() => setLanguage(language === 'en-US' ? 'ja-JP' : 'en-US')} 
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="px-2 py-1 hover:bg-white/20 rounded-lg transition-colors text-xs font-semibold" 
-                  title="Switch language / 言語を切り替え"
-                >
-                  {language === 'en-US' ? '🇺🇸 EN' : '🇯🇵 JP'}
-                </button>
-                <button
-                  onClick={() => setVoiceEnabled(!voiceEnabled)}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="p-2 hover:bg-white/20 rounded-full transition-colors"
-                  title={voiceEnabled ? 'Disable voice' : 'Enable voice'}
-                >
-                  {voiceEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
-                </button>
-                <button 
-                  onClick={() => {
-                    const initialMsg = {
-                      id: 1,
-                      type: 'bot',
-                      text: 'Hello! I\'m your SPring-8 Inventory Assistant. 👋\nこんにちは！SPring-8在庫管理アシスタントです。👋\n\nI support both English and Japanese!\n英語と日本語の両方に対応しています！\n\nExamples / 例：\n• "Find asset 82022030094" / 「資産82022030094を探して」\n• "Show me printers" / 「プリンターを見せて」\n• "Assets in room 208" / 「208号室の資産」\n\nHow can I help you today? / 今日はどうお手伝いしましょうか？',
-                      timestamp: new Date()
-                    };
-                    setMessages([initialMsg]);
-                    stopSpeaking();
-                  }} 
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="p-2 hover:bg-white/20 rounded-full transition-colors" 
-                  title="Clear chat history / チャット履歴をクリア"
-                >
-                  <Trash2 className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={() => { setIsOpen(false); stopSpeaking(); }}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="p-2 hover:bg-white/20 rounded-full transition-colors"
-                  aria-label="Close chat"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </header>
-
-            <main className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
-              {messages.map((message) => (
-                <motion.div
-                  key={message.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`flex gap-3 ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                    {message.type === 'bot' && <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-purple-500 to-blue-500"><Bot className="w-5 h-5 text-white" /></div>}
-                    <div className={`flex flex-col max-w-[85%] ${message.type === 'user' ? 'items-end' : 'items-start'}`}>
-                        <div className={`rounded-2xl p-3 text-sm ${message.type === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-none'}`}>
-                            <p className="whitespace-pre-wrap">{message.text}</p>
-                        </div>
-                        {message.assets && message.assets.length > 0 && (
-                            <div className="mt-2 space-y-2 w-full">
-                                {message.assets.map((asset) => <AssetCard key={asset.id} asset={asset} onNavigate={onNavigate} />)}
-                            </div>
-                        )}
-                        <p className="text-xs text-gray-400 mt-1.5 px-1">{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-                    </div>
-                    {message.type === 'user' && <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-blue-600"><User className="w-5 h-5 text-white" /></div>}
-                </motion.div>
-              ))}
-              {isLoading && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
-                  <div className="flex gap-2 items-center">
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-purple-500 to-blue-500"><Bot className="w-5 h-5 text-white" /></div>
-                    <div className="flex gap-2 items-center bg-white rounded-2xl p-3 border border-gray-200">
-                        <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
-                        <span className="text-sm text-gray-600">Thinking...</span>
-                    </div>
+              <header
+                onPointerDown={(e) => dragControls.start(e)}
+                className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between text-white flex-shrink-0 cursor-move"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <Bot className="w-6 h-6" />
                   </div>
-                </motion.div>
-              )}
-              <div ref={messagesEndRef} />
-            </main>
-
-            <footer
-              onPointerDown={(e) => dragControls.start(e)}
-              className="p-4 border-t border-gray-200 bg-white flex-shrink-0 cursor-move"
-              title="Drag to move"
-            >
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onKeyPress={handleKeyPress}
-                  placeholder={isListening ? (language === 'ja-JP' ? '聞いています...' : 'Listening...') : (language === 'ja-JP' ? 'メッセージを入力...' : 'Type your message...')}
-                  disabled={isLoading || isListening}
-                  className="flex-1 w-full px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm disabled:bg-gray-100 transition-shadow"
-                />
-                <button
-                  onClick={toggleListening}
-                  disabled={isLoading}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className={`p-3 rounded-full transition-all flex-shrink-0 ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'} disabled:opacity-50`}
-                  title={isListening ? 'Stop listening' : 'Start voice input'}
-                >
-                  {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-                </button>
-                <button
-                  onClick={() => handleSend()}
-                  disabled={!input.trim() || isLoading}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="p-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 transition-all flex-shrink-0"
-                  aria-label="Send message"
-                >
-                  <Send className="w-5 h-5" />
-                </button>
-              </div>
-              {isSpeaking && (
-                <div className="flex items-center gap-2 mt-2 text-xs text-gray-600">
-                  <Volume2 className="w-4 h-4 animate-pulse text-blue-600" />
-                  <span>Speaking...</span>
+                  <div title="Drag to move">
+                    <h3 className="font-bold">AI Assistant</h3>
+                    <p className="text-blue-100 text-xs">SPring-8 Inventory</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
                   <button
-                    onClick={stopSpeaking}
+                    onClick={() => setLanguage(language === 'en-US' ? 'ja-JP' : 'en-US')}
                     onPointerDown={(e) => e.stopPropagation()}
-                    className="ml-auto text-red-600 hover:text-red-700 font-medium"
+                    className="px-2 py-1 hover:bg-white/20 rounded-lg transition-colors text-xs font-semibold"
+                    title="Switch language / 言語を切り替え"
                   >
-                    Stop
+                    {language === 'en-US' ? '🇺🇸 EN' : '🇯🇵 JP'}
+                  </button>
+                  <button
+                    onClick={() => setVoiceEnabled(!voiceEnabled)}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                    title={voiceEnabled ? 'Disable voice' : 'Enable voice'}
+                  >
+                    {voiceEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                  </button>
+                  <button
+                    onClick={() => {
+                      const initialMsg = {
+                        id: 1,
+                        type: 'bot',
+                        text: 'Hello! I\'m your SPring-8 Inventory Assistant. 👋\nこんにちは！SPring-8在庫管理アシスタントです。👋\n\nI support both English and Japanese!\n英語と日本語の両方に対応しています！\n\nExamples / 例：\n• "Find asset 82022030094" / 「資産82022030094を探して」\n• "Show me printers" / 「プリンターを見せて」\n• "Assets in room 208" / 「208号室の資産」\n\nHow can I help you today? / 今日はどうお手伝いしましょうか？',
+                        timestamp: new Date()
+                      };
+                      setMessages([initialMsg]);
+                      stopSpeaking();
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                    title="Clear chat history / チャット履歴をクリア"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => { setIsOpen(false); stopSpeaking(); }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                    aria-label="Close chat"
+                  >
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
-              )}
-            </footer>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              </header>
+
+              <main className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                {messages.map((message) => (
+                  <motion.div
+                    key={message.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className={`flex gap-3 ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    {message.type === 'bot' && <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-purple-500 to-blue-500"><Bot className="w-5 h-5 text-white" /></div>}
+                    <div className={`flex flex-col max-w-[85%] ${message.type === 'user' ? 'items-end' : 'items-start'}`}>
+                      <div className={`rounded-2xl p-3 text-sm ${message.type === 'user' ? 'bg-blue-600 text-white rounded-br-none' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-none'}`}>
+                        <p className="whitespace-pre-wrap">{message.text}</p>
+                      </div>
+                      {message.assets && message.assets.length > 0 && (
+                        <div className="mt-2 space-y-2 w-full">
+                          {message.assets.map((asset) => <AssetCard key={asset.id} asset={asset} onNavigate={onNavigate} />)}
+                        </div>
+                      )}
+                      <p className="text-xs text-gray-400 mt-1.5 px-1">{message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                    {message.type === 'user' && <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-blue-600"><User className="w-5 h-5 text-white" /></div>}
+                  </motion.div>
+                ))}
+                {isLoading && (
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
+                    <div className="flex gap-2 items-center">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-purple-500 to-blue-500"><Bot className="w-5 h-5 text-white" /></div>
+                      <div className="flex gap-2 items-center bg-white rounded-2xl p-3 border border-gray-200">
+                        <Loader2 className="w-4 h-4 text-blue-600 animate-spin" />
+                        <span className="text-sm text-gray-600">Thinking...</span>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+                <div ref={messagesEndRef} />
+              </main>
+
+              <footer
+                onPointerDown={(e) => dragControls.start(e)}
+                className="p-4 border-t border-gray-200 bg-white flex-shrink-0 cursor-move"
+                title="Drag to move"
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onKeyPress={handleKeyPress}
+                    placeholder={isListening ? (language === 'ja-JP' ? '聞いています...' : 'Listening...') : (language === 'ja-JP' ? 'メッセージを入力...' : 'Type your message...')}
+                    disabled={isLoading || isListening}
+                    className="flex-1 w-full px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm disabled:bg-gray-100 transition-shadow"
+                  />
+                  <button
+                    onClick={toggleListening}
+                    disabled={isLoading}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className={`p-3 rounded-full transition-all flex-shrink-0 ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'} disabled:opacity-50`}
+                    title={isListening ? 'Stop listening' : 'Start voice input'}
+                  >
+                    {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                  </button>
+                  <button
+                    onClick={() => handleSend()}
+                    disabled={!input.trim() || isLoading}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="p-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-full hover:from-blue-700 hover:to-purple-700 disabled:opacity-50 transition-all flex-shrink-0"
+                    aria-label="Send message"
+                  >
+                    <Send className="w-5 h-5" />
+                  </button>
+                </div>
+                {isSpeaking && (
+                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-600">
+                    <Volume2 className="w-4 h-4 animate-pulse text-blue-600" />
+                    <span>Speaking...</span>
+                    <button
+                      onClick={stopSpeaking}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      className="ml-auto text-red-600 hover:text-red-700 font-medium"
+                    >
+                      Stop
+                    </button>
+                  </div>
+                )}
+              </footer>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
     </>
   );

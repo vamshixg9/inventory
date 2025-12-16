@@ -266,7 +266,7 @@ function LayoutMap({
           onClick={() => onRoomClick(null)}
           className="absolute top-2 left-2 z-10 bg-white/20 backdrop-blur-sm text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 hover:bg-white/30 transition-all"
         >
-          <X className="w-3 h-3" /> Zoom Out
+          <X className="w-3 h-3" /> ズームアウト
         </button>
       )}
 
@@ -602,13 +602,13 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
               className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 text-xs font-medium"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Room
+              部屋に戻る
             </button>
             {/* <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
               ? 'bg-green-500/20 text-green-400 border border-green-500/30'
               : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
               }`}>
-              {inventoryStatus === 'completed' ? '✓ Verified' : '⏳ Pending'}
+              {inventoryStatus === 'completed' ? '✓ 検証済み' : '⏳ 未検証'}
             </span> */}
           </div>
 
@@ -703,7 +703,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
               </div>
               <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.floor} / {selectedAsset.room}</p>
             </div>
-            <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+            {/* <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
               <div className="flex items-center gap-1 mb-0.5">
                 <Info className="w-3 h-3 text-blue-400" />
                 <span className="text-[10px] text-gray-500">Category</span>
@@ -711,13 +711,13 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
               <p className="text-xs font-medium truncate" style={{ color: categoryInfo?.fill || '#9ca3af' }}>
                 {categoryInfo?.label || "Unknown"}
               </p>
-            </div>
+            </div> */}
           </div>
 
           {/* Footer - Last Updated */}
           <div className="mt-auto pt-2 border-t border-gray-700 flex-shrink-0">
             <p className="text-[10px] text-gray-500 text-center">
-              Updated: {new Date(selectedAsset.last_updated).toLocaleDateString()}
+              更新日: {new Date(selectedAsset.last_updated).toLocaleDateString()}
             </p>
           </div>
         </div>
@@ -732,8 +732,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
         {ConfirmDialogElement}
         <div className="bg-gray-800 rounded-xl p-4 sm:p-6 h-full flex flex-col justify-center items-center text-center border border-gray-700">
           <Layers className="w-12 h-12 text-gray-600 mb-3" />
-          <h3 className="text-lg sm:text-xl font-bold text-white">No Room Selected</h3>
-          <p className="text-gray-400 mt-2 text-xs sm:text-sm">Click a room on the map to see its details.</p>
+          <h3 className="text-lg sm:text-xl font-bold text-white">部屋が選択されていません</h3>
+          <p className="text-gray-400 mt-2 text-xs sm:text-sm">マップ上の部屋をクリックして詳細を表示します。</p>
         </div>
       </>
     );
@@ -747,9 +747,9 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
       <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold truncate">{room.name}</h2>
-          <p className="text-xs sm:text-sm text-gray-400 mt-1">
+          {/* <p className="text-xs sm:text-sm text-gray-400 mt-1">
             Category: <span style={{ backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
-          </p>
+          </p> */}
         </div>
 
         {/* Search Bar */}
@@ -879,9 +879,9 @@ export default function FloorMapModal({ buildingName, onClose }) {
             if (success) {
               stopScanner();
               setShowScanner(false);
-              showNotification("✅ Asset Verified Successfully!", "success");
+              showNotification("✅ 資産が正常に検証されました！", "success");
             } else {
-              showNotification("❌ Incorrect Asset Code", "error");
+              showNotification("❌ 資産コードが正しくありません", "error");
             }
           }
         },
@@ -889,7 +889,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
       );
     } catch (err) {
       console.error("Scanner error:", err);
-      showNotification("Camera error - check permissions", "error");
+      showNotification("カメラエラー - 権限を確認してください", "error");
     }
   };
 
@@ -1018,7 +1018,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
       <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600 text-sm sm:text-base">Loading floor map...</p>
+          <p className="mt-4 text-gray-600 text-sm sm:text-base">フロアマップを読み込み中...</p>
         </div>
       </div>
     );
@@ -1057,7 +1057,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-base sm:text-xl font-bold text-white truncate">{buildingName}</h2>
-              <p className="text-indigo-100 text-xs sm:text-sm hidden sm:block">Interactive Floor Map</p>
+              <p className="text-indigo-100 text-xs sm:text-sm hidden sm:block">インタラクティブフロアマップ</p>
             </div>
           </div>
 
@@ -1071,8 +1071,8 @@ export default function FloorMapModal({ buildingName, onClose }) {
                   : "text-white hover:bg-white/20"
                   }`}
               >
-                <span className="hidden sm:inline">All</span>
-                <span className="sm:hidden">A</span>
+                <span className="hidden sm:inline">全て</span>
+                <span className="sm:hidden">全</span>
               </button>
               <button
                 onClick={() => setInventoryFilter("Verified")}
@@ -1082,7 +1082,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-green-400"></div>
-                <span className="hidden sm:inline">Verified</span>
+                <span className="hidden sm:inline">検証済</span>
               </button>
               <button
                 onClick={() => setInventoryFilter("Unverified")}
@@ -1092,7 +1092,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
-                <span className="hidden sm:inline">Unverified</span>
+                <span className="hidden sm:inline">未検証</span>
               </button>
             </div>
 
@@ -1100,7 +1100,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             <div className="flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setUseGpsPositioning(!useGpsPositioning)}
-                title={useGpsPositioning ? "Disable GPS positioning" : "Enable GPS positioning"}
+                title={useGpsPositioning ? "GPS位置情報を無効化" : "GPS位置情報を有効化"}
                 className={`px-2 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${useGpsPositioning
                   ? "bg-blue-500 text-white shadow-md"
                   : "text-white hover:bg-white/20"
@@ -1111,7 +1111,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
               </button>
               <button
                 onClick={handleManualRefresh}
-                title="Refresh positions now"
+                title="位置情報を更新"
                 className="px-2 py-1.5 rounded-lg text-xs font-medium text-white hover:bg-white/20 transition-all"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -1177,7 +1177,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             >
               <div className="flex items-center justify-center gap-2">
                 <Layers className="w-4 h-4" />
-                <span>Floor Map</span>
+                <span>フロアマップ</span>
               </div>
             </button>
             <button
@@ -1189,7 +1189,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             >
               <div className="flex items-center justify-center gap-2">
                 <Package className="w-4 h-4" />
-                <span>Room and Asset Info</span>
+                <span>部屋と資産情報</span>
                 {selectedRoom && roomAssets.length > 0 && (
                   <span className="bg-indigo-600 text-white text-xs px-2 py-0.5 rounded-full">
                     {roomAssets.length}
@@ -1221,10 +1221,10 @@ export default function FloorMapModal({ buildingName, onClose }) {
                 <div className="flex flex-col items-center justify-center h-full text-gray-400">
                   <Layers className="w-12 h-12 mb-3 opacity-50" />
                   <p className="text-sm sm:text-base text-center px-4">
-                    No layout available for {buildingName} - {selectedFloor}
+                    {buildingName} - {selectedFloor}のレイアウトが利用できません
                   </p>
                   <p className="text-xs text-gray-500 mt-2">
-                    Total assets: {floorAssets.length}
+                    資産総数: {floorAssets.length}
                   </p>
                 </div>
               )}
@@ -1254,22 +1254,22 @@ export default function FloorMapModal({ buildingName, onClose }) {
             {useGpsPositioning && (
               <span className="flex items-center gap-1">
                 <Navigation className="w-3 h-3 text-blue-400" />
-                GPS Mode
+                GPS モード
               </span>
             )}
             {lastUpdate && (
               <span className="text-gray-500">
-                Updated: {lastUpdate.toLocaleTimeString()}
+                更新日時: {lastUpdate.toLocaleTimeString()}
               </span>
             )}
           </div>
           <p className="text-xs sm:text-sm text-gray-400">
             {selectedAsset ? (
-              <>Viewing: <span className="font-semibold text-gray-200">{selectedAsset.name}</span></>
+              <>表示: <span className="font-semibold text-gray-200">{selectedAsset.name}</span></>
             ) : selectedRoomId ? (
-              <>Room: <span className="font-semibold text-gray-200">{roomAssets.length}</span> assets</>
+              <>部屋: <span className="font-semibold text-gray-200">{roomAssets.length}</span> 資産</>
             ) : (
-              <>Total: <span className="font-semibold text-gray-200">{floorAssets.length}</span> assets on {selectedFloor}</>
+              <>合計: <span className="font-semibold text-gray-200">{floorAssets.length}</span> 資産 on {selectedFloor}</>
             )}
           </p>
         </div>

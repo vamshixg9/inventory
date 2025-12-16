@@ -339,7 +339,7 @@ function LayoutMap({
                   {(isHovered || isSelected || !isZoomedIn) && (
                     <text
                       x={bounds.minX + bounds.width / 2}
-                      y={bounds.maxY - 8}
+                      y={isCurrentZoomedRoom ? bounds.minY + (24 / currentScale) : bounds.maxY - 8}
                       textAnchor="middle"
                       className="font-bold pointer-events-none fill-white"
                       style={{

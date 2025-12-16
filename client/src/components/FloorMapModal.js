@@ -1062,37 +1062,36 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-            {/* Inventory Filter Buttons - Compact on mobile */}
-            <div className="flex items-center gap-1 bg-white/20 rounded-xl p-1">
+            {/* Inventory Filter Buttons - Hidden on mobile, moved to sub-header */}
+            <div className="hidden sm:flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setInventoryFilter("all")}
-                className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${inventoryFilter === "all"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${inventoryFilter === "all"
                   ? "bg-white text-indigo-700 shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
-                <span className="hidden sm:inline">全て</span>
-                <span className="sm:hidden">全</span>
+                <span>全て</span>
               </button>
               <button
                 onClick={() => setInventoryFilter("Verified")}
-                className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 sm:gap-1.5 ${inventoryFilter === "Verified"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Verified"
                   ? "bg-green-500 text-white shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-green-400"></div>
-                <span className="hidden sm:inline">検証済</span>
+                <span>検証済</span>
               </button>
               <button
                 onClick={() => setInventoryFilter("Unverified")}
-                className={`px-2 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1 sm:gap-1.5 ${inventoryFilter === "Unverified"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Unverified"
                   ? "bg-orange-500 text-white shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
-                <span className="hidden sm:inline">未検証</span>
+                <span>未検証</span>
               </button>
             </div>
 
@@ -1166,6 +1165,39 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
         {/* Content - Responsive Layout with Tabs on Mobile */}
         <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
+          {/* Mobile Filters Sub-Header */}
+          <div className="lg:hidden bg-gray-800 border-b border-gray-700 p-2 flex justify-center gap-2 overflow-x-auto">
+            <button
+              onClick={() => setInventoryFilter("all")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${inventoryFilter === "all"
+                ? "bg-white text-indigo-700 shadow-md"
+                : "text-gray-300 hover:bg-white/10"
+                }`}
+            >
+              全て
+            </button>
+            <button
+              onClick={() => setInventoryFilter("Verified")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${inventoryFilter === "Verified"
+                ? "bg-green-500 text-white shadow-md"
+                : "text-gray-300 hover:bg-white/10"
+                }`}
+            >
+              <div className={`w-2 h-2 rounded-full ${inventoryFilter === "Verified" ? "bg-white" : "bg-green-500"}`}></div>
+              検証済
+            </button>
+            <button
+              onClick={() => setInventoryFilter("Unverified")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${inventoryFilter === "Unverified"
+                ? "bg-orange-500 text-white shadow-md"
+                : "text-gray-300 hover:bg-white/10"
+                }`}
+            >
+              <div className={`w-2 h-2 rounded-full ${inventoryFilter === "Unverified" ? "bg-white" : "bg-yellow-500"}`}></div>
+              未検証
+            </button>
+          </div>
+
           {/* Mobile Tab Switcher - Only visible on mobile */}
           <div className="lg:hidden bg-gray-800 border-b border-gray-700 flex">
             <button

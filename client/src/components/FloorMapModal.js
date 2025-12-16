@@ -578,12 +578,12 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
               <ArrowLeft className="w-3.5 h-3.5" />
               Back to Room
             </button>
-            <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
+            {/* <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
               ? 'bg-green-500/20 text-green-400 border border-green-500/30'
               : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
               }`}>
               {inventoryStatus === 'completed' ? '✓ Verified' : '⏳ Pending'}
-            </span>
+            </span> */}
           </div>
 
           {/* Asset Image - Responsive */}

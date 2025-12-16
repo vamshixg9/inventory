@@ -801,7 +801,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
               exit={{ scale: 0, opacity: 0 }}
               onClick={() => setIsOpen(true)}
               onPointerDown={(e) => dragControls.start(e)}
-              className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:shadow-blue-500/50 transition-all hover:scale-110 cursor-move"
+              className="w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full shadow-2xl flex items-center justify-center text-white hover:shadow-blue-500/50 transition-all hover:scale-110 cursor-grab-black cursor-grabbing-black"
               aria-label="Open AI Assistant"
             >
               <MessageCircle className="w-8 h-8" />
@@ -825,7 +825,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
             >
               <header
                 onPointerDown={(e) => dragControls.start(e)}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between text-white flex-shrink-0 cursor-move"
+                className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between text-white flex-shrink-0 cursor-grab-black cursor-grabbing-black"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
@@ -920,7 +920,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
 
               <footer
                 onPointerDown={(e) => dragControls.start(e)}
-                className="p-4 border-t border-gray-200 bg-white flex-shrink-0 cursor-move"
+                className="p-4 border-t border-gray-200 bg-white flex-shrink-0 cursor-grab-black cursor-grabbing-black"
                 title="Drag to move"
               >
                 <div className="flex items-center gap-2">
@@ -969,8 +969,8 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
               </footer>
             </motion.div>
           )}
-        </AnimatePresence>
-      </motion.div>
+        </AnimatePresence >
+      </motion.div >
     </>
   );
 }

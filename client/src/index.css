@@ -90,7 +90,9 @@ a:focus-visible {
 
 /* === LOADING SPINNER === */
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .spinner {
@@ -108,6 +110,7 @@ a:focus-visible {
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -119,6 +122,7 @@ a:focus-visible {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -130,6 +134,7 @@ a:focus-visible {
     opacity: 0;
     transform: translateY(-20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -141,6 +146,7 @@ a:focus-visible {
     opacity: 0;
     transform: scale(0.95);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -148,9 +154,12 @@ a:focus-visible {
 }
 
 @keyframes pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 1;
   }
+
   50% {
     opacity: 0.5;
   }
@@ -286,18 +295,17 @@ select:focus {
   0% {
     background-position: -1000px 0;
   }
+
   100% {
     background-position: 1000px 0;
   }
 }
 
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-gray-200) 0%,
-    var(--color-gray-300) 50%,
-    var(--color-gray-200) 100%
-  );
+  background: linear-gradient(90deg,
+      var(--color-gray-200) 0%,
+      var(--color-gray-300) 50%,
+      var(--color-gray-200) 100%);
   background-size: 1000px 100%;
   animation: shimmer 2s infinite linear;
   border-radius: 0.5rem;
@@ -399,6 +407,7 @@ img[loading="lazy"].loaded {
 
 /* Reduced motion for users who prefer it */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -728,11 +737,11 @@ input[type="radio"] {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-.switch input:checked + .switch-slider {
+.switch input:checked+.switch-slider {
   background: var(--color-primary);
 }
 
-.switch input:checked + .switch-slider::before {
+.switch input:checked+.switch-slider::before {
   transform: translateX(1.5rem);
 }
 
@@ -802,9 +811,13 @@ input[type="radio"] {
 }
 
 @keyframes loadingDots {
-  0%, 80%, 100% {
+
+  0%,
+  80%,
+  100% {
     transform: scale(0);
   }
+
   40% {
     transform: scale(1);
   }
@@ -933,6 +946,7 @@ input[type="radio"] {
     page-break-inside: avoid;
   }
 }
+
 /* ========================================
    MOBILE-RESPONSIVE MAP VIEW ENHANCEMENTS
    ======================================== */
@@ -940,14 +954,15 @@ input[type="radio"] {
 /* Ensure full-screen map on mobile/tablet */
 @media (max-width: 1023px) {
   .map-view-container {
-    height: calc(100vh - 120px); /* Account for header height */
+    height: calc(100vh - 120px);
+    /* Account for header height */
   }
-  
+
   /* Hide building list sidebar on mobile/tablet */
   .building-list-sidebar {
     display: none !important;
   }
-  
+
   /* Map takes full width on mobile/tablet */
   .leaflet-container {
     width: 100vw !important;
@@ -977,18 +992,18 @@ input[type="radio"] {
     cursor: pointer;
     touch-action: manipulation;
   }
-  
+
   /* Larger touch targets for building markers */
   .bldg-bubble {
     min-width: 120px !important;
     padding: 10px 12px !important;
     font-size: 12px !important;
   }
-  
+
   .bname {
     font-size: 12px !important;
   }
-  
+
   .bcount {
     font-size: 11px !important;
   }
@@ -997,13 +1012,14 @@ input[type="radio"] {
 /* Map controls repositioning on mobile */
 @media (max-width: 1023px) {
   .leaflet-control-container {
-    margin-top: 80px; /* Account for mobile banner */
+    margin-top: 80px;
+    /* Account for mobile banner */
   }
-  
+
   .leaflet-top.leaflet-left {
     top: 80px;
   }
-  
+
   .leaflet-bottom.leaflet-right {
     bottom: 10px;
     right: 10px;
@@ -1037,6 +1053,7 @@ input[type="radio"] {
     margin: 0 auto;
   }
 }
+
 /* ========================================
    SEARCH INPUT TEXT VISIBILITY FIX
    ======================================== */
@@ -1065,6 +1082,7 @@ input[type="search"]:focus {
 
 /* Mobile-specific - prevent iOS zoom */
 @media (max-width: 1023px) {
+
   input[type="text"],
   input[type="search"] {
     font-size: 16px !important;
@@ -1075,12 +1093,13 @@ input[type="search"]:focus {
 
 /* Dark mode text color */
 @media (prefers-color-scheme: dark) {
+
   input[type="text"],
   input[type="search"] {
     color: #f9fafb !important;
     -webkit-text-fill-color: #f9fafb !important;
   }
-  
+
   input[type="text"]::placeholder,
   input[type="search"]::placeholder {
     color: #6b7280 !important;

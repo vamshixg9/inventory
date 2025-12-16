@@ -1,4 +1,4 @@
-// client/src/components/MapPanel.js - PROPERLY FIXED VERSION
+// client/src/components/MapPanel.js - FIXED VERSION
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -66,6 +66,10 @@ export default function MapPanel({
         center: [34.946211, 134.429956],
         zoom: 16,
         zoomControl: false,
+        tap: true,
+        tapTolerance: 20,
+        closePopupOnClick: false,
+        trackResize: true,
       });
 
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -73,6 +77,11 @@ export default function MapPanel({
       }).addTo(mapRef.current);
 
       L.control.zoom({ position: "bottomright" }).addTo(mapRef.current);
+      
+      // Disable default tap handler to prevent double-tap requirement
+      if (mapRef.current.tap) {
+        mapRef.current.tap.disable();
+      }
     }
 
     const map = mapRef.current;
@@ -83,11 +92,16 @@ export default function MapPanel({
 
     // Add new markers
     buildings.forEach((b) => {
-      const marker = L.marker([b.lat, b.lon], { icon: createIcon(false) }).addTo(map);
+      const marker = L.marker([b.lat, b.lon], { 
+        icon: createIcon(false),
+        riseOnHover: true,
+        bubblingMouseEvents: false,
+      }).addTo(map);
 
       // Create popup content
       const popupContent = document.createElement("div");
       popupContent.className = "building-popup";
+      popupContent.style.cssText = "display: block; visibility: visible;";
       popupContent.innerHTML = `
         <div style="
           width: 180px;
@@ -231,29 +245,54 @@ export default function MapPanel({
         className: 'custom-popup',
         maxWidth: 200,
         minWidth: 180,
+        autoPan: true,
+        keepInView: true,
+        autoClose: false,
+        closeOnClick: false,
+        closeOnEscapeKey: true,
       });
 
-      // Hover effects
-      marker.on("mouseover", () => {
+      // Mobile tap handler - single tap to open
+      marker.on("touchstart", (e) => {
+        L.DomEvent.stopPropagation(e);
+        L.DomEvent.preventDefault(e);
+        
         marker.setIcon(createIcon(true));
         marker.openPopup();
+        onMarkerClick?.(b.id);
+        
+        setTimeout(() => {
+          map.flyTo([b.lat, b.lon], 15, { duration: 0.8, easeLinearity: 0.25 });
+        }, 100);
+      });
+
+      // Desktop hover effects
+      marker.on("mouseover", () => {
+        marker.setIcon(createIcon(true));
+        setTimeout(() => {
+          marker.openPopup();
+        }, 0);
         onMarkerHover?.(b.id);
       });
 
       marker.on("mouseout", () => {
         const isHighlighted = highlightBuildingId === b.id;
         marker.setIcon(createIcon(isHighlighted));
-        if (!isHighlighted) {
-          marker.closePopup();
-        }
+        // Don't auto-close popup on mouseout - let user close it manually
         onMarkerHover?.(null);
       });
 
-      // Marker click centers map & opens popup
-      marker.on("click", () => {
-        onMarkerClick?.(b.id);
-        map.flyTo([b.lat, b.lon], 15, { duration: 0.8, easeLinearity: 0.25 });
-        marker.openPopup();
+      // Desktop click handler
+      marker.on("click", (e) => {
+        if (e.originalEvent && e.originalEvent.type !== 'touchstart') {
+          L.DomEvent.stopPropagation(e);
+          
+          marker.setIcon(createIcon(true));
+          onMarkerClick?.(b.id);
+          marker.openPopup();
+          
+          map.flyTo([b.lat, b.lon], 15, { duration: 0.8, easeLinearity: 0.25 });
+        }
       });
 
       markersRef.current[b.id] = marker;
@@ -265,22 +304,41 @@ export default function MapPanel({
     };
   }, [buildings, onMarkerHover, onMarkerClick, highlightBuildingId]);
 
-  // Highlight from sidebar hover
+  // Highlight from sidebar hover - OPENS POPUP
   useEffect(() => {
     Object.entries(markersRef.current).forEach(([id, marker]) => {
-      marker.setIcon(createIcon(id === highlightBuildingId));
+      const isHighlighted = id === highlightBuildingId;
+      marker.setIcon(createIcon(isHighlighted));
+      
+      // Open popup when highlighting from sidebar hover
+      if (isHighlighted && highlightBuildingId) {
+        setTimeout(() => {
+          marker.openPopup();
+        }, 0);
+      }
     });
   }, [highlightBuildingId]);
 
-  // Focus on building from sidebar click
+  // Focus on building from sidebar click - NOW OPENS POPUP
   useEffect(() => {
     if (focusBuildingId && markersRef.current[focusBuildingId]) {
       const building = buildings.find((b) => b.id === focusBuildingId);
       if (building) {
+        const marker = markersRef.current[focusBuildingId];
+        
+        // Highlight the marker
+        marker.setIcon(createIcon(true));
+        
+        // Set view first
         mapRef.current.setView([building.lat, building.lon], 17, { 
-          animate: false
+          animate: true,
+          duration: 0.5
         });
-        markersRef.current[focusBuildingId].openPopup();
+        
+        // Open popup after a short delay to ensure map has moved
+        setTimeout(() => {
+          marker.openPopup();
+        }, 300);
       }
     }
   }, [focusBuildingId, buildings]);
@@ -305,12 +363,25 @@ export default function MapPanel({
             border: none;
             background: transparent;
             overflow: visible;
+            opacity: 1 !important;
+            visibility: visible !important;
           }
           .custom-popup .leaflet-popup-content {
             margin: 0 !important;
             padding: 0 !important;
             width: 180px !important;
             line-height: 1;
+            opacity: 1 !important;
+            visibility: visible !important;
+          }
+          .building-popup {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+          }
+          .building-popup * {
+            visibility: visible !important;
+            opacity: 1 !important;
           }
           .custom-popup .leaflet-popup-tip {
             background: white;

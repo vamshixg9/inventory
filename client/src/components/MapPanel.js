@@ -1,4 +1,4 @@
-// client/src/components/MapPanel.js - FIXED VERSION
+// client/src/components/MapPanel.js - COMPLETE PRODUCTION VERSION
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -11,7 +11,7 @@ export default function MapPanel({
   focusBuildingId,
   onMarkerHover,
   onMarkerClick,
-  onFloorMapStateChange, // Callback to notify parent about floor map state
+  onFloorMapStateChange,
 }) {
   const mapRef = useRef(null);
   const markersRef = useRef({});
@@ -43,6 +43,7 @@ export default function MapPanel({
           position: relative;
           transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
           border: 2px solid white;
+          cursor: pointer;
         ">
           <div style="
             width: 12px;
@@ -60,28 +61,51 @@ export default function MapPanel({
     });
 
   useEffect(() => {
-    // Initialize map
+    // Initialize map with bounds
     if (!mapRef.current) {
+      const center = [34.946211, 134.429956];
+      
+      // Calculate 30km radius bounds
+      const radiusInKm = 5;
+      const latDegreesPer5km = radiusInKm / 111;
+      const lonDegreesPer5km = radiusInKm / (111 * Math.cos(center[0] * Math.PI / 180));
+      
+      const southWest = L.latLng(center[0] - latDegreesPer5km, center[1] - lonDegreesPer5km);
+      const northEast = L.latLng(center[0] + latDegreesPer5km, center[1] + lonDegreesPer5km);
+      const bounds = L.latLngBounds(southWest, northEast);
+      
+      console.log('🗺️ Initializing map with 5km bounds:', bounds);
+      
       mapRef.current = L.map("map", {
-        center: [34.946211, 134.429956],
+        center: center,
         zoom: 16,
+        minZoom: 10,
+        maxZoom: 18,
         zoomControl: false,
-        tap: true,
-        tapTolerance: 20,
+        tap: false, // Disable tap to prevent conflicts
+        tapTolerance: 15,
         closePopupOnClick: false,
         trackResize: true,
+        maxBounds: bounds,
+        maxBoundsViscosity: 1.0,
       });
 
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '&copy; <a href="https://osm.org">OpenStreetMap</a>',
+        maxZoom: 19,
       }).addTo(mapRef.current);
 
       L.control.zoom({ position: "bottomright" }).addTo(mapRef.current);
       
-      // Disable default tap handler to prevent double-tap requirement
-      if (mapRef.current.tap) {
-        mapRef.current.tap.disable();
-      }
+      // Test bounds visually (optional - remove in production if not needed)
+      L.rectangle(bounds, {
+        color: "#ff7800",
+        weight: 2,
+        fillOpacity: 0.1,
+        interactive: false
+      }).addTo(mapRef.current);
+      
+      console.log('✅ Map initialized successfully with bounds');
     }
 
     const map = mapRef.current;
@@ -90,15 +114,66 @@ export default function MapPanel({
     Object.values(markersRef.current).forEach((m) => m.remove());
     markersRef.current = {};
 
+    console.log('📍 Adding', buildings.length, 'markers to map');
+
     // Add new markers
     buildings.forEach((b) => {
       const marker = L.marker([b.lat, b.lon], { 
         icon: createIcon(false),
         riseOnHover: true,
-        bubblingMouseEvents: false,
+        interactive: true,
+        draggable: false,
+        keyboard: false,
+        title: b.name,
       }).addTo(map);
 
-      // Create popup content
+      // CLICK HANDLER MUST BE REGISTERED BEFORE POPUP
+      // This ensures click fires before popup opens
+      marker.on("click", function(e) {
+        console.log('🖱️ Marker CLICKED for building:', b.name);
+        if (e.originalEvent) {
+          e.originalEvent.stopPropagation();
+          e.originalEvent.preventDefault();
+        }
+        
+        marker.setIcon(createIcon(true));
+        if (onMarkerClick) onMarkerClick(b.id);
+        
+        // Open floor map directly
+        console.log('🚪 Opening floor map for:', b.name);
+        setSelectedBuilding(b.name);
+        
+        // Close popup immediately
+        setTimeout(() => {
+          marker.closePopup();
+        }, 0);
+        
+        return false;
+      });
+
+      // Mobile touch handler
+      marker.on("touchend", function(e) {
+        console.log('📱 Marker TOUCHED for building:', b.name);
+        if (e.originalEvent) {
+          e.originalEvent.stopPropagation();
+          e.originalEvent.preventDefault();
+        }
+        
+        marker.setIcon(createIcon(true));
+        if (onMarkerClick) onMarkerClick(b.id);
+        
+        // Open floor map directly
+        console.log('🚪 Opening floor map for:', b.name);
+        setSelectedBuilding(b.name);
+        
+        setTimeout(() => {
+          marker.closePopup();
+        }, 0);
+        
+        return false;
+      });
+
+      // Create popup content AFTER click handlers
       const popupContent = document.createElement("div");
       popupContent.className = "building-popup";
       popupContent.style.cssText = "display: block; visibility: visible;";
@@ -217,7 +292,7 @@ export default function MapPanel({
               box-shadow: 0 2px 6px rgba(79, 70, 229, 0.3);
               display: flex;
               align-items: center;
-              justify-center;
+              justify-content: center;
               gap: 5px;
               text-transform: uppercase;
               letter-spacing: 0.3px;
@@ -235,6 +310,7 @@ export default function MapPanel({
       const viewBtn = popupContent.querySelector('.view-floor-map-btn');
       viewBtn.onclick = (e) => {
         e.stopPropagation();
+        console.log('🔘 Floor Map button clicked for:', b.name);
         setSelectedBuilding(b.name);
         marker.closePopup();
       };
@@ -252,47 +328,22 @@ export default function MapPanel({
         closeOnEscapeKey: true,
       });
 
-      // Mobile tap handler - single tap to open
-      marker.on("touchstart", (e) => {
-        L.DomEvent.stopPropagation(e);
-        L.DomEvent.preventDefault(e);
-        
-        marker.setIcon(createIcon(true));
-        marker.openPopup();
-        onMarkerClick?.(b.id);
-        
-        setTimeout(() => {
-          map.flyTo([b.lat, b.lon], 15, { duration: 0.8, easeLinearity: 0.25 });
-        }, 100);
-      });
+      console.log('➕ Added marker for building:', b.name);
 
-      // Desktop hover effects
-      marker.on("mouseover", () => {
+      // Desktop hover effects - Register AFTER popup is bound
+      marker.on("mouseover", function() {
+        console.log('🔍 Hovering over:', b.name);
         marker.setIcon(createIcon(true));
         setTimeout(() => {
           marker.openPopup();
         }, 0);
-        onMarkerHover?.(b.id);
+        if (onMarkerHover) onMarkerHover(b.id);
       });
 
-      marker.on("mouseout", () => {
+      marker.on("mouseout", function() {
         const isHighlighted = highlightBuildingId === b.id;
         marker.setIcon(createIcon(isHighlighted));
-        // Don't auto-close popup on mouseout - let user close it manually
-        onMarkerHover?.(null);
-      });
-
-      // Desktop click handler
-      marker.on("click", (e) => {
-        if (e.originalEvent && e.originalEvent.type !== 'touchstart') {
-          L.DomEvent.stopPropagation(e);
-          
-          marker.setIcon(createIcon(true));
-          onMarkerClick?.(b.id);
-          marker.openPopup();
-          
-          map.flyTo([b.lat, b.lon], 15, { duration: 0.8, easeLinearity: 0.25 });
-        }
+        if (onMarkerHover) onMarkerHover(null);
       });
 
       markersRef.current[b.id] = marker;
@@ -310,7 +361,6 @@ export default function MapPanel({
       const isHighlighted = id === highlightBuildingId;
       marker.setIcon(createIcon(isHighlighted));
       
-      // Open popup when highlighting from sidebar hover
       if (isHighlighted && highlightBuildingId) {
         setTimeout(() => {
           marker.openPopup();
@@ -319,23 +369,20 @@ export default function MapPanel({
     });
   }, [highlightBuildingId]);
 
-  // Focus on building from sidebar click - NOW OPENS POPUP
+  // Focus on building from sidebar click
   useEffect(() => {
     if (focusBuildingId && markersRef.current[focusBuildingId]) {
       const building = buildings.find((b) => b.id === focusBuildingId);
       if (building) {
         const marker = markersRef.current[focusBuildingId];
         
-        // Highlight the marker
         marker.setIcon(createIcon(true));
         
-        // Set view first
         mapRef.current.setView([building.lat, building.lon], 17, { 
           animate: true,
           duration: 0.5
         });
         
-        // Open popup after a short delay to ensure map has moved
         setTimeout(() => {
           marker.openPopup();
         }, 300);
@@ -344,12 +391,13 @@ export default function MapPanel({
   }, [focusBuildingId, buildings]);
 
   const handleCloseFloorMap = () => {
+    console.log('❌ Closing floor map');
     setSelectedBuilding(null);
   };
 
   return (
     <>
-      {/* Main Map - Always visible in background */}
+      {/* Main Map */}
       <div
         id="map"
         className="w-full h-full rounded-lg relative"
@@ -415,6 +463,7 @@ export default function MapPanel({
           }
           .custom-marker {
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer !important;
           }
           .custom-marker:hover {
             transform: scale(1.15) translateY(-4px);
@@ -423,7 +472,7 @@ export default function MapPanel({
         `}</style>
       </div>
 
-      {/* Floor Map Modal - Overlays on top with higher z-index */}
+      {/* Floor Map Modal */}
       {selectedBuilding && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 9999 }}>
           <FloorMapModal

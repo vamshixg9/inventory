@@ -159,6 +159,7 @@ function LayoutMap({
   useGpsPositioning = false,
   onAssetPositionChange
 }) {
+  const { confirm, ConfirmDialogElement } = useConfirmDialog();
   const svgRef = React.useRef(null);
   const [draggedAsset, setDraggedAsset] = useState(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -212,10 +213,27 @@ function LayoutMap({
     return svgP;
   }, []);
 
-  const handleAssetMouseDown = useCallback((e, asset, currentPos) => {
+  const handleAssetMouseDown = useCallback(async (e, asset, currentPos) => {
+    if (draggedAsset) return;
     e.stopPropagation();
 
-    const svgCoords = getSVGCoordinates(e.clientX, e.clientY);
+    // Capture coordinates before async call
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+
+    // Check if asset is already inventoried
+    if (asset.inventory_status === 'completed') {
+      const confirmed = await confirm({
+        title: "資産移動の確認",
+        message: `「${asset.name}」はすでに検品済みです。位置を変更してもよろしいですか？`,
+        confirmText: "移動する",
+        cancelText: "キャンセル",
+        confirmVariant: "primary"
+      });
+      if (!confirmed) return;
+    }
+
+    const svgCoords = getSVGCoordinates(clientX, clientY);
     if (!svgCoords) return;
 
     setDragOffset({
@@ -225,7 +243,7 @@ function LayoutMap({
 
     setDraggedAsset(asset);
     setTempPosition(currentPos);
-  }, [getSVGCoordinates]);
+  }, [getSVGCoordinates, confirm, draggedAsset]);
 
   const handleMouseMove = useCallback((e) => {
     if (!draggedAsset) return;
@@ -478,7 +496,7 @@ function LayoutMap({
                     return (
                       <g
                         key={asset.id}
-                        onMouseDown={(e) => isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
+                        onMouseDown={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
                         onClick={e => {
                           if (!isDragging) {
                             e.stopPropagation();
@@ -517,6 +535,7 @@ function LayoutMap({
           💡 アセットをドラッグして配置
         </div>
       )}
+      {ConfirmDialogElement}
     </div>
   );
 }

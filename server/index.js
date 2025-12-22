@@ -191,26 +191,24 @@ app.get("/api/assets", async (req, res) => {
         } else if (asset.image_urls && typeof asset.image_urls === 'string') {
           imageUrls = JSON.parse(asset.image_urls);
         } else {
-          // Build from image_url and image_url1 if image_urls is empty
           if (asset.image_url) imageUrls.push(asset.image_url);
           if (asset.image_url1) imageUrls.push(asset.image_url1);
         }
       } catch (e) {
-        // Fallback: build from individual fields
         if (asset.image_url) imageUrls.push(asset.image_url);
         if (asset.image_url1) imageUrls.push(asset.image_url1);
       }
 
       return {
-        id: String(asset.id), // Ensure ID is string to preserve leading zeros
+        id: String(asset.id),
         name: asset.name,
         room: asset.room,
         building: asset.building,
         floor: asset.floor,
         lat: asset.lat,
         lon: asset.lon,
-        latitude: asset.lat,   // Alias for GPS positioning
-        longitude: asset.lon,  // Alias for GPS positioning
+        latitude: asset.lat,
+        longitude: asset.lon,
         status: asset.status,
         notes: asset.notes,
         description: asset.description,
@@ -229,6 +227,12 @@ app.get("/api/assets", async (req, res) => {
         qr_code: asset.qr_code,
         qr_code_url: asset.qr_code_url,
         change_history: asset.change_history,
+        
+        // ✨ NEW: Add manual_position and location_confirmed
+        manual_position: asset.manual_position,
+        location_confirmed: asset.location_confirmed,
+        location_confirmed_at: asset.location_confirmed_at,
+        
         last_updated: asset.last_updated,
         created_at: asset.created_at,
       };
@@ -348,6 +352,12 @@ app.put("/api/assets/:id", async (req, res) => {
       ...(updates.installation_location !== undefined && { installation_location: updates.installation_location }),
       ...(updates.parent_asset_id !== undefined && { parent_asset_id: updates.parent_asset_id }),
       ...(updates.change_history !== undefined && { change_history: updates.change_history }),
+      
+      // ✨ NEW: Add support for manual_position and location_confirmed
+      ...(updates.manual_position !== undefined && { manual_position: updates.manual_position }),
+      ...(updates.location_confirmed !== undefined && { location_confirmed: updates.location_confirmed }),
+      ...(updates.location_confirmed_at !== undefined && { location_confirmed_at: updates.location_confirmed_at }),
+      
       last_updated: new Date().toISOString(),
     };
 
@@ -371,13 +381,15 @@ app.put("/api/assets/:id", async (req, res) => {
 
     // Transform back to camelCase - TYPE FIELD REMOVED, CONDITION REMOVED
     const transformedAsset = {
-      id: String(data.id), // Ensure ID is string to preserve leading zeros
+      id: String(data.id),
       name: data.name,
       room: data.room,
       building: data.building,
       floor: data.floor,
       lat: data.lat,
       lon: data.lon,
+      latitude: data.lat,   // Alias for GPS
+      longitude: data.lon,  // Alias for GPS
       status: data.status,
       notes: data.notes,
       description: data.description,
@@ -394,6 +406,12 @@ app.put("/api/assets/:id", async (req, res) => {
       qr_code: data.qr_code,
       qr_code_url: data.qr_code_url,
       change_history: data.change_history,
+      
+      // ✨ NEW: Return manual_position and location_confirmed
+      manual_position: data.manual_position,
+      location_confirmed: data.location_confirmed,
+      location_confirmed_at: data.location_confirmed_at,
+      
       last_updated: data.last_updated,
       created_at: data.created_at,
     };

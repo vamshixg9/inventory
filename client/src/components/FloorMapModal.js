@@ -1,11 +1,12 @@
-// client/src/components/FloorMapModal.js - IMPROVED ASSET VISIBILITY & ORGANIZATION
+// client/src/components/FloorMapModal.js - DRAG & DROP WITH PERSISTENCE & AUTO-ORGANIZATION
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building, CheckCircle, RotateCcw, Navigation, RefreshCw, ScanLine } from "lucide-react";
+import { X, ChevronDown, Layers, MapPin, Info, Package, Search, ArrowLeft, User, Building, CheckCircle, RotateCcw, Navigation, RefreshCw, ScanLine, AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { gpsToSvgCoordinates } from '../utils/gpsMapping';
 import { useConfirmDialog } from "./useConfirmDialog";
+
 // Room definitions for 1F (First Floor)
 const ROOMS_1F = [
   // Left side - Bottom to Top
@@ -100,11 +101,50 @@ const getRoomBounds = (points) => {
   return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY };
 };
 
+// ===== POSITION STORAGE HELPERS =====
+const absoluteToRelative = (x, y, roomCoordinates) => {
+  const points = parseCoords(roomCoordinates);
+  const minX = Math.min(...points.map(p => p.x));
+  const maxX = Math.max(...points.map(p => p.x));
+  const minY = Math.min(...points.map(p => p.y));
+  const maxY = Math.max(...points.map(p => p.y));
+  const width = maxX - minX;
+  const height = maxY - minY;
+  
+  return {
+    relativeX: width > 0 ? Math.max(0, Math.min(1, (x - minX) / width)) : 0.5,
+    relativeY: height > 0 ? Math.max(0, Math.min(1, (y - minY) / height)) : 0.5
+  };
+};
 
+const relativeToAbsolute = (relativeX, relativeY, roomCoordinates) => {
+  const points = parseCoords(roomCoordinates);
+  const minX = Math.min(...points.map(p => p.x));
+  const maxX = Math.max(...points.map(p => p.x));
+  const minY = Math.min(...points.map(p => p.y));
+  const maxY = Math.max(...points.map(p => p.y));
+  const width = maxX - minX;
+  const height = maxY - minY;
+  
+  return {
+    x: minX + (relativeX * width),
+    y: minY + (relativeY * height)
+  };
+};
 
-
-
-// LayoutMap Component - Shows assets with GPS positioning support
+const isPositionInRoom = (x, y, roomCoordinates) => {
+  const points = parseCoords(roomCoordinates);
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const xi = points[i].x, yi = points[i].y;
+    const xj = points[j].x, yj = points[j].y;
+    const intersect = ((yi > y) !== (yj > y)) &&
+      (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+};
+// LayoutMap Component - FREE-FORM DRAG & DROP with Auto-Grid & Persistence
 function LayoutMap({
   rooms,
   selectedRoomId,
@@ -116,9 +156,14 @@ function LayoutMap({
   selectedAssetId,
   buildingName,
   floor,
-  useGpsPositioning = false
+  useGpsPositioning = false,
+  onAssetPositionChange
 }) {
   const svgRef = React.useRef(null);
+  const [draggedAsset, setDraggedAsset] = useState(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [tempPosition, setTempPosition] = useState(null);
+  
   const zoomedRoom = rooms.find(r => r.id === selectedRoomId);
 
   let transform = "translate(0, 0) scale(1)";
@@ -143,121 +188,185 @@ function LayoutMap({
     }
   }
 
-  // ======= Asset positioning logic (GPS + Grid fallback) =======
-  const assetPositions = useMemo(() => {
-    const positions = {};
-    const isZoomed = !!zoomedRoom;
+  // ======= Drag Handlers =======
+  const getSVGCoordinates = useCallback((clientX, clientY) => {
+    if (!svgRef.current) return null;
+    
+    const svg = svgRef.current;
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+    
+    const g = svg.querySelector('g[transform]');
+    if (g) {
+      const matrix = g.transform.baseVal.consolidate()?.matrix;
+      if (matrix) {
+        const invMatrix = matrix.inverse();
+        const transformedPoint = svg.createSVGPoint();
+        transformedPoint.x = svgP.x;
+        transformedPoint.y = svgP.y;
+        return transformedPoint.matrixTransform(invMatrix);
+      }
+    }
+    return svgP;
+  }, []);
 
-    for (const room of rooms) {
-      const roomAssets = assets.filter(a => a.room === room.id);
-      if (roomAssets.length === 0) continue;
+  const handleAssetMouseDown = useCallback((e, asset, currentPos) => {
+    e.stopPropagation();
+    
+    const svgCoords = getSVGCoordinates(e.clientX, e.clientY);
+    if (!svgCoords) return;
+    
+    setDragOffset({
+      x: svgCoords.x - currentPos.x,
+      y: svgCoords.y - currentPos.y
+    });
+    
+    setDraggedAsset(asset);
+    setTempPosition(currentPos);
+  }, [getSVGCoordinates]);
 
-      const polygonPoints = parseCoords(room.coordinates);
-      if (polygonPoints.length < 3) continue;
+  const handleMouseMove = useCallback((e) => {
+    if (!draggedAsset) return;
+    
+    const svgCoords = getSVGCoordinates(e.clientX, e.clientY);
+    if (!svgCoords) return;
+    
+    setTempPosition({
+      x: svgCoords.x - dragOffset.x,
+      y: svgCoords.y - dragOffset.y
+    });
+  }, [draggedAsset, dragOffset, getSVGCoordinates]);
 
-      const bounds = getRoomBounds(polygonPoints);
-      const isCurrentZoomedRoom = isZoomed && room.id === selectedRoomId;
+  const handleMouseUp = useCallback(() => {
+    if (!draggedAsset || !tempPosition) {
+      setDraggedAsset(null);
+      setTempPosition(null);
+      return;
+    }
 
-      // Separate GPS and non-GPS assets
-      const gpsAssets = roomAssets.filter(a => a.latitude && a.longitude && useGpsPositioning);
-      const nonGpsAssets = roomAssets.filter(a => !a.latitude || !a.longitude || !useGpsPositioning);
+    // Find room at drop position
+    const targetRoom = rooms.find(room => 
+      isPositionInRoom(tempPosition.x, tempPosition.y, room.coordinates)
+    );
 
-      // Position GPS assets using their coordinates
-      const gpsPositions = gpsAssets.map(asset => {
-        const svgPos = gpsToSvgCoordinates(asset.latitude, asset.longitude, buildingName, floor);
-        if (svgPos && svgPos.isInBounds) {
-          return { x: svgPos.x, y: svgPos.y, assetId: asset.id, hasGps: true };
-        }
-        // Fallback to grid if GPS is out of bounds
-        return null;
-      }).filter(Boolean);
+    if (targetRoom) {
+      onAssetPositionChange(draggedAsset, tempPosition.x, tempPosition.y, targetRoom);
+    }
 
-      // Grid positioning for non-GPS assets
-      const gridPositions = [];
-      const assetsNeedingGrid = nonGpsAssets.length + gpsAssets.filter(a => {
-        const svgPos = gpsToSvgCoordinates(a.latitude, a.longitude, buildingName, floor);
-        return !svgPos || !svgPos.isInBounds;
-      }).length;
+    setDraggedAsset(null);
+    setTempPosition(null);
+  }, [draggedAsset, tempPosition, rooms, onAssetPositionChange]);
 
-      if (isCurrentZoomedRoom) {
-        // 🔍 Zoomed-in: Use GPS positions when available, grid for others
-        const availablePositions = [];
+  // Attach global mouse handlers
+  useEffect(() => {
+    if (draggedAsset) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      document.body.style.cursor = 'grabbing';
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+        document.body.style.cursor = 'default';
+      };
+    }
+  }, [draggedAsset, handleMouseMove, handleMouseUp]);
 
-        // First, add GPS-positioned assets
-        gpsPositions.forEach(gp => {
-          availablePositions.push({ x: gp.x, y: gp.y, assetId: gp.assetId, hasGps: true });
-        });
+  // ======= Asset positioning: Manual > GPS > Auto-Grid =======
+  const getAssetPosition = useCallback((asset, room, allRoomAssets, isZoomedView) => {
+    const roomPoints = parseCoords(room.coordinates);
+    const bounds = getRoomBounds(roomPoints);
 
-        // Calculate grid for remaining assets
-        const gridAssetCount = Math.min(assetsNeedingGrid, 60);
-        if (gridAssetCount > 0) {
-          const aspectRatio = bounds.width / bounds.height;
-          let cols = Math.ceil(Math.sqrt(gridAssetCount * aspectRatio));
-          let rows = Math.ceil(gridAssetCount / cols);
+    // 1. Manual position (highest priority - restored from database)
+    if (asset.manual_position?.relative_x !== undefined && 
+        asset.manual_position?.relative_y !== undefined &&
+        asset.manual_position?.room_id === room.id) {
+      const pos = relativeToAbsolute(
+        asset.manual_position.relative_x, 
+        asset.manual_position.relative_y, 
+        room.coordinates
+      );
+      return { x: pos.x, y: pos.y, type: 'manual' };
+    }
 
-          const margin = Math.min(bounds.width, bounds.height) * 0.15;
-          const width = bounds.width - 2 * margin;
-          const height = bounds.height - 2 * margin;
-          const gapX = width / (cols * 2);
-          const gapY = height / (rows * 2);
-          const cellWidth = (width - gapX * (cols - 1)) / cols;
-          const cellHeight = (height - gapY * (rows - 1)) / rows;
-
-          let index = 0;
-          for (let row = 0; row < rows; row++) {
-            for (let col = 0; col < cols; col++) {
-              if (index >= gridAssetCount) break;
-              const x = bounds.minX + margin + col * (cellWidth + gapX) + cellWidth / 2;
-              const y = bounds.minY + margin + row * (cellHeight + gapY) + cellHeight / 2;
-              availablePositions.push({ x, y, hasGps: false });
-              index++;
-            }
-          }
-        }
-        positions[room.id] = availablePositions;
-      } else {
-        // 🗺️ Overview: Use GPS for positioned assets, grid for others
-        const area = bounds.width * bounds.height;
-        const maxCount = Math.max(6, Math.floor(area / 800));
-        const visibleCount = Math.min(roomAssets.length, maxCount);
-
-        const availablePositions = [];
-
-        // Add GPS positions first (limited to visible count)
-        const visibleGps = gpsPositions.slice(0, visibleCount);
-        visibleGps.forEach(gp => {
-          availablePositions.push({ x: gp.x, y: gp.y, assetId: gp.assetId, hasGps: true });
-        });
-
-        // Fill remaining slots with grid positions
-        const remainingSlots = visibleCount - visibleGps.length;
-        if (remainingSlots > 0) {
-          const cols = Math.ceil(Math.sqrt(remainingSlots));
-          const rows = Math.ceil(remainingSlots / cols);
-          const margin = 8;
-          const width = bounds.width - 2 * margin;
-          const height = bounds.height - 2 * margin;
-          const dx = width / (cols + 1);
-          const dy = height / (rows + 1);
-
-          let index = 0;
-          for (let row = 0; row < rows; row++) {
-            for (let col = 0; col < cols; col++) {
-              if (index >= remainingSlots) break;
-              const x = bounds.minX + margin + dx * (col + 1);
-              const y = bounds.minY + margin + dy * (row + 1);
-              availablePositions.push({ x, y, hasGps: false });
-              index++;
-            }
-          }
-        }
-        positions[room.id] = availablePositions;
+    // 2. GPS position (if enabled)
+    if (useGpsPositioning && asset.latitude && asset.longitude) {
+      const svgPos = gpsToSvgCoordinates(asset.latitude, asset.longitude, buildingName, floor);
+      if (svgPos?.isInBounds) {
+        return { x: svgPos.x, y: svgPos.y, type: 'gps' };
       }
     }
 
-    return positions;
-  }, [rooms, assets, selectedRoomId, zoomedRoom, useGpsPositioning, buildingName, floor]);
+    // 3. Auto-Grid Layout for unplaced assets
+    const unplacedAssets = allRoomAssets.filter(a => 
+      (!a.manual_position?.relative_x || a.manual_position?.room_id !== room.id) && 
+      (!useGpsPositioning || !a.latitude || !a.longitude)
+    );
+    
+    const assetIndex = unplacedAssets.findIndex(a => a.id === asset.id);
+    
+    if (assetIndex !== -1 && unplacedAssets.length > 0) {
+      const totalUnplaced = unplacedAssets.length;
+      
+      // Calculate optimal grid layout
+      const aspectRatio = bounds.width / bounds.height;
+      let cols = Math.ceil(Math.sqrt(totalUnplaced * aspectRatio));
+      let rows = Math.ceil(totalUnplaced / cols);
+      
+      if (isZoomedView) {
+        // More spacing when zoomed in
+        const margin = Math.min(bounds.width, bounds.height) * 0.15;
+        const availableWidth = bounds.width - 2 * margin;
+        const availableHeight = bounds.height - 2 * margin;
+        
+        const cellWidth = availableWidth / cols;
+        const cellHeight = availableHeight / rows;
+        
+        const row = Math.floor(assetIndex / cols);
+        const col = assetIndex % cols;
+        
+        return {
+          x: bounds.minX + margin + (col * cellWidth) + (cellWidth / 2),
+          y: bounds.minY + margin + (row * cellHeight) + (cellHeight / 2),
+          type: 'auto-grid'
+        };
+      } else {
+        // Compact grid when overview
+        const margin = 8;
+        const availableWidth = bounds.width - 2 * margin;
+        const availableHeight = bounds.height - 2 * margin;
+        
+        // Limit display count in overview
+        const maxDisplay = Math.min(totalUnplaced, Math.floor((bounds.width * bounds.height) / 150));
+        if (assetIndex >= maxDisplay) {
+          return null; // Don't show excess assets in overview
+        }
+        
+        const displayCols = Math.ceil(Math.sqrt(maxDisplay * aspectRatio));
+        const displayRows = Math.ceil(maxDisplay / displayCols);
+        
+        const cellWidth = availableWidth / displayCols;
+        const cellHeight = availableHeight / displayRows;
+        
+        const row = Math.floor(assetIndex / displayCols);
+        const col = assetIndex % displayCols;
+        
+        return {
+          x: bounds.minX + margin + (col * cellWidth) + (cellWidth / 2),
+          y: bounds.minY + margin + (row * cellHeight) + (cellHeight / 2),
+          type: 'auto-grid'
+        };
+      }
+    }
 
+    // 4. Fallback: center of room
+    return {
+      x: bounds.minX + bounds.width / 2,
+      y: bounds.minY + bounds.height / 2,
+      type: 'default'
+    };
+  }, [useGpsPositioning, buildingName, floor]);
   // ======= Render SVG =======
   return (
     <div className="w-full h-full relative group overflow-hidden">
@@ -286,7 +395,7 @@ function LayoutMap({
 
         <g
           style={{
-            transition: "transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)"
+            transition: draggedAsset ? "none" : "transform 0.5s cubic-bezier(0.4, 0, 0.2, 1)"
           }}
           transform={transform}
         >
@@ -300,24 +409,7 @@ function LayoutMap({
               const isZoomedIn = !!zoomedRoom;
               const isCurrentZoomedRoom = isZoomedIn && isSelected;
 
-              const roomPositions = assetPositions[room.id] || [];
-              const showAll = isCurrentZoomedRoom;
               const roomAssets = assets.filter(a => a.room === room.id);
-              const displayAssets = showAll
-                ? roomAssets
-                : roomAssets.slice(0, roomPositions.length);
-
-              // Create a map of asset ID to GPS position for quick lookup
-              const gpsPositionMap = {};
-              roomPositions.forEach(pos => {
-                if (pos.assetId && pos.hasGps) {
-                  gpsPositionMap[pos.assetId] = pos;
-                }
-              });
-
-              // Get grid positions (non-GPS positions)
-              const gridPositions = roomPositions.filter(pos => !pos.hasGps);
-              let gridIndex = 0;
 
               return (
                 <g
@@ -353,102 +445,136 @@ function LayoutMap({
                   )}
 
                   {/* ==== Render Assets ==== */}
-                  {displayAssets.map((asset, idx) => {
-                    // Check if this asset has a GPS position, otherwise use grid
+                  {roomAssets.map((asset) => {
                     let pos;
-                    let hasGpsPosition = false;
+                    let positionType;
 
-                    if (useGpsPositioning && gpsPositionMap[asset.id]) {
-                      pos = gpsPositionMap[asset.id];
-                      hasGpsPosition = true;
+                    if (draggedAsset?.id === asset.id && tempPosition) {
+                      pos = tempPosition;
+                      positionType = 'dragging';
                     } else {
-                      pos = gridPositions[gridIndex];
-                      if (pos) gridIndex++;
+                      const assetPos = getAssetPosition(asset, room, roomAssets, isCurrentZoomedRoom);
+                      if (!assetPos) return null; // Skip if no position
+                      pos = { x: assetPos.x, y: assetPos.y };
+                      positionType = assetPos.type;
                     }
 
-                    if (!pos) return null;
-
                     const isAssetSelected = selectedAssetId === asset.id;
-                    const assetRadius = isCurrentZoomedRoom
-                      ? Math.min(8, Math.max(4, 100 / Math.sqrt(Math.max(1, roomAssets.length)))) // Adaptive size
-                      : 4;
+                    const isDragging = draggedAsset?.id === asset.id;
+                    const assetRadius = isCurrentZoomedRoom ? 8 : 4;
+
+                    // Color based on position type
+                    let fillColor;
+                    if (positionType === 'manual') {
+                      fillColor = asset.location_confirmed ? "#10b981" : "#8b5cf6";
+                    } else if (positionType === 'gps') {
+                      fillColor = "#3b82f6";
+                    } else if (positionType === 'auto-grid') {
+                      fillColor = "#f59e0b";
+                    } else {
+                      fillColor = "#6b7280";
+                    }
 
                     return (
                       <g
                         key={asset.id}
+                        onMouseDown={(e) => isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
                         onClick={e => {
-                          e.stopPropagation();
-                          onAssetClick(asset);
+                          if (!isDragging) {
+                            e.stopPropagation();
+                            onAssetClick(asset);
+                          }
                         }}
-                        className="cursor-pointer group/asset"
+                        style={{ 
+                          cursor: isCurrentZoomedRoom ? (isDragging ? 'grabbing' : 'grab') : 'pointer' 
+                        }}
                       >
-                        {/* GPS tracking indicator - pulsing ring for GPS-positioned assets */}
-                        {hasGpsPosition && useGpsPositioning && (
+                        {/* Position indicator rings */}
+                        {positionType === 'manual' && (
+                          <>
+                            <circle
+                              cx={pos.x} cy={pos.y}
+                              r={(assetRadius + 4) / currentScale}
+                              fill="none"
+                              stroke={asset.location_confirmed ? "#10b981" : "#8b5cf6"}
+                              strokeWidth={2 / currentScale}
+                              opacity={0.5}
+                            />
+                            {asset.location_confirmed && (
+                              <circle
+                                cx={pos.x} cy={pos.y}
+                                r={(assetRadius + 7) / currentScale}
+                                fill="none"
+                                stroke="#10b981"
+                                strokeWidth={1 / currentScale}
+                                opacity={0.3}
+                                className="animate-ping"
+                                style={{ animationDuration: '2s' }}
+                              />
+                            )}
+                          </>
+                        )}
+
+                        {positionType === 'gps' && (
                           <circle
-                            cx={pos.x}
-                            cy={pos.y}
-                            r={(assetRadius + 3) / currentScale}
-                            fill="none"
-                            stroke="#3b82f6"
+                            cx={pos.x} cy={pos.y}
+                            r={(assetRadius + 4) / currentScale}
+                            fill="none" stroke="#3b82f6"
                             strokeWidth={1.5 / currentScale}
-                            opacity={0.7}
+                            opacity={0.6}
                             className="animate-ping"
                             style={{ animationDuration: '2s' }}
                           />
                         )}
 
-                        {/* Selected Asset Indicator - Strong Pulsing Ring */}
-                        {isAssetSelected && (
-                          <>
-                            {/* <circle
-                              cx={pos.x}
-                              cy={pos.y}
-                              r={(assetRadius + 8) / currentScale}
-                              fill="none"
-                              stroke="#ec4899"
-                              strokeWidth={2 / currentScale}
-                              opacity={0.6}
-                              className="animate-ping"
-                              style={{ animationDuration: '1.5s' }}
-                            /> */}
-                            <circle
-                              cx={pos.x}
-                              cy={pos.y}
-                              r={(assetRadius + 4) / currentScale}
-                              fill="none"
-                              stroke="#ec4899"
-                              strokeWidth={1.5 / currentScale}
-                              opacity={0.8}
-                            />
-                          </>
+                        {positionType === 'auto-grid' && (
+                          <circle
+                            cx={pos.x} cy={pos.y}
+                            r={(assetRadius + 3) / currentScale}
+                            fill="none" stroke="#f59e0b"
+                            strokeWidth={1.5 / currentScale}
+                            opacity={0.4}
+                            strokeDasharray="2,2"
+                          />
                         )}
+
+                        {isAssetSelected && (
+                          <circle
+                            cx={pos.x} cy={pos.y}
+                            r={(assetRadius + 5) / currentScale}
+                            fill="none" stroke="#ec4899"
+                            strokeWidth={2 / currentScale}
+                            opacity={0.9}
+                          />
+                        )}
+
                         <circle
-                          cx={pos.x}
-                          cy={pos.y}
+                          cx={pos.x} cy={pos.y}
                           r={assetRadius / currentScale}
-                          fill={hasGpsPosition ? "#3b82f6" : (asset.inventory_status === "completed" ? "#10b981" : "#f59e0b")}
-                          stroke={isAssetSelected ? "#ec4899" : (hasGpsPosition ? "#1d4ed8" : "white")}
-                          strokeWidth={(isAssetSelected ? 2.5 : 1) / currentScale}
-                          className="group-hover/asset:stroke-cyan-300 transition-all"
-                          style={{ filter: isCurrentZoomedRoom ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.3))' : 'none' }}
+                          fill={fillColor}
+                          stroke={isAssetSelected ? "#ec4899" : "white"}
+                          strokeWidth={(isAssetSelected ? 2 : 1) / currentScale}
+                          className="transition-all"
+                          style={{ 
+                            filter: isCurrentZoomedRoom ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))' : 'none',
+                            opacity: isDragging ? 0.7 : 1
+                          }}
                         />
-                        {isCurrentZoomedRoom && roomAssets.length <= 40 && (
+
+                        {isCurrentZoomedRoom && roomAssets.length <= 50 && (
                           <text
                             x={pos.x}
-                            y={pos.y + (assetRadius + 12) / currentScale}
+                            y={pos.y + (assetRadius + 14) / currentScale}
                             textAnchor="middle"
                             className="fill-gray-200 pointer-events-none font-medium"
                             style={{
-                              fontSize: Math.max(1.5, Math.min(3, 3 / currentScale, 40 / roomAssets.length) // ✅ adaptive font size
-                              ),
-                              textShadow: '0 1px 2px rgba(0,0,0,0.5)'
+                              fontSize: Math.max(2, Math.min(4, 4 / currentScale)),
+                              textShadow: '0 1px 3px rgba(0,0,0,0.8)'
                             }}
                           >
-                            {asset.name.substring(0, roomAssets.length > 20 ? 6 : 12)}
+                            {asset.name.substring(0, 12)}
                           </text>
                         )}
-
-
                       </g>
                     );
                   })}
@@ -458,11 +584,16 @@ function LayoutMap({
           </g>
         </g>
       </svg>
+
+      {/* Drag hint */}
+      {zoomedRoom && !draggedAsset && (
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/70 text-white px-3 py-1.5 rounded-full text-xs backdrop-blur-sm">
+          💡 アセットをドラッグして配置
+        </div>
+      )}
     </div>
   );
 }
-
-
 // Room/Asset Info Panel - Shows room list or selected asset details
 function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, onAssetUpdate, showNotification, onRequestScan }) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -474,7 +605,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
 
   const { confirm, ConfirmDialogElement } = useConfirmDialog();
 
-  // Disable body scroll when modal is open
   useEffect(() => {
     document.body.style.overflow = 'hidden';
     return () => {
@@ -482,7 +612,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     };
   }, []);
 
-  // Reset state when selected asset changes
   useEffect(() => {
     if (selectedAsset) {
       setInventoryStatus(selectedAsset.inventory_status || 'pending');
@@ -495,7 +624,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     }
   }, [selectedAsset?.id]);
 
-  // Cleanup timer on unmount
   useEffect(() => {
     return () => {
       if (undoTimer) {
@@ -504,9 +632,55 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     };
   }, [undoTimer]);
 
-  // Handle Inventory Complete
+  const canPerformInventory = selectedAsset?.manual_position && selectedAsset?.location_confirmed;
+  const hasManualPosition = selectedAsset?.manual_position?.relative_x !== undefined;
+
+  const handleConfirmLocation = async () => {
+    if (!selectedAsset) return;
+    
+    try {
+      const confirmed = await confirm({
+        title: "位置を確認",
+        message: "この資産が正しい位置に配置されていることを確認しますか？",
+        confirmText: "確認",
+        cancelText: "キャンセル",
+      });
+      
+      if (!confirmed) return;
+
+      setUpdating(true);
+      
+      console.log('📍 Confirming location for:', selectedAsset.id);
+      
+      await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, {
+        location_confirmed: true,
+        location_confirmed_at: new Date().toISOString()
+      });
+      
+      const updatedAsset = { 
+        ...selectedAsset, 
+        location_confirmed: true,
+        location_confirmed_at: new Date().toISOString()
+      };
+      
+      onAssetUpdate(updatedAsset);
+      showNotification("✅ 位置が確認されました", "success");
+    } catch (err) {
+      console.error("Error confirming location:", err);
+      showNotification(err.response?.data?.error || "位置の確認に失敗しました", "error");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
   const handleInventoryComplete = async () => {
     if (!selectedAsset) return;
+    
+    if (!canPerformInventory) {
+      showNotification("⚠️ 先に資産の位置を確認してください", "error");
+      return;
+    }
+    
     try {
       const confirmed = await confirm({
         title: "Inventory complete?",
@@ -528,7 +702,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
       onAssetUpdate({ ...selectedAsset, inventory_status: 'completed', inventory_date: new Date().toISOString() });
       showNotification("✅ Inventory completed!", "success");
 
-      // 30-second timer
       const timer = setTimeout(() => {
         setShowUndo(false);
         setJustCompleted(false);
@@ -542,7 +715,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     }
   };
 
-  // Handle Undo Inventory
   const handleUndoInventory = async () => {
     if (!selectedAsset) return;
     try {
@@ -587,15 +759,11 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     );
   }, [assets, searchTerm]);
 
-  // Show asset details if an asset is selected
   if (selectedAsset) {
-    const categoryInfo = room ? CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' } : null;
-
     return (
       <>
         {ConfirmDialogElement}
         <div className="bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-700 h-full flex flex-col text-white overflow-hidden">
-          {/* Header with Back button and Status */}
           <div className="flex items-center justify-between mb-3 flex-shrink-0">
             <button
               onClick={onBack}
@@ -604,15 +772,8 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
               <ArrowLeft className="w-3.5 h-3.5" />
               部屋に戻る
             </button>
-            {/* <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${inventoryStatus === 'completed'
-              ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-              : 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-              }`}>
-              {inventoryStatus === 'completed' ? '✓ 検証済み' : '⏳ 未検証'}
-            </span> */}
           </div>
 
-          {/* Asset Image - Responsive */}
           <div className="relative rounded-lg overflow-hidden border border-gray-700 bg-gray-900 mb-3 flex-shrink-0 aspect-[16/9]">
             <img
               src={(selectedAsset.image_urls && selectedAsset.image_urls[0]) || selectedAsset.image_url || 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&h=600&fit=crop'}
@@ -624,16 +785,47 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
             />
           </div>
 
-          {/* Asset Name & ID */}
           <div className="mb-3 flex-shrink-0">
             <h3 className="text-base font-bold text-white truncate">{selectedAsset.name}</h3>
             <p className="text-xs text-gray-400 font-mono">ID: {selectedAsset.id}</p>
           </div>
 
-          {/* Action Buttons - Compact */}
-          <div className="flex gap-2 mb-3 flex-shrink-0">
+          {!hasManualPosition && (
+            <div className="mb-3 p-2 bg-orange-500/20 border border-orange-500/30 rounded-lg flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-orange-400 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-orange-200">
+                この資産は自動配置されています。正確な位置にドラッグして配置してください。
+              </p>
+            </div>
+          )}
+
+          {hasManualPosition && !selectedAsset.location_confirmed && (
+            <div className="mb-3 p-2 bg-purple-500/20 border border-purple-500/30 rounded-lg flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-purple-400 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-purple-200">
+                位置が配置されました。正しい位置であることを確認してください。
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-2 mb-3 flex-shrink-0">
+            {hasManualPosition && !selectedAsset.location_confirmed && (
+              <button
+                onClick={handleConfirmLocation}
+                disabled={updating}
+                className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
+              >
+                {updating ? (
+                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                ) : (
+                  <MapPin className="w-3.5 h-3.5" />
+                )}
+                位置を確認
+              </button>
+            )}
+
             {inventoryStatus !== 'completed' ? (
-              <>
+              <div className="flex gap-2">
                 <button
                   onClick={() => onRequestScan((code) => {
                     const normalizedCode = code.trim().toLowerCase();
@@ -644,26 +836,27 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
                     }
                     return false;
                   })}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-xs transition-all"
-                // className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-all shadow-lg mb-2"
-
+                  disabled={!canPerformInventory}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={!canPerformInventory ? "位置を確認してください" : "Scan and Verify"}
                 >
                   <ScanLine className="w-3.5 h-3.5" />
-                  Scan and Verify
+                  Scan
                 </button>
                 <button
                   onClick={handleInventoryComplete}
-                  disabled={updating}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50"
+                  disabled={updating || !canPerformInventory}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium text-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={!canPerformInventory ? "位置を確認してください" : "Mark Completed"}
                 >
                   {updating ? (
                     <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                   ) : (
                     <CheckCircle className="w-3.5 h-3.5" />
                   )}
-                  Mark Completed (Manual)
+                  Manual
                 </button>
-              </>
+              </div>
             ) : (
               <button
                 onClick={handleUndoInventory}
@@ -680,7 +873,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
             )}
           </div>
 
-          {/* Info Grid - Compact 2x2 */}
           <div className="grid grid-cols-2 gap-2 flex-shrink-0">
             <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
               <div className="flex items-center gap-1 mb-0.5">
@@ -703,18 +895,23 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
               </div>
               <p className="text-xs font-medium text-gray-200 truncate">{selectedAsset.floor} / {selectedAsset.room}</p>
             </div>
-            {/* <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
+            <div className="bg-gray-900 rounded-lg p-2 border border-gray-700">
               <div className="flex items-center gap-1 mb-0.5">
-                <Info className="w-3 h-3 text-blue-400" />
-                <span className="text-[10px] text-gray-500">Category</span>
+                <CheckCircle className="w-3 h-3 text-blue-400" />
+                <span className="text-[10px] text-gray-500">Status</span>
               </div>
-              <p className="text-xs font-medium truncate" style={{ color: categoryInfo?.fill || '#9ca3af' }}>
-                {categoryInfo?.label || "Unknown"}
+              <p className="text-xs font-medium truncate">
+                {selectedAsset.location_confirmed ? (
+                  <span className="text-green-400">✓ 確認済み</span>
+                ) : hasManualPosition ? (
+                  <span className="text-purple-400">配置済み</span>
+                ) : (
+                  <span className="text-orange-400">自動配置</span>
+                )}
               </p>
-            </div> */}
+            </div>
           </div>
 
-          {/* Footer - Last Updated */}
           <div className="mt-auto pt-2 border-t border-gray-700 flex-shrink-0">
             <p className="text-[10px] text-gray-500 text-center">
               更新日: {new Date(selectedAsset.last_updated).toLocaleDateString()}
@@ -725,7 +922,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     );
   }
 
-  // Show room asset list if no asset is selected
   if (!room) {
     return (
       <>
@@ -739,20 +935,14 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     );
   }
 
-  const categoryInfo = CATEGORY_COLORS[room.category] || { fill: '#6b7280', label: 'Unknown' };
-
   return (
     <>
       {ConfirmDialogElement}
       <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold truncate">{room.name}</h2>
-          {/* <p className="text-xs sm:text-sm text-gray-400 mt-1">
-            Category: <span style={{ backgroundColor: `${categoryInfo.fill}33`, color: categoryInfo.fill }} className="px-2 py-1 rounded-md text-xs">{categoryInfo.label}</span>
-          </p> */}
         </div>
 
-        {/* Search Bar */}
         {assets.length > 5 && (
           <div className="mt-3 sm:mt-4">
             <div className="relative">
@@ -781,14 +971,17 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
           {filteredAssets.length > 0 ? (
             <ul className="space-y-2 overflow-y-auto pr-2 flex-1 custom-scrollbar">
               {filteredAssets.map(asset => {
-                const inventoryStatusColor = asset.inventory_status === 'completed' ? 'bg-green-500' : 'bg-orange-500';
+                const hasManualPos = asset.manual_position?.relative_x !== undefined;
+                const isConfirmed = asset.location_confirmed;
+                const statusColor = isConfirmed ? 'bg-green-500' : hasManualPos ? 'bg-purple-500' : 'bg-orange-500';
+                
                 return (
                   <li
                     key={asset.id}
                     onClick={() => onAssetSelect(asset)}
                     className="text-gray-400 text-xs sm:text-sm p-2 sm:p-3 bg-gray-900/50 rounded-lg border border-gray-700 hover:border-blue-600 hover:bg-gray-900/70 transition-all cursor-pointer flex items-start gap-2 sm:gap-3"
                   >
-                    <div className={`w-2 h-2 rounded-full ${inventoryStatusColor} mt-1.5 flex-shrink-0`}></div>
+                    <div className={`w-2 h-2 rounded-full ${statusColor} mt-1.5 flex-shrink-0`}></div>
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-gray-200 leading-tight truncate">{asset.name}</p>
                       <p className="text-xs font-mono text-gray-500 truncate mt-0.5">{asset.id}</p>
@@ -805,7 +998,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
           )}
         </div>
 
-        {/* Custom Scrollbar Styles */}
         <style jsx>{`
         .custom-scrollbar::-webkit-scrollbar {
           width: 6px;
@@ -827,7 +1019,6 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   );
 }
 
-// Info Card Component
 function InfoCard({ icon, label, value }) {
   return (
     <div className="bg-gray-900 rounded-lg p-3 border border-gray-700">
@@ -839,7 +1030,6 @@ function InfoCard({ icon, label, value }) {
     </div>
   );
 }
-
 // Main FloorMapModal Component
 export default function FloorMapModal({ buildingName, onClose }) {
   const [assets, setAssets] = useState([]);
@@ -849,15 +1039,13 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const [selectedAsset, setSelectedAsset] = useState(null);
   const [loading, setLoading] = useState(true);
   const [floorDropdownOpen, setFloorDropdownOpen] = useState(false);
-  const [inventoryFilter, setInventoryFilter] = useState("all"); // all, Verified, Unverified
+  const [inventoryFilter, setInventoryFilter] = useState("all");
   const [notification, setNotification] = useState(null);
-  const [mobileTab, setMobileTab] = useState('map'); // 'map' or 'info' - for mobile tab switching
+  const [mobileTab, setMobileTab] = useState('map');
 
-  // GPS Positioning State
   const [useGpsPositioning, setUseGpsPositioning] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
 
-  // Scanner State
   const [showScanner, setShowScanner] = useState(false);
   const [scanCallback, setScanCallback] = useState(null);
   const html5QrCodeRef = React.useRef(null);
@@ -885,7 +1073,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             }
           }
         },
-        () => { } // Ignore errors
+        () => { }
       );
     } catch (err) {
       console.error("Scanner error:", err);
@@ -923,13 +1111,11 @@ export default function FloorMapModal({ buildingName, onClose }) {
     setShowScanner(true);
   };
 
-  // Show notification helper
   const showNotification = (message, type = "info") => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 3000);
   };
 
-  // Handle asset update from inventory actions
   const handleAssetUpdate = (updatedAsset) => {
     setAssets(prevAssets =>
       prevAssets.map(a => a.id === updatedAsset.id ? updatedAsset : a)
@@ -937,36 +1123,97 @@ export default function FloorMapModal({ buildingName, onClose }) {
     setSelectedAsset(updatedAsset);
   };
 
-  // Fetch assets function (for initial load and polling)
+  // Handle asset position change with PERSISTENCE
+  const handleAssetPositionChange = async (asset, absoluteX, absoluteY, targetRoom) => {
+    try {
+      const { relativeX, relativeY } = absoluteToRelative(absoluteX, absoluteY, targetRoom.coordinates);
+
+      const positionData = {
+        room_id: targetRoom.id,
+        relative_x: relativeX,
+        relative_y: relativeY,
+        position_updated_at: new Date().toISOString()
+      };
+
+      console.log('💾 Saving position:', {
+        assetId: asset.id,
+        room: targetRoom.id,
+        relative: { x: relativeX, y: relativeY }
+      });
+
+      await axios.put(`${API_BASE_URL}/assets/${asset.id}`, {
+        manual_position: positionData,
+        location_confirmed: false,
+        room: targetRoom.id,
+        floor: selectedFloor
+      });
+
+      console.log('✅ Position saved successfully');
+
+      const updatedAsset = {
+        ...asset,
+        manual_position: positionData,
+        location_confirmed: false,
+        room: targetRoom.id,
+        floor: selectedFloor
+      };
+
+      setAssets(prevAssets =>
+        prevAssets.map(a => a.id === asset.id ? updatedAsset : a)
+      );
+
+      if (selectedAsset?.id === asset.id) {
+        setSelectedAsset(updatedAsset);
+      }
+
+      if (targetRoom.id !== asset.room) {
+        setSelectedRoomId(targetRoom.id);
+        showNotification(`📦 ${asset.name} を ${targetRoom.name} に移動しました`, "success");
+      } else {
+        showNotification(`📍 ${asset.name} の位置を保存しました`, "success");
+      }
+    } catch (error) {
+      console.error('❌ Error saving asset position:', error);
+      console.error('Error details:', error.response?.data);
+      showNotification("❌ 位置の保存に失敗しました", "error");
+      fetchAssets();
+    }
+  };
+
+  // Fetch assets with POSITION LOADING
   const fetchAssets = useCallback(async () => {
     if (!buildingName) return;
 
     try {
       const response = await fetch(`${API_BASE_URL}/assets?building=${encodeURIComponent(buildingName)}`);
       const data = await response.json();
+      
+      console.log('📥 Loaded assets:', data.length);
+      console.log('🔍 Sample positions:', data.slice(0, 3).map(a => ({
+        id: a.id,
+        name: a.name,
+        manual_position: a.manual_position,
+        location_confirmed: a.location_confirmed
+      })));
+
       setAssets(data || []);
       setLastUpdate(new Date());
 
-      // Set floor on initial load
       if (loading) {
         const floors = [...new Set(data.map(a => a.floor))].sort();
         if (floors.length > 0) setSelectedFloor(floors[0]);
         setLoading(false);
       }
     } catch (err) {
-      console.error("Error fetching assets:", err);
+      console.error("❌ Error fetching assets:", err);
       setLoading(false);
     }
   }, [buildingName, loading]);
 
-  // Initial asset fetch
   useEffect(() => {
     fetchAssets();
   }, [fetchAssets]);
 
-  // (Live polling removed — GPS positioning is available without real-time refresh)
-
-  // Manual refresh
   const handleManualRefresh = () => {
     fetchAssets();
     showNotification("🔄 Positions updated", "success");
@@ -979,7 +1226,6 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const floorAssets = useMemo(() => {
     let filtered = assets.filter(a => a.floor === selectedFloor);
 
-    // Apply inventory filter
     if (inventoryFilter === "Verified") {
       filtered = filtered.filter(a => a.inventory_status === "completed");
     } else if (inventoryFilter === "Unverified") {
@@ -1026,7 +1272,6 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm z-50 flex items-center justify-center p-2 sm:p-4">
-      {/* Notification Toast */}
       <AnimatePresence>
         {notification && (
           <motion.div
@@ -1062,7 +1307,6 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-            {/* Inventory Filter Buttons - Hidden on mobile, moved to sub-header */}
             <div className="hidden sm:flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setInventoryFilter("all")}
@@ -1095,7 +1339,6 @@ export default function FloorMapModal({ buildingName, onClose }) {
               </button>
             </div>
 
-            {/* GPS Controls - Icon only on mobile */}
             <div className="flex items-center gap-1 bg-white/20 rounded-xl p-1">
               <button
                 onClick={() => setUseGpsPositioning(!useGpsPositioning)}
@@ -1162,7 +1405,6 @@ export default function FloorMapModal({ buildingName, onClose }) {
             </button>
           </div>
         </div>
-
         {/* Content - Responsive Layout with Tabs on Mobile */}
         <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
           {/* Mobile Filters Sub-Header */}
@@ -1198,7 +1440,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             </button>
           </div>
 
-          {/* Mobile Tab Switcher - Only visible on mobile */}
+          {/* Mobile Tab Switcher */}
           <div className="lg:hidden bg-gray-800 border-b border-gray-700 flex">
             <button
               onClick={() => setMobileTab('map')}
@@ -1231,7 +1473,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             </button>
           </div>
 
-          {/* Floor Plan - Full height on mobile when tab is active */}
+          {/* Floor Plan */}
           <div className={`flex-1 bg-gray-900 p-2 sm:p-4 lg:p-6 overflow-hidden flex items-center justify-center ${mobileTab === 'map' ? 'block' : 'hidden lg:flex'
             }`}>
             <div className="bg-gray-800 rounded-lg sm:rounded-xl shadow-lg w-full h-full border border-gray-700 flex items-center justify-center">
@@ -1248,6 +1490,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
                   buildingName={buildingName}
                   floor={selectedFloor}
                   useGpsPositioning={useGpsPositioning}
+                  onAssetPositionChange={handleAssetPositionChange}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center h-full text-gray-400">
@@ -1263,7 +1506,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
             </div>
           </div>
 
-          {/* Room/Asset Info Panel - Full height on mobile when tab is active */}
+          {/* Room/Asset Info Panel */}
           <div className={`w-full lg:w-96 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-700 overflow-y-auto p-2 sm:p-4 ${mobileTab === 'info' ? 'flex-1' : 'hidden lg:block'
             }`}>
             <RoomAssetPanel
@@ -1281,17 +1524,23 @@ export default function FloorMapModal({ buildingName, onClose }) {
 
         {/* Footer Legend */}
         <div className="bg-gray-800 px-4 sm:px-6 py-2 sm:py-3 border-t border-gray-700 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-0 flex-shrink-0">
-          {/* GPS Status */}
-          <div className="flex items-center gap-3 text-xs text-gray-400">
+          <div className="flex items-center gap-3 text-xs text-gray-400 flex-wrap justify-center">
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-orange-500"></span>
+              自動配置
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-purple-500"></span>
+              配置済み
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-green-500"></span>
+              確認済み
+            </span>
             {useGpsPositioning && (
               <span className="flex items-center gap-1">
-                <Navigation className="w-3 h-3 text-blue-400" />
-                GPS モード
-              </span>
-            )}
-            {lastUpdate && (
-              <span className="text-gray-500">
-                更新日時: {lastUpdate.toLocaleTimeString()}
+                <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                GPS
               </span>
             )}
           </div>

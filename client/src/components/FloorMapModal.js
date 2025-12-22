@@ -461,7 +461,7 @@ function LayoutMap({
 
                     const isAssetSelected = selectedAssetId === asset.id;
                     const isDragging = draggedAsset?.id === asset.id;
-                    const assetRadius = isCurrentZoomedRoom ? 5 : 3;
+                    const assetRadius = isCurrentZoomedRoom ? 6 : 3;
 
                     // Color based on position type
                     let fillColor;
@@ -493,7 +493,7 @@ function LayoutMap({
                           cx={pos.x} cy={pos.y}
                           r={assetRadius / currentScale}
                           fill={fillColor}
-                          stroke={isAssetSelected ? "#ec4899" : "white"}
+                          stroke={isAssetSelected ? "#e70b0bff" : "white"}
                           strokeWidth={(isAssetSelected ? 2 : 1) / currentScale}
                           className="transition-all"
                           style={{
@@ -780,7 +780,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
                   ) : (
                     <CheckCircle className="w-3.5 h-3.5" />
                   )}
-                  Manual
+                  Mark inventory
                 </button>
               </div>
             ) : (
@@ -794,7 +794,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
                 ) : (
                   <RotateCcw className="w-3.5 h-3.5" />
                 )}
-                Undo Verification
+                Undo inventory
               </button>
             )}
           </div>

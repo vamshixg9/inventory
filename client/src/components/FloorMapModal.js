@@ -110,7 +110,7 @@ const absoluteToRelative = (x, y, roomCoordinates) => {
   const maxY = Math.max(...points.map(p => p.y));
   const width = maxX - minX;
   const height = maxY - minY;
-  
+
   return {
     relativeX: width > 0 ? Math.max(0, Math.min(1, (x - minX) / width)) : 0.5,
     relativeY: height > 0 ? Math.max(0, Math.min(1, (y - minY) / height)) : 0.5
@@ -125,7 +125,7 @@ const relativeToAbsolute = (relativeX, relativeY, roomCoordinates) => {
   const maxY = Math.max(...points.map(p => p.y));
   const width = maxX - minX;
   const height = maxY - minY;
-  
+
   return {
     x: minX + (relativeX * width),
     y: minY + (relativeY * height)
@@ -163,7 +163,7 @@ function LayoutMap({
   const [draggedAsset, setDraggedAsset] = useState(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [tempPosition, setTempPosition] = useState(null);
-  
+
   const zoomedRoom = rooms.find(r => r.id === selectedRoomId);
 
   let transform = "translate(0, 0) scale(1)";
@@ -191,13 +191,13 @@ function LayoutMap({
   // ======= Drag Handlers =======
   const getSVGCoordinates = useCallback((clientX, clientY) => {
     if (!svgRef.current) return null;
-    
+
     const svg = svgRef.current;
     const pt = svg.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
     const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
-    
+
     const g = svg.querySelector('g[transform]');
     if (g) {
       const matrix = g.transform.baseVal.consolidate()?.matrix;
@@ -214,25 +214,25 @@ function LayoutMap({
 
   const handleAssetMouseDown = useCallback((e, asset, currentPos) => {
     e.stopPropagation();
-    
+
     const svgCoords = getSVGCoordinates(e.clientX, e.clientY);
     if (!svgCoords) return;
-    
+
     setDragOffset({
       x: svgCoords.x - currentPos.x,
       y: svgCoords.y - currentPos.y
     });
-    
+
     setDraggedAsset(asset);
     setTempPosition(currentPos);
   }, [getSVGCoordinates]);
 
   const handleMouseMove = useCallback((e) => {
     if (!draggedAsset) return;
-    
+
     const svgCoords = getSVGCoordinates(e.clientX, e.clientY);
     if (!svgCoords) return;
-    
+
     setTempPosition({
       x: svgCoords.x - dragOffset.x,
       y: svgCoords.y - dragOffset.y
@@ -247,7 +247,7 @@ function LayoutMap({
     }
 
     // Find room at drop position
-    const targetRoom = rooms.find(room => 
+    const targetRoom = rooms.find(room =>
       isPositionInRoom(tempPosition.x, tempPosition.y, room.coordinates)
     );
 
@@ -279,12 +279,12 @@ function LayoutMap({
     const bounds = getRoomBounds(roomPoints);
 
     // 1. Manual position (highest priority - restored from database)
-    if (asset.manual_position?.relative_x !== undefined && 
-        asset.manual_position?.relative_y !== undefined &&
-        asset.manual_position?.room_id === room.id) {
+    if (asset.manual_position?.relative_x !== undefined &&
+      asset.manual_position?.relative_y !== undefined &&
+      asset.manual_position?.room_id === room.id) {
       const pos = relativeToAbsolute(
-        asset.manual_position.relative_x, 
-        asset.manual_position.relative_y, 
+        asset.manual_position.relative_x,
+        asset.manual_position.relative_y,
         room.coordinates
       );
       return { x: pos.x, y: pos.y, type: 'manual' };
@@ -299,33 +299,33 @@ function LayoutMap({
     }
 
     // 3. Auto-Grid Layout for unplaced assets
-    const unplacedAssets = allRoomAssets.filter(a => 
-      (!a.manual_position?.relative_x || a.manual_position?.room_id !== room.id) && 
+    const unplacedAssets = allRoomAssets.filter(a =>
+      (!a.manual_position?.relative_x || a.manual_position?.room_id !== room.id) &&
       (!useGpsPositioning || !a.latitude || !a.longitude)
     );
-    
+
     const assetIndex = unplacedAssets.findIndex(a => a.id === asset.id);
-    
+
     if (assetIndex !== -1 && unplacedAssets.length > 0) {
       const totalUnplaced = unplacedAssets.length;
-      
+
       // Calculate optimal grid layout
       const aspectRatio = bounds.width / bounds.height;
       let cols = Math.ceil(Math.sqrt(totalUnplaced * aspectRatio));
       let rows = Math.ceil(totalUnplaced / cols);
-      
+
       if (isZoomedView) {
         // More spacing when zoomed in
         const margin = Math.min(bounds.width, bounds.height) * 0.15;
         const availableWidth = bounds.width - 2 * margin;
         const availableHeight = bounds.height - 2 * margin;
-        
+
         const cellWidth = availableWidth / cols;
         const cellHeight = availableHeight / rows;
-        
+
         const row = Math.floor(assetIndex / cols);
         const col = assetIndex % cols;
-        
+
         return {
           x: bounds.minX + margin + (col * cellWidth) + (cellWidth / 2),
           y: bounds.minY + margin + (row * cellHeight) + (cellHeight / 2),
@@ -336,22 +336,22 @@ function LayoutMap({
         const margin = 8;
         const availableWidth = bounds.width - 2 * margin;
         const availableHeight = bounds.height - 2 * margin;
-        
+
         // Limit display count in overview
         const maxDisplay = Math.min(totalUnplaced, Math.floor((bounds.width * bounds.height) / 150));
         if (assetIndex >= maxDisplay) {
           return null; // Don't show excess assets in overview
         }
-        
+
         const displayCols = Math.ceil(Math.sqrt(maxDisplay * aspectRatio));
         const displayRows = Math.ceil(maxDisplay / displayCols);
-        
+
         const cellWidth = availableWidth / displayCols;
         const cellHeight = availableHeight / displayRows;
-        
+
         const row = Math.floor(assetIndex / displayCols);
         const col = assetIndex % displayCols;
-        
+
         return {
           x: bounds.minX + margin + (col * cellWidth) + (cellWidth / 2),
           y: bounds.minY + margin + (row * cellHeight) + (cellHeight / 2),
@@ -461,7 +461,7 @@ function LayoutMap({
 
                     const isAssetSelected = selectedAssetId === asset.id;
                     const isDragging = draggedAsset?.id === asset.id;
-                    const assetRadius = isCurrentZoomedRoom ? 8 : 4;
+                    const assetRadius = isCurrentZoomedRoom ? 5 : 3;
 
                     // Color based on position type
                     let fillColor;
@@ -485,69 +485,10 @@ function LayoutMap({
                             onAssetClick(asset);
                           }
                         }}
-                        style={{ 
-                          cursor: isCurrentZoomedRoom ? (isDragging ? 'grabbing' : 'grab') : 'pointer' 
+                        style={{
+                          cursor: isCurrentZoomedRoom ? (isDragging ? 'grabbing' : 'grab') : 'pointer'
                         }}
                       >
-                        {/* Position indicator rings */}
-                        {positionType === 'manual' && (
-                          <>
-                            <circle
-                              cx={pos.x} cy={pos.y}
-                              r={(assetRadius + 4) / currentScale}
-                              fill="none"
-                              stroke={asset.location_confirmed ? "#10b981" : "#8b5cf6"}
-                              strokeWidth={2 / currentScale}
-                              opacity={0.5}
-                            />
-                            {asset.location_confirmed && (
-                              <circle
-                                cx={pos.x} cy={pos.y}
-                                r={(assetRadius + 7) / currentScale}
-                                fill="none"
-                                stroke="#10b981"
-                                strokeWidth={1 / currentScale}
-                                opacity={0.3}
-                                className="animate-ping"
-                                style={{ animationDuration: '2s' }}
-                              />
-                            )}
-                          </>
-                        )}
-
-                        {positionType === 'gps' && (
-                          <circle
-                            cx={pos.x} cy={pos.y}
-                            r={(assetRadius + 4) / currentScale}
-                            fill="none" stroke="#3b82f6"
-                            strokeWidth={1.5 / currentScale}
-                            opacity={0.6}
-                            className="animate-ping"
-                            style={{ animationDuration: '2s' }}
-                          />
-                        )}
-
-                        {positionType === 'auto-grid' && (
-                          <circle
-                            cx={pos.x} cy={pos.y}
-                            r={(assetRadius + 3) / currentScale}
-                            fill="none" stroke="#f59e0b"
-                            strokeWidth={1.5 / currentScale}
-                            opacity={0.4}
-                            strokeDasharray="2,2"
-                          />
-                        )}
-
-                        {isAssetSelected && (
-                          <circle
-                            cx={pos.x} cy={pos.y}
-                            r={(assetRadius + 5) / currentScale}
-                            fill="none" stroke="#ec4899"
-                            strokeWidth={2 / currentScale}
-                            opacity={0.9}
-                          />
-                        )}
-
                         <circle
                           cx={pos.x} cy={pos.y}
                           r={assetRadius / currentScale}
@@ -555,26 +496,11 @@ function LayoutMap({
                           stroke={isAssetSelected ? "#ec4899" : "white"}
                           strokeWidth={(isAssetSelected ? 2 : 1) / currentScale}
                           className="transition-all"
-                          style={{ 
+                          style={{
                             filter: isCurrentZoomedRoom ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.4))' : 'none',
                             opacity: isDragging ? 0.7 : 1
                           }}
                         />
-
-                        {isCurrentZoomedRoom && roomAssets.length <= 50 && (
-                          <text
-                            x={pos.x}
-                            y={pos.y + (assetRadius + 14) / currentScale}
-                            textAnchor="middle"
-                            className="fill-gray-200 pointer-events-none font-medium"
-                            style={{
-                              fontSize: Math.max(2, Math.min(4, 4 / currentScale)),
-                              textShadow: '0 1px 3px rgba(0,0,0,0.8)'
-                            }}
-                          >
-                            {asset.name.substring(0, 12)}
-                          </text>
-                        )}
                       </g>
                     );
                   })}
@@ -637,7 +563,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
 
   const handleConfirmLocation = async () => {
     if (!selectedAsset) return;
-    
+
     try {
       const confirmed = await confirm({
         title: "位置を確認",
@@ -645,24 +571,24 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
         confirmText: "確認",
         cancelText: "キャンセル",
       });
-      
+
       if (!confirmed) return;
 
       setUpdating(true);
-      
+
       console.log('📍 Confirming location for:', selectedAsset.id);
-      
+
       await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, {
         location_confirmed: true,
         location_confirmed_at: new Date().toISOString()
       });
-      
-      const updatedAsset = { 
-        ...selectedAsset, 
+
+      const updatedAsset = {
+        ...selectedAsset,
         location_confirmed: true,
         location_confirmed_at: new Date().toISOString()
       };
-      
+
       onAssetUpdate(updatedAsset);
       showNotification("✅ 位置が確認されました", "success");
     } catch (err) {
@@ -675,12 +601,12 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
 
   const handleInventoryComplete = async () => {
     if (!selectedAsset) return;
-    
+
     if (!canPerformInventory) {
       showNotification("⚠️ 先に資産の位置を確認してください", "error");
       return;
     }
-    
+
     try {
       const confirmed = await confirm({
         title: "Inventory complete?",
@@ -974,7 +900,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
                 const hasManualPos = asset.manual_position?.relative_x !== undefined;
                 const isConfirmed = asset.location_confirmed;
                 const statusColor = isConfirmed ? 'bg-green-500' : hasManualPos ? 'bg-purple-500' : 'bg-orange-500';
-                
+
                 return (
                   <li
                     key={asset.id}
@@ -1187,7 +1113,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
     try {
       const response = await fetch(`${API_BASE_URL}/assets?building=${encodeURIComponent(buildingName)}`);
       const data = await response.json();
-      
+
       console.log('📥 Loaded assets:', data.length);
       console.log('🔍 Sample positions:', data.slice(0, 3).map(a => ({
         id: a.id,

@@ -481,16 +481,17 @@ function LayoutMap({
                     const isDragging = draggedAsset?.id === asset.id;
                     const assetRadius = isCurrentZoomedRoom ? 6 : 3;
 
-                    // Color based on position type
+                    // Color based on status
+                    const isInventoried = asset.inventory_status === 'completed';
+                    const isVerified = asset.location_confirmed;
+
                     let fillColor;
-                    if (positionType === 'manual') {
-                      fillColor = asset.location_confirmed ? "#10b981" : "#8b5cf6";
-                    } else if (positionType === 'gps') {
-                      fillColor = "#3b82f6";
-                    } else if (positionType === 'auto-grid') {
-                      fillColor = "#f59e0b";
+                    if (isVerified && isInventoried) {
+                      fillColor = "#10b981"; // Green: Verified & Inventoried
+                    } else if (positionType === 'manual' && !isVerified) {
+                      fillColor = "#8b5cf6"; // Purple: Moved but not confirmed
                     } else {
-                      fillColor = "#6b7280";
+                      fillColor = "#f59e0b"; // Orange: Not verified or not inventoried
                     }
 
                     return (
@@ -1171,10 +1172,15 @@ export default function FloorMapModal({ buildingName, onClose }) {
   const floorAssets = useMemo(() => {
     let filtered = assets.filter(a => a.floor === selectedFloor);
 
-    if (inventoryFilter === "Verified") {
-      filtered = filtered.filter(a => a.inventory_status === "completed");
-    } else if (inventoryFilter === "Unverified") {
-      filtered = filtered.filter(a => a.inventory_status !== "completed");
+    if (inventoryFilter === "Completed") {
+      filtered = filtered.filter(a => a.location_confirmed && a.inventory_status === "completed");
+    } else if (inventoryFilter === "PendingConfirmation") {
+      filtered = filtered.filter(a => a.manual_position && !a.location_confirmed);
+    } else if (inventoryFilter === "Incomplete") {
+      filtered = filtered.filter(a =>
+        !(a.location_confirmed && a.inventory_status === "completed") &&
+        !(a.manual_position && !a.location_confirmed)
+      );
     }
 
     return filtered;
@@ -1263,24 +1269,34 @@ export default function FloorMapModal({ buildingName, onClose }) {
                 <span>全て</span>
               </button>
               <button
-                onClick={() => setInventoryFilter("Verified")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Verified"
+                onClick={() => setInventoryFilter("Completed")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Completed"
                   ? "bg-green-500 text-white shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-green-400"></div>
-                <span>検証済</span>
+                <span>検品済</span>
               </button>
               <button
-                onClick={() => setInventoryFilter("Unverified")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Unverified"
+                onClick={() => setInventoryFilter("PendingConfirmation")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "PendingConfirmation"
+                  ? "bg-purple-500 text-white shadow-md"
+                  : "text-white hover:bg-white/20"
+                  }`}
+              >
+                <div className="w-2.5 h-2.5 rounded-full bg-purple-400"></div>
+                <span>位置確認待ち</span>
+              </button>
+              <button
+                onClick={() => setInventoryFilter("Incomplete")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${inventoryFilter === "Incomplete"
                   ? "bg-orange-500 text-white shadow-md"
                   : "text-white hover:bg-white/20"
                   }`}
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
-                <span>未検証</span>
+                <span>未検品</span>
               </button>
             </div>
 
@@ -1364,24 +1380,34 @@ export default function FloorMapModal({ buildingName, onClose }) {
               全て
             </button>
             <button
-              onClick={() => setInventoryFilter("Verified")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${inventoryFilter === "Verified"
+              onClick={() => setInventoryFilter("Completed")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${inventoryFilter === "Completed"
                 ? "bg-green-500 text-white shadow-md"
                 : "text-gray-300 hover:bg-white/10"
                 }`}
             >
-              <div className={`w-2 h-2 rounded-full ${inventoryFilter === "Verified" ? "bg-white" : "bg-green-500"}`}></div>
-              検証済
+              <div className={`w-2 h-2 rounded-full ${inventoryFilter === "Completed" ? "bg-white" : "bg-green-500"}`}></div>
+              検品済
             </button>
             <button
-              onClick={() => setInventoryFilter("Unverified")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${inventoryFilter === "Unverified"
+              onClick={() => setInventoryFilter("PendingConfirmation")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${inventoryFilter === "PendingConfirmation"
+                ? "bg-purple-500 text-white shadow-md"
+                : "text-gray-300 hover:bg-white/10"
+                }`}
+            >
+              <div className={`w-2 h-2 rounded-full ${inventoryFilter === "PendingConfirmation" ? "bg-white" : "bg-purple-500"}`}></div>
+              確認待ち
+            </button>
+            <button
+              onClick={() => setInventoryFilter("Incomplete")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 whitespace-nowrap ${inventoryFilter === "Incomplete"
                 ? "bg-orange-500 text-white shadow-md"
                 : "text-gray-300 hover:bg-white/10"
                 }`}
             >
-              <div className={`w-2 h-2 rounded-full ${inventoryFilter === "Unverified" ? "bg-white" : "bg-yellow-500"}`}></div>
-              未検証
+              <div className={`w-2 h-2 rounded-full ${inventoryFilter === "Incomplete" ? "bg-white" : "bg-orange-500"}`}></div>
+              未検品
             </button>
           </div>
 
@@ -1472,15 +1498,15 @@ export default function FloorMapModal({ buildingName, onClose }) {
           <div className="flex items-center gap-3 text-xs text-gray-400 flex-wrap justify-center">
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-orange-500"></span>
-              自動配置
+              未検品
             </span>
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-purple-500"></span>
-              配置済み
+              位置確認待ち
             </span>
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-green-500"></span>
-              確認済み
+              検品済
             </span>
             {useGpsPositioning && (
               <span className="flex items-center gap-1">

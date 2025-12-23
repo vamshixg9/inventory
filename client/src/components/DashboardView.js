@@ -764,10 +764,10 @@ export default function DashboardView() {
 
               <button
                 onClick={() => setShowScanner(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg hover:shadow-xl transition-all"
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl text-sm font-semibold shadow-lg transition-all"
               >
                 <ScanLine className="w-4 h-4" />
-                Scan Mode
+                Scan Asset
               </button>
 
               {/* Desktop Action Buttons */}

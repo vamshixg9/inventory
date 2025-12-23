@@ -214,48 +214,54 @@ function LayoutMap({
   }, []);
 
   const handleAssetMouseDown = useCallback(async (e, asset, currentPos) => {
-    if (draggedAsset) return;
-    e.stopPropagation();
+  if (draggedAsset) return;
+  e.stopPropagation();
+  e.preventDefault(); // Prevent default touch behavior
 
-    // Capture coordinates before async call
-    const clientX = e.clientX;
-    const clientY = e.clientY;
+  // Handle both mouse and touch events
+  const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
+  const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
 
-    // Check if asset is already inventoried
-    if (asset.inventory_status === 'completed') {
-      const confirmed = await confirm({
-        title: "資産移動の確認",
-        message: `「${asset.name}」はすでに検品済みです。位置を変更してもよろしいですか？`,
-        confirmText: "移動する",
-        cancelText: "キャンセル",
-        confirmVariant: "primary"
-      });
-      if (!confirmed) return;
-    }
-
-    const svgCoords = getSVGCoordinates(clientX, clientY);
-    if (!svgCoords) return;
-
-    setDragOffset({
-      x: svgCoords.x - currentPos.x,
-      y: svgCoords.y - currentPos.y
+  // Check if asset is already inventoried
+  if (asset.inventory_status === 'completed') {
+    const confirmed = await confirm({
+      title: "資産移動の確認",
+      message: `「${asset.name}」はすでに検品済みです。位置を変更してもよろしいですか?`,
+      confirmText: "移動する",
+      cancelText: "キャンセル",
+      confirmVariant: "primary"
     });
+    if (!confirmed) return;
+  }
 
-    setDraggedAsset(asset);
-    setTempPosition(currentPos);
-  }, [getSVGCoordinates, confirm, draggedAsset]);
+  const svgCoords = getSVGCoordinates(clientX, clientY);
+  if (!svgCoords) return;
+
+  setDragOffset({
+    x: svgCoords.x - currentPos.x,
+    y: svgCoords.y - currentPos.y
+  });
+
+  setDraggedAsset(asset);
+  setTempPosition(currentPos);
+}, [getSVGCoordinates, confirm, draggedAsset]);
 
   const handleMouseMove = useCallback((e) => {
-    if (!draggedAsset) return;
+  if (!draggedAsset) return;
+  e.preventDefault(); // Prevent scrolling while dragging
 
-    const svgCoords = getSVGCoordinates(e.clientX, e.clientY);
-    if (!svgCoords) return;
+  // Handle both mouse and touch events
+  const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
+  const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
 
-    setTempPosition({
-      x: svgCoords.x - dragOffset.x,
-      y: svgCoords.y - dragOffset.y
-    });
-  }, [draggedAsset, dragOffset, getSVGCoordinates]);
+  const svgCoords = getSVGCoordinates(clientX, clientY);
+  if (!svgCoords) return;
+
+  setTempPosition({
+    x: svgCoords.x - dragOffset.x,
+    y: svgCoords.y - dragOffset.y
+  });
+}, [draggedAsset, dragOffset, getSVGCoordinates]);
 
   const handleMouseUp = useCallback(() => {
     if (!draggedAsset || !tempPosition) {
@@ -278,18 +284,32 @@ function LayoutMap({
   }, [draggedAsset, tempPosition, rooms, onAssetPositionChange]);
 
   // Attach global mouse handlers
-  useEffect(() => {
-    if (draggedAsset) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      document.body.style.cursor = 'grabbing';
-      return () => {
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseup', handleMouseUp);
-        document.body.style.cursor = 'default';
-      };
-    }
-  }, [draggedAsset, handleMouseMove, handleMouseUp]);
+  // Attach global mouse and touch handlers
+useEffect(() => {
+  if (draggedAsset) {
+    // Mouse events
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    
+    // Touch events
+    window.addEventListener('touchmove', handleMouseMove, { passive: false });
+    window.addEventListener('touchend', handleMouseUp);
+    window.addEventListener('touchcancel', handleMouseUp);
+    
+    document.body.style.cursor = 'grabbing';
+    document.body.style.touchAction = 'none'; // Prevent default touch actions
+    
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('touchmove', handleMouseMove);
+      window.removeEventListener('touchend', handleMouseUp);
+      window.removeEventListener('touchcancel', handleMouseUp);
+      document.body.style.cursor = 'default';
+      document.body.style.touchAction = 'auto';
+    };
+  }
+}, [draggedAsset, handleMouseMove, handleMouseUp]);
 
   // ======= Asset positioning: Manual > GPS > Auto-Grid =======
   const getAssetPosition = useCallback((asset, room, allRoomAssets, isZoomedView) => {
@@ -496,18 +516,20 @@ function LayoutMap({
 
                     return (
                       <g
-                        key={asset.id}
-                        onMouseDown={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
-                        onClick={e => {
-                          if (!isDragging) {
-                            e.stopPropagation();
-                            onAssetClick(asset);
-                          }
-                        }}
-                        style={{
-                          cursor: isCurrentZoomedRoom ? (isDragging ? 'grabbing' : 'grab') : 'pointer'
-                        }}
-                      >
+  key={asset.id}
+  onMouseDown={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
+  onTouchStart={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
+  onClick={e => {
+    if (!isDragging) {
+      e.stopPropagation();
+      onAssetClick(asset);
+    }
+  }}
+  style={{
+    cursor: isCurrentZoomedRoom ? (isDragging ? 'grabbing' : 'grab') : 'pointer',
+    touchAction: 'none' // Prevent default touch actions on assets
+  }}
+>
                         <circle
                           cx={pos.x} cy={pos.y}
                           r={assetRadius / currentScale}
@@ -531,12 +553,21 @@ function LayoutMap({
       </svg>
 
       {/* Drag hint */}
+      {/* Drag hint */}
       {zoomedRoom && !draggedAsset && (
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/70 text-white px-3 py-1.5 rounded-full text-xs backdrop-blur-sm">
           💡 アセットをドラッグして配置
         </div>
       )}
       {ConfirmDialogElement}
+      
+      <style jsx>{`
+        svg {
+          touch-action: none;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+      `}</style>
     </div>
   );
 }

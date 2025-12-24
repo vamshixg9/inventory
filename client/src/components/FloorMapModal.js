@@ -214,54 +214,54 @@ function LayoutMap({
   }, []);
 
   const handleAssetMouseDown = useCallback(async (e, asset, currentPos) => {
-  if (draggedAsset) return;
-  e.stopPropagation();
-  e.preventDefault(); // Prevent default touch behavior
+    if (draggedAsset) return;
+    e.stopPropagation();
+    e.preventDefault(); // Prevent default touch behavior
 
-  // Handle both mouse and touch events
-  const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
-  const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
+    // Handle both mouse and touch events
+    const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
+    const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
 
-  // Check if asset is already inventoried
-  if (asset.inventory_status === 'completed') {
-    const confirmed = await confirm({
-      title: "資産移動の確認",
-      message: `「${asset.name}」はすでに検品済みです。位置を変更してもよろしいですか?`,
-      confirmText: "移動する",
-      cancelText: "キャンセル",
-      confirmVariant: "primary"
+    // Check if asset is already inventoried
+    if (asset.inventory_status === 'completed') {
+      const confirmed = await confirm({
+        title: "資産移動の確認",
+        message: `「${asset.name}」はすでに検品済みです。位置を変更してもよろしいですか?`,
+        confirmText: "移動する",
+        cancelText: "キャンセル",
+        confirmVariant: "primary"
+      });
+      if (!confirmed) return;
+    }
+
+    const svgCoords = getSVGCoordinates(clientX, clientY);
+    if (!svgCoords) return;
+
+    setDragOffset({
+      x: svgCoords.x - currentPos.x,
+      y: svgCoords.y - currentPos.y
     });
-    if (!confirmed) return;
-  }
 
-  const svgCoords = getSVGCoordinates(clientX, clientY);
-  if (!svgCoords) return;
-
-  setDragOffset({
-    x: svgCoords.x - currentPos.x,
-    y: svgCoords.y - currentPos.y
-  });
-
-  setDraggedAsset(asset);
-  setTempPosition(currentPos);
-}, [getSVGCoordinates, confirm, draggedAsset]);
+    setDraggedAsset(asset);
+    setTempPosition(currentPos);
+  }, [getSVGCoordinates, confirm, draggedAsset]);
 
   const handleMouseMove = useCallback((e) => {
-  if (!draggedAsset) return;
-  e.preventDefault(); // Prevent scrolling while dragging
+    if (!draggedAsset) return;
+    e.preventDefault(); // Prevent scrolling while dragging
 
-  // Handle both mouse and touch events
-  const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
-  const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
+    // Handle both mouse and touch events
+    const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
+    const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
 
-  const svgCoords = getSVGCoordinates(clientX, clientY);
-  if (!svgCoords) return;
+    const svgCoords = getSVGCoordinates(clientX, clientY);
+    if (!svgCoords) return;
 
-  setTempPosition({
-    x: svgCoords.x - dragOffset.x,
-    y: svgCoords.y - dragOffset.y
-  });
-}, [draggedAsset, dragOffset, getSVGCoordinates]);
+    setTempPosition({
+      x: svgCoords.x - dragOffset.x,
+      y: svgCoords.y - dragOffset.y
+    });
+  }, [draggedAsset, dragOffset, getSVGCoordinates]);
 
   const handleMouseUp = useCallback(() => {
     if (!draggedAsset || !tempPosition) {
@@ -285,31 +285,31 @@ function LayoutMap({
 
   // Attach global mouse handlers
   // Attach global mouse and touch handlers
-useEffect(() => {
-  if (draggedAsset) {
-    // Mouse events
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    
-    // Touch events
-    window.addEventListener('touchmove', handleMouseMove, { passive: false });
-    window.addEventListener('touchend', handleMouseUp);
-    window.addEventListener('touchcancel', handleMouseUp);
-    
-    document.body.style.cursor = 'grabbing';
-    document.body.style.touchAction = 'none'; // Prevent default touch actions
-    
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-      window.removeEventListener('touchmove', handleMouseMove);
-      window.removeEventListener('touchend', handleMouseUp);
-      window.removeEventListener('touchcancel', handleMouseUp);
-      document.body.style.cursor = 'default';
-      document.body.style.touchAction = 'auto';
-    };
-  }
-}, [draggedAsset, handleMouseMove, handleMouseUp]);
+  useEffect(() => {
+    if (draggedAsset) {
+      // Mouse events
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+
+      // Touch events
+      window.addEventListener('touchmove', handleMouseMove, { passive: false });
+      window.addEventListener('touchend', handleMouseUp);
+      window.addEventListener('touchcancel', handleMouseUp);
+
+      document.body.style.cursor = 'grabbing';
+      document.body.style.touchAction = 'none'; // Prevent default touch actions
+
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+        window.removeEventListener('touchmove', handleMouseMove);
+        window.removeEventListener('touchend', handleMouseUp);
+        window.removeEventListener('touchcancel', handleMouseUp);
+        document.body.style.cursor = 'default';
+        document.body.style.touchAction = 'auto';
+      };
+    }
+  }, [draggedAsset, handleMouseMove, handleMouseUp]);
 
   // ======= Asset positioning: Manual > GPS > Auto-Grid =======
   const getAssetPosition = useCallback((asset, room, allRoomAssets, isZoomedView) => {
@@ -516,20 +516,20 @@ useEffect(() => {
 
                     return (
                       <g
-  key={asset.id}
-  onMouseDown={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
-  onTouchStart={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
-  onClick={e => {
-    if (!isDragging) {
-      e.stopPropagation();
-      onAssetClick(asset);
-    }
-  }}
-  style={{
-    cursor: isCurrentZoomedRoom ? (isDragging ? 'grabbing' : 'grab') : 'pointer',
-    touchAction: 'none' // Prevent default touch actions on assets
-  }}
->
+                        key={asset.id}
+                        onMouseDown={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
+                        onTouchStart={(e) => !draggedAsset && isCurrentZoomedRoom && handleAssetMouseDown(e, asset, pos)}
+                        onClick={e => {
+                          if (!isDragging) {
+                            e.stopPropagation();
+                            onAssetClick(asset);
+                          }
+                        }}
+                        style={{
+                          cursor: isCurrentZoomedRoom ? (isDragging ? 'grabbing' : 'grab') : 'pointer',
+                          touchAction: 'none' // Prevent default touch actions on assets
+                        }}
+                      >
                         <circle
                           cx={pos.x} cy={pos.y}
                           r={assetRadius / currentScale}
@@ -560,7 +560,7 @@ useEffect(() => {
         </div>
       )}
       {ConfirmDialogElement}
-      
+
       <style jsx>{`
         svg {
           touch-action: none;
@@ -740,7 +740,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
     return (
       <>
         {ConfirmDialogElement}
-        <div className="bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-700 h-full flex flex-col text-white overflow-hidden">
+        <div className="bg-gray-800 rounded-xl p-3 sm:p-4 border border-gray-700 h-full flex flex-col text-white overflow-y-auto custom-scrollbar">
           <div className="flex items-center justify-between mb-3 flex-shrink-0">
             <button
               onClick={onBack}
@@ -915,7 +915,7 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   return (
     <>
       {ConfirmDialogElement}
-      <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white">
+      <div className="bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700 h-full flex flex-col text-white overflow-y-auto custom-scrollbar">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold truncate">{room.name}</h2>
         </div>
@@ -1506,7 +1506,7 @@ export default function FloorMapModal({ buildingName, onClose }) {
           </div>
 
           {/* Room/Asset Info Panel */}
-          <div className={`w-full lg:w-96 bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-700 overflow-y-auto p-2 sm:p-4 ${mobileTab === 'info' ? 'flex-1' : 'hidden lg:block'
+          <div className={`w-full lg:w-96 lg:flex-none bg-gray-900 border-t lg:border-t-0 lg:border-l border-gray-700 lg:h-full ${mobileTab === 'info' ? 'flex-1' : 'hidden lg:block'
             }`}>
             <RoomAssetPanel
               room={selectedRoom}

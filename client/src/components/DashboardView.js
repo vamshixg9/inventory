@@ -348,67 +348,25 @@ export default function DashboardView() {
   };
   // client/src/components/DashboardView.js - PART 3/6 (CONTINUE FROM PART 2)
 
-  // Asset Search Function - Enhanced Error Handling
+  // Asset Search Function
   const searchAssetByCode = async (code) => {
     try {
       const trimmedCode = code.trim();
-
-      // Validation: Empty input
       if (!trimmedCode) {
-        showNotification("⚠️ 資産番号を入力してください", "error");
-        return;
-      }
-
-      // Validation: Minimum length check
-      if (trimmedCode.length < 2) {
-        showNotification("⚠️ 2文字以上入力してください", "error");
-        return;
-      }
-
-      // Validation: Check for invalid characters (optional - adjust regex as needed)
-      const invalidCharsRegex = /[<>{}[\]\\]/;
-      if (invalidCharsRegex.test(trimmedCode)) {
-        showNotification("⚠️ 無効な文字が含まれています", "error");
-        return;
-      }
-
-      // Check if assets are loaded
-      if (!assets || assets.length === 0) {
-        showNotification("⚠️ 資産データを読み込み中です。しばらくお待ちください", "error");
+        showNotification("⚠️ Please enter a valid code", "error");
         return;
       }
 
       setScanning(true);
 
-      // Try exact match first (case-insensitive)
-      let foundAsset = assets.find(asset =>
-        String(asset.id).toLowerCase() === trimmedCode.toLowerCase()
+      const foundAsset = assets.find(asset =>
+        asset.id?.toLowerCase() === trimmedCode.toLowerCase() ||
+        asset.name?.toLowerCase().includes(trimmedCode.toLowerCase())
       );
 
-      // If no exact match, try partial match on ID
-      if (!foundAsset) {
-        foundAsset = assets.find(asset =>
-          String(asset.id).toLowerCase().includes(trimmedCode.toLowerCase())
-        );
-      }
-
-      // If still no match, try matching by name
-      if (!foundAsset) {
-        foundAsset = assets.find(asset =>
-          asset.name?.toLowerCase().includes(trimmedCode.toLowerCase())
-        );
-      }
-
       if (foundAsset) {
-        // Validate that the found asset has required data
-        if (!foundAsset.building) {
-          showNotification("⚠️ 資産データが不完全です（建物情報なし）", "error");
-          setScanning(false);
-          return;
-        }
-
         setScanSuccess(true);
-        showNotification(`✅ 資産発見: ${foundAsset.name || foundAsset.id}`, "success");
+        showNotification(`✅ Asset Found: ${foundAsset.name}`, "success");
 
         // Delay navigation to show success state
         setTimeout(() => {
@@ -426,27 +384,12 @@ export default function DashboardView() {
           });
         }, 1500);
       } else {
-        // No match found - provide helpful suggestions
-        // Check for similar asset IDs (fuzzy match)
-        const similarAssets = assets.filter(asset => {
-          const assetId = String(asset.id).toLowerCase();
-          const searchTerm = trimmedCode.toLowerCase();
-          // Check if at least 60% of characters match
-          const matchCount = searchTerm.split('').filter(char => assetId.includes(char)).length;
-          return matchCount >= searchTerm.length * 0.6 && matchCount > 2;
-        }).slice(0, 3);
-
-        if (similarAssets.length > 0) {
-          const suggestions = similarAssets.map(a => a.id).join(', ');
-          showNotification(`❌ 該当資産なし。類似: ${suggestions}`, "error");
-        } else {
-          showNotification(`❌ 「${trimmedCode}」に該当する資産が見つかりません`, "error");
-        }
+        showNotification(`❌ No asset found for code: ${trimmedCode}`, "error");
         setScanning(false);
       }
     } catch (err) {
       console.error("Error searching asset:", err);
-      showNotification("❌ 検索エラーが発生しました。再試行してください", "error");
+      showNotification("❌ Search failed - please try again", "error");
       setScanning(false);
     }
   };

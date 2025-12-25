@@ -38,6 +38,9 @@ import {
   Tag,
   MessageSquare,
   RefreshCw,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
 } from "lucide-react";
 
 export default function AssetDetailsPage() {
@@ -52,12 +55,19 @@ export default function AssetDetailsPage() {
   const [notification, setNotification] = useState(null);
   const [inventoryStatus, setInventoryStatus] = useState('pending');
   const [showImageZoom, setShowImageZoom] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(1);
+  const constraintsRef = useRef(null);
   const [showPhotoUpload, setShowPhotoUpload] = useState(false);
   const [selectedPhotoType, setSelectedPhotoType] = useState('full');
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false); // Deleting image state
   const [changeHistory, setChangeHistory] = useState([]);
   const [showDownloadMenu, setShowDownloadMenu] = useState(false); // Download format dropdown
+
+  // Reset zoom when image changes or modal closes
+  useEffect(() => {
+    setZoomLevel(1);
+  }, [selectedImageIndex, showImageZoom]);
 
   const { confirm, ConfirmDialogElement } = useConfirmDialog();
 
@@ -1174,13 +1184,52 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
           )}
 
           {/* Main image area */}
-          <div className="relative flex-1 max-w-5xl w-full flex items-center justify-center">
-            <img
+          <div className="relative w-full h-full flex items-center justify-center overflow-hidden" ref={constraintsRef}>
+            <motion.img
+              drag={zoomLevel > 1}
+              dragConstraints={constraintsRef}
+              initial={{ scale: 0.9 }}
+              animate={{ scale: zoomLevel }}
+              exit={{ scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
               src={displayImages[selectedImageIndex]}
               alt={asset?.name}
-              className="max-w-full max-h-[70vh] object-contain"
+              className="max-w-full max-h-[70vh] object-contain rounded-lg shadow-2xl"
+              style={{ cursor: zoomLevel > 1 ? 'grab' : 'default' }}
               onClick={(e) => e.stopPropagation()}
+              onDragStart={(e) => e.stopPropagation()}
             />
+
+            {/* Zoom Controls */}
+            <div
+              className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/80 backdrop-blur-md rounded-full px-4 py-2 z-50 border border-white/10 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={(e) => { e.stopPropagation(); setZoomLevel(prev => Math.max(prev - 0.5, 1)); }}
+                className="p-1.5 hover:bg-white/20 rounded-full text-white transition-all disabled:opacity-30"
+                disabled={zoomLevel <= 1}
+              >
+                <ZoomOut className="w-5 h-5" />
+              </button>
+              <span className="text-white text-sm font-mono w-10 text-center font-bold">{Math.round(zoomLevel * 100)}%</span>
+              <button
+                onClick={(e) => { e.stopPropagation(); setZoomLevel(prev => Math.min(prev + 0.5, 4)); }}
+                className="p-1.5 hover:bg-white/20 rounded-full text-white transition-all disabled:opacity-30"
+                disabled={zoomLevel >= 4}
+              >
+                <ZoomIn className="w-5 h-5" />
+              </button>
+              <div className="w-px h-4 bg-white/20 mx-1"></div>
+              <button
+                onClick={(e) => { e.stopPropagation(); setZoomLevel(1); }}
+                className="p-1.5 hover:bg-white/20 rounded-full text-white transition-all"
+                title="Reset Zoom"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+
             {displayImages.length > 1 && (
               <>
                 <button
@@ -1613,10 +1662,12 @@ Last Updated:        ${data.lastUpdated || 'N/A'}
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                         onError={(e) => e.target.src = placeholderImage}
                       />
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all flex items-center justify-center opacity-0 group-hover:opacity-100">
-                        <span className="bg-black/50 text-white px-3 py-1.5 rounded-full text-xs font-medium">
-                          Click to zoom
-                        </span>
+                      {/* Click to Zoom - Always visible, Bottom Right */}
+                      <div className="absolute bottom-3 right-3 pointer-events-none z-10">
+                        <div className="bg-black/60 text-white px-3 py-1.5 rounded-full flex items-center gap-1.5 backdrop-blur-md shadow-sm pointer-events-auto transform hover:scale-105 transition-transform border border-white/20">
+                          <Maximize2 className="w-3.5 h-3.5" />
+                          <span className="text-xs font-medium">Zoom</span>
+                        </div>
                       </div>
                     </div>
                   </div>

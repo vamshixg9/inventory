@@ -1,5 +1,5 @@
 // client/src/components/BuildingView.js - PART 1/4
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API_BASE_URL } from '../config';
@@ -32,6 +32,10 @@ import {
   ExternalLink,
   Undo2,
   Copy,
+  Maximize2,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
 } from "lucide-react";
 import AIAssistant from './Chatbot';
 import { useConfirmDialog } from "./useConfirmDialog";
@@ -675,6 +679,14 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
   const [showUndo, setShowUndo] = useState(false);
   const [undoTimer, setUndoTimer] = useState(null);
   const [justCompleted, setJustCompleted] = useState(false); // Track if completed in THIS session
+  const [isImageZoomed, setIsImageZoomed] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(1);
+  const constraintsRef = useRef(null);
+
+  // Reset zoom when image changes or modal closes
+  useEffect(() => {
+    setZoomLevel(1);
+  }, [selectedImageIndex, isImageZoomed]);
 
   const { confirm, ConfirmDialogElement } = useConfirmDialog();
 
@@ -847,19 +859,32 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
                     ))}
                   </div>
                 )}
-                <div className="flex-1 relative rounded-lg overflow-hidden border border-gray-200 bg-gray-100">
+                <div className="flex-1 relative rounded-lg overflow-hidden border border-gray-200 bg-gray-100 group">
                   <img
                     src={displayImages[selectedImageIndex]}
                     alt={asset.name}
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-contain cursor-zoom-in"
+                    onClick={() => setIsImageZoomed(true)}
                     onError={(e) => e.target.src = placeholderImage}
                   />
+
+                  {/* Click to Zoom Button - Always visible */}
+                  <div className="absolute bottom-3 right-3 pointer-events-none z-10">
+                    <button
+                      onClick={(e) => { e.stopPropagation(); setIsImageZoomed(true); }}
+                      className="bg-black/60 text-white px-3 py-1.5 rounded-full flex items-center gap-1.5 backdrop-blur-md shadow-sm pointer-events-auto hover:bg-black/80 transition-all hover:scale-105 border border-white/20"
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span className="text-xs font-medium">Zoom</span>
+                    </button>
+                  </div>
+
                   {displayImages.length > 1 && (
                     <>
-                      <button onClick={prevImage} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 p-1.5 rounded-full shadow-lg hover:bg-white transition-all">
+                      <button onClick={(e) => { e.stopPropagation(); prevImage(); }} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 p-1.5 rounded-full shadow-lg hover:bg-white transition-all opacity-0 group-hover:opacity-100">
                         <ChevronLeft className="w-4 h-4" />
                       </button>
-                      <button onClick={nextImage} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 p-1.5 rounded-full shadow-lg hover:bg-white transition-all">
+                      <button onClick={(e) => { e.stopPropagation(); nextImage(); }} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 p-1.5 rounded-full shadow-lg hover:bg-white transition-all opacity-0 group-hover:opacity-100">
                         <ChevronRight className="w-4 h-4" />
                       </button>
                     </>
@@ -1153,6 +1178,96 @@ function CompactAssetModal({ asset, onClose, onUpdate, showNotification, navigat
           </button>
         </div>
       </motion.div>
+
+      {/* Image Zoom Modal */}
+      <AnimatePresence>
+        {isImageZoomed && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[10000] bg-black/95 flex items-center justify-center p-4 backdrop-blur-md"
+            onClick={() => setIsImageZoomed(false)}
+          >
+            <button
+              onClick={() => setIsImageZoomed(false)}
+              className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-all z-20"
+            >
+              <X className="w-8 h-8" />
+            </button>
+
+            <div className="relative w-full h-full flex items-center justify-center overflow-hidden" ref={constraintsRef}>
+              <motion.img
+                drag={zoomLevel > 1}
+                dragConstraints={constraintsRef}
+                initial={{ scale: 0.9 }}
+                animate={{ scale: zoomLevel }}
+                exit={{ scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                src={displayImages[selectedImageIndex]}
+                alt="Zoomed Asset"
+                className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+                style={{ cursor: zoomLevel > 1 ? 'grab' : 'default' }}
+                onClick={(e) => e.stopPropagation()}
+                onDragStart={(e) => e.stopPropagation()}
+              />
+
+              {/* Zoom Controls */}
+              <div
+                className="absolute bottom-16 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/80 backdrop-blur-md rounded-full px-4 py-2 z-50 border border-white/10 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={(e) => { e.stopPropagation(); setZoomLevel(prev => Math.max(prev - 0.5, 1)); }}
+                  className="p-1.5 hover:bg-white/20 rounded-full text-white transition-all disabled:opacity-30"
+                  disabled={zoomLevel <= 1}
+                >
+                  <ZoomOut className="w-5 h-5" />
+                </button>
+                <span className="text-white text-sm font-mono w-10 text-center font-bold">{Math.round(zoomLevel * 100)}%</span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setZoomLevel(prev => Math.min(prev + 0.5, 4)); }}
+                  className="p-1.5 hover:bg-white/20 rounded-full text-white transition-all disabled:opacity-30"
+                  disabled={zoomLevel >= 4}
+                >
+                  <ZoomIn className="w-5 h-5" />
+                </button>
+                <div className="w-px h-4 bg-white/20 mx-1"></div>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setZoomLevel(1); }}
+                  className="p-1.5 hover:bg-white/20 rounded-full text-white transition-all"
+                  title="Reset Zoom"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Zoom Navigation */}
+              {displayImages.length > 1 && (
+                <>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); prevImage(); }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-all"
+                  >
+                    <ChevronLeft className="w-8 h-8" />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); nextImage(); }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-all"
+                  >
+                    <ChevronRight className="w-8 h-8" />
+                  </button>
+
+                  {/* Image Counter */}
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-4 py-2 rounded-full backdrop-blur-sm text-sm font-medium">
+                    {selectedImageIndex + 1} / {displayImages.length}
+                  </div>
+                </>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

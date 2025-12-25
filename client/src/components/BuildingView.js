@@ -175,22 +175,22 @@ export default function BuildingView() {
       );
 
     if (statusFilter !== "all")
-  filtered = filtered.filter(
-    (a) => a.inventory_status?.toLowerCase() === statusFilter.toLowerCase()
-  );
+      filtered = filtered.filter(
+        (a) => a.inventory_status?.toLowerCase() === statusFilter.toLowerCase()
+      );
 
     return filtered.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
   }, [assets, selectedFloor, selectedRoom, searchTerm, statusFilter]);
 
   const exportAssets = () => {
     try {
-      const headers = ["Asset Number", "Name", "Floor", "Room", "Status", "Condition", "Notes", "User", "Actual User"];
+      const headers = ["Asset Number", "Name", "Floor", "Room", "Inventory Status", "Condition", "Notes", "User", "Actual User"];
       const rows = filteredAssets.map(a => [
         String(a.id), // Keep as string
         a.name,
         a.floor,
         a.room,
-        a.status,
+        a.inventory_status || "pending",
         a.condition || "N/A",
         a.notes || "N/A",
         a.user || "Unassigned",
@@ -199,7 +199,7 @@ export default function BuildingView() {
 
       // Add BOM for proper Excel UTF-8 handling and wrap asset numbers to preserve leading zeros
       const csvContent = [headers, ...rows]
-        .map(row => 
+        .map(row =>
           row.map((cell, idx) => {
             const cellValue = String(cell);
             // For asset number column, add zero-width space to force text format
@@ -209,7 +209,7 @@ export default function BuildingView() {
             return `"${cellValue}"`;
           }).join(",")
         ).join("\n");
-      
+
       const bom = '\uFEFF';
       const csv = bom + csvContent;
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -511,10 +511,10 @@ export default function BuildingView() {
               )}
             </div>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-700 focus:ring-2 focus:ring-indigo-500 bg-white shadow-sm">
-  <option value="all">All Inventory Status</option>
-  <option value="pending">Pending</option>
-  <option value="completed">Completed</option>
-</select>
+              <option value="all">All Inventory Status</option>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+            </select>
             <button onClick={exportAssets} disabled={filteredAssets.length === 0} className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-br from-gray-50 to-gray-100 hover:from-gray-100 hover:to-gray-200 text-gray-700 rounded-xl text-sm font-medium disabled:opacity-50 shadow-sm border border-gray-200">
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">Export</span>

@@ -186,7 +186,7 @@ export default function BuildingView() {
     try {
       const headers = ["Asset Number", "Name", "Floor", "Room", "Status", "Condition", "Notes", "User", "Actual User"];
       const rows = filteredAssets.map(a => [
-        a.id,
+        String(a.id), // Keep as string
         a.name,
         a.floor,
         a.room,
@@ -197,8 +197,22 @@ export default function BuildingView() {
         a.actual_user || "N/A"
       ]);
 
-      const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
+      // Add BOM for proper Excel UTF-8 handling and wrap asset numbers to preserve leading zeros
+      const csvContent = [headers, ...rows]
+        .map(row => 
+          row.map((cell, idx) => {
+            const cellValue = String(cell);
+            // For asset number column, add zero-width space to force text format
+            if (idx === 0) {
+              return `"\u200B${cellValue}"`;
+            }
+            return `"${cellValue}"`;
+          }).join(",")
+        ).join("\n");
+      
+      const bom = '\uFEFF';
+      const csv = bom + csvContent;
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

@@ -1202,3 +1202,35 @@ input[style*="color"] {
     width: 180px !important;
   }
 }
+
+/* ========================================
+   NOTIFICATION PANEL Z-INDEX FIX - BROAD TARGETING
+   ======================================== */
+
+/* Target any notification panel in header */
+header div[class*="absolute"][class*="right-0"][class*="mt-2"] {
+  z-index: 10000 !important;
+  position: absolute !important;
+}
+
+/* More specific notification panel targeting */
+header > div > div > div.relative > div.absolute {
+  z-index: 10000 !important;
+}
+
+/* White background notification panels */
+header div.bg-white.rounded-xl.shadow-2xl {
+  z-index: 10000 !important;
+}
+
+/* Any panel with these combined classes */
+div.absolute.right-0.w-80 {
+  z-index: 10000 !important;
+}
+
+/* Leaflet map must stay below */
+.leaflet-container,
+.leaflet-pane,
+div[class*="leaflet"] {
+  z-index: 1 !important;
+}

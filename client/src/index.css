@@ -1145,3 +1145,60 @@ input[style*="color"] {
   color: #1f2937 !important;
   -webkit-text-fill-color: #1f2937 !important;
 }
+
+/* ========================================
+   IPAD AIR/PRO SEARCH BAR FIX
+   ======================================== */
+
+/* iPad Air/Pro specific viewport fix */
+@media only screen and (min-width: 768px) and (max-width: 1024px) {
+  /* Ensure header has proper flex wrapping */
+  header .flex.items-center.justify-between {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  /* Hide desktop search on iPad Air/Pro to prevent overlap */
+  .hidden.lg\:block.relative {
+    display: none !important;
+  }
+
+  /* Ensure mobile search is visible on iPad Air/Pro */
+  .lg\:hidden.mt-3 {
+    display: block !important;
+  }
+
+  /* Adjust header spacing */
+  header .w-full.px-4.sm\:px-6.py-3 {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+
+  /* Fix search input positioning */
+  input[type="text"],
+  input[type="search"] {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Prevent button overflow */
+  header button {
+    flex-shrink: 0;
+  }
+}
+
+/* iPad Air specific (820px) */
+@media only screen and (min-width: 820px) and (max-width: 834px) {
+  /* Force proper search layout */
+  .relative.flex-1 {
+    min-width: 200px;
+  }
+}
+
+/* iPad Pro 11" (834px) */
+@media only screen and (min-width: 834px) and (max-width: 1024px) {
+  /* Adjust search width */
+  .hidden.lg\:block input {
+    width: 180px !important;
+  }
+}

@@ -374,7 +374,14 @@ export default function DashboardView() {
           setManualCode('');
           setScanSuccess(false);
           stopCamera();
-          navigate(`/building/${encodeURIComponent(foundAsset.building)}`);
+          // Navigate to building page with asset info to open popup modal
+          navigate(`/building/${encodeURIComponent(foundAsset.building)}`, {
+            state: {
+              targetFloor: foundAsset.floor,
+              targetRoom: foundAsset.room,
+              targetAssetId: foundAsset.id
+            }
+          });
         }, 1500);
       } else {
         showNotification(`❌ No asset found for code: ${trimmedCode}`, "error");
@@ -1100,25 +1107,24 @@ export default function DashboardView() {
         <div className="flex-1 flex flex-col lg:flex-row min-h-0 relative">
           {/* Building List Sidebar - DESKTOP ONLY (hidden on mobile/tablet) */}
           <div className="hidden lg:block w-96 flex-shrink-0 border-r border-gray-200 overflow-y-auto bg-white p-5 shadow-sm absolute left-0 top-0 bottom-0 z-10">
-            
+
 
             <div className="space-y-2 pb-4">
               {filteredBuildings.map((b) => (
                 <div
                   key={b.id}
-                  className={`flex items-center gap-3 cursor-pointer rounded-xl p-3 transition-all ${
-                    highlightBuildingId === b.id
-                      ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
-                      : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
-                  }`}
+                  className={`flex items-center gap-3 cursor-pointer rounded-xl p-3 transition-all ${highlightBuildingId === b.id
+                    ? "bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-300 shadow-md"
+                    : "bg-white border border-gray-200 hover:border-indigo-200 hover:shadow-md"
+                    }`}
                   onMouseEnter={() => setHighlightBuildingId(b.id)}
                   onMouseLeave={() => setHighlightBuildingId(null)}
                   onClick={() => setFocusBuildingId(b.id)}
                 >
-                  <img 
-                    src={b.image} 
-                    alt={b.name} 
-                    className="w-16 h-16 object-cover rounded-lg shadow-sm" 
+                  <img
+                    src={b.image}
+                    alt={b.name}
+                    className="w-16 h-16 object-cover rounded-lg shadow-sm"
                     onError={(e) => {
                       e.target.src = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=400&h=300&fit=crop';
                     }}
@@ -1134,7 +1140,7 @@ export default function DashboardView() {
 
           {/* Map Container - Full screen on mobile/tablet, sidebar offset on desktop */}
           <div className="flex-1 min-h-0 overflow-hidden lg:pl-96">
-            
+
             <MapPanel
               buildings={filteredBuildings}
               focusBuildingId={focusBuildingId}

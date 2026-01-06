@@ -391,7 +391,7 @@ IMPORTANT: The system handles asset lookups locally. You only provide conversati
       }
     }
     // Total assets
-    else if (/total|all assets|in total|entire inventory/i.test(query) && !/building|floor|room/i.test(query)) {
+    else if ((/total|all assets|in total|entire inventory/i.test(query) || /how many assets/i.test(query)) && !/building|floor|room/i.test(query)) {
       count = assets.length;
       description = `total assets in the inventory`;
     }

@@ -344,25 +344,33 @@ export default function AssetDetailsPage() {
 
   // Handle Inventory Complete
   const handleInventoryComplete = async () => {
-    try {
-      const confirmed = await confirm({
-        title: "Inventory complete?",
-        message: "Mark inventory as complete for this asset?",
-        confirmText: "Confirm",
-        cancelText: "Cancel",
-      });
-      if (!confirmed) return;
+  try {
+    const confirmed = await confirm({
+      title: "Inventory complete?",
+      message: "Mark inventory as complete for this asset?",
+      confirmText: "Confirm",
+      cancelText: "Cancel",
+    });
+    if (!confirmed) return;
 
-      setSaving(true);
-      const updateData = {
-        inventory_status: 'completed',
-        inventory_date: new Date().toISOString()
-      };
-      console.log('Updating inventory for asset:', assetId, updateData);
-      const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
-      console.log('Inventory update response:', response.data);
-      setInventoryStatus('completed');
-      setAsset({ ...asset, inventory_status: 'completed', inventory_date: new Date().toISOString() });
+    setSaving(true);
+    const updateData = {
+      inventory_status: 'completed',
+      inventory_date: new Date().toISOString(),
+      location_confirmed: true,
+      location_confirmed_at: new Date().toISOString()
+    };
+    console.log('Updating inventory for asset:', assetId, updateData);
+    const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
+    console.log('Inventory update response:', response.data);
+    setInventoryStatus('completed');
+    setAsset({ 
+      ...asset, 
+      inventory_status: 'completed', 
+      inventory_date: new Date().toISOString(),
+      location_confirmed: true,
+      location_confirmed_at: new Date().toISOString()
+    });
       showNotification("✅ Inventory completed!", "success");
     } catch (err) {
       console.error("Error updating inventory:", err);
@@ -375,26 +383,34 @@ export default function AssetDetailsPage() {
 
   // Handle Undo Inventory
   const handleUndoInventory = async () => {
-    try {
-      const confirmed = await confirm({
-        title: "Undo inventory?",
-        message: "Set inventory status back to pending?",
-        confirmText: "Undo",
-        cancelText: "Cancel",
-        confirmVariant: "danger",
-      });
-      if (!confirmed) return;
+  try {
+    const confirmed = await confirm({
+      title: "Undo inventory?",
+      message: "Set inventory status back to pending?",
+      confirmText: "Undo",
+      cancelText: "Cancel",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
 
-      setSaving(true);
-      const updateData = {
-        inventory_status: 'pending',
-        inventory_date: null
-      };
-      console.log('Undoing inventory for asset:', assetId, updateData);
-      const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
-      console.log('Undo inventory response:', response.data);
-      setInventoryStatus('pending');
-      setAsset({ ...asset, inventory_status: 'pending', inventory_date: null });
+    setSaving(true);
+    const updateData = {
+      inventory_status: 'pending',
+      inventory_date: null,
+      location_confirmed: false,
+      location_confirmed_at: null
+    };
+    console.log('Undoing inventory for asset:', assetId, updateData);
+    const response = await axios.put(`${API_BASE_URL}/assets/${assetId}`, updateData);
+    console.log('Undo inventory response:', response.data);
+    setInventoryStatus('pending');
+    setAsset({ 
+      ...asset, 
+      inventory_status: 'pending', 
+      inventory_date: null,
+      location_confirmed: false,
+      location_confirmed_at: null
+    });
       showNotification("↩️ Inventory status reset", "info");
     } catch (err) {
       console.error("Error undoing inventory:", err);

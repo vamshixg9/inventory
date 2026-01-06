@@ -651,32 +651,40 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   };
 
   const handleInventoryComplete = async () => {
-    if (!selectedAsset) return;
+  if (!selectedAsset) return;
 
-    if (!canPerformInventory) {
-      showNotification("⚠️ 先に資産の位置を確認してください", "error");
-      return;
-    }
+  if (!canPerformInventory) {
+    showNotification("⚠️ 先に資産の位置を確認してください", "error");
+    return;
+  }
 
-    try {
-      const confirmed = await confirm({
-        title: "Inventory complete?",
-        message: "Mark inventory as complete for this asset?",
-        confirmText: "Confirm",
-        cancelText: "Cancel",
-      });
-      if (!confirmed) return;
+  try {
+    const confirmed = await confirm({
+      title: "Inventory complete?",
+      message: "Mark inventory as complete for this asset?",
+      confirmText: "Confirm",
+      cancelText: "Cancel",
+    });
+    if (!confirmed) return;
 
-      setUpdating(true);
-      const updateData = {
-        inventory_status: 'completed',
-        inventory_date: new Date().toISOString()
-      };
-      await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, updateData);
-      setInventoryStatus('completed');
-      setJustCompleted(true);
-      setShowUndo(true);
-      onAssetUpdate({ ...selectedAsset, inventory_status: 'completed', inventory_date: new Date().toISOString() });
+    setUpdating(true);
+    const updateData = {
+      inventory_status: 'completed',
+      inventory_date: new Date().toISOString(),
+      location_confirmed: true,
+      location_confirmed_at: new Date().toISOString()
+    };
+    await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, updateData);
+    setInventoryStatus('completed');
+    setJustCompleted(true);
+    setShowUndo(true);
+    onAssetUpdate({ 
+      ...selectedAsset, 
+      inventory_status: 'completed', 
+      inventory_date: new Date().toISOString(),
+      location_confirmed: true,
+      location_confirmed_at: new Date().toISOString()
+    });
       showNotification("✅ Inventory completed!", "success");
 
       const timer = setTimeout(() => {
@@ -693,31 +701,39 @@ function RoomAssetPanel({ room, assets, selectedAsset, onAssetSelect, onBack, on
   };
 
   const handleUndoInventory = async () => {
-    if (!selectedAsset) return;
-    try {
-      const confirmed = await confirm({
-        title: "Undo inventory?",
-        message: "Set inventory status back to pending?",
-        confirmText: "Undo",
-        cancelText: "Cancel",
-        confirmVariant: "danger",
-      });
-      if (!confirmed) return;
+  if (!selectedAsset) return;
+  try {
+    const confirmed = await confirm({
+      title: "Undo inventory?",
+      message: "Set inventory status back to pending?",
+      confirmText: "Undo",
+      cancelText: "Cancel",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
 
-      setUpdating(true);
-      const updateData = {
-        inventory_status: 'pending',
-        inventory_date: null
-      };
-      await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, updateData);
-      setInventoryStatus('pending');
-      setShowUndo(false);
-      setJustCompleted(false);
-      if (undoTimer) {
-        clearTimeout(undoTimer);
-        setUndoTimer(null);
-      }
-      onAssetUpdate({ ...selectedAsset, inventory_status: 'pending', inventory_date: null });
+    setUpdating(true);
+    const updateData = {
+      inventory_status: 'pending',
+      inventory_date: null,
+      location_confirmed: false,
+      location_confirmed_at: null
+    };
+    await axios.put(`${API_BASE_URL}/assets/${selectedAsset.id}`, updateData);
+    setInventoryStatus('pending');
+    setShowUndo(false);
+    setJustCompleted(false);
+    if (undoTimer) {
+      clearTimeout(undoTimer);
+      setUndoTimer(null);
+    }
+    onAssetUpdate({ 
+      ...selectedAsset, 
+      inventory_status: 'pending', 
+      inventory_date: null,
+      location_confirmed: false,
+      location_confirmed_at: null
+    });
       showNotification("↩️ Inventory reset to pending", "info");
     } catch (err) {
       console.error("Error undoing inventory:", err);

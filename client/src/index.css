@@ -1234,3 +1234,96 @@ div.absolute.right-0.w-80 {
 div[class*="leaflet"] {
   z-index: 1 !important;
 }
+
+/* ========================================
+   BROWSER RESIZE FIX - INTERMEDIATE SIZES
+   ======================================== */
+
+/* When browser window is manually resized between 1024px-1280px */
+@media (min-width: 1024px) and (max-width: 1280px) {
+  /* Reduce header spacing */
+  header .gap-3,
+  header .gap-4 {
+    gap: 0.5rem !important;
+  }
+
+  header .gap-6 {
+    gap: 0.75rem !important;
+  }
+
+  /* Compact stats cards */
+  header .px-3 {
+    padding-left: 0.625rem !important;
+    padding-right: 0.625rem !important;
+  }
+
+  header .py-1\.5 {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+
+  /* Smaller text in stats */
+  header .text-sm {
+    font-size: 0.8125rem !important;
+  }
+
+  header .text-xs {
+    font-size: 0.6875rem !important;
+  }
+
+  /* Reduce search width */
+  header .w-56 {
+    width: 12rem !important;
+  }
+
+  header .w-64 {
+    width: 13rem !important;
+  }
+
+  /* Compact buttons */
+  header button.px-4 {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+  }
+
+  /* Smaller icons in stats */
+  header .w-3\.5.h-3\.5 {
+    width: 0.8125rem !important;
+    height: 0.8125rem !important;
+  }
+
+  /* Icon buttons */
+  header button .w-4.h-4 {
+    width: 0.875rem !important;
+    height: 0.875rem !important;
+  }
+}
+
+/* Very narrow desktop - 1024px-1150px */
+@media (min-width: 1024px) and (max-width: 1150px) {
+  /* Hide some stat labels to save space */
+  header .text-xs.text-gray-600 {
+    display: none !important;
+  }
+
+  /* Stack stats more tightly */
+  header .gap-2 {
+    gap: 0.375rem !important;
+  }
+
+  /* Even smaller search */
+  header .w-56,
+  header .w-64 {
+    width: 10rem !important;
+  }
+
+  /* Hide refresh button text if any */
+  header button:has(.RefreshCw) span:not(.sr-only) {
+    display: none;
+  }
+}
+
+/* Add smooth transitions when resizing */
+header * {
+  transition: all 0.2s ease !important;
+}

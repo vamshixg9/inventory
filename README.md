@@ -37,46 +37,11 @@ inventory-system/
 ├── .gitignore
 └── README.md
 
-yaml
-Copy code
-
 ---
 
 ## 🚀 Getting Started
 
-### 1️⃣ Clone the Repository
-```bash
-git clone git@github.com:vamshixg9/inventory.git
-cd inventory
-2️⃣ Setup the Backend (Server)
-bash
-Copy code
-cd server
-npm install
-npm start
-3️⃣ Setup the Frontend (Client)
-bash
-Copy code
-cd ../client
-npm install
-npm start
-The client runs on http://localhost:3000
-The server runs on http://localhost:5000
 
-🧑‍💻 Contributing
-Fork the repo
-
-Create your feature branch
-
-bash
-Copy code
-git checkout -b feature/your-feature
-Commit changes
-
-bash
-Copy code
-git commit -m "Add new feature"
-Push to GitHub and open a Pull Request
 
 🪪 License
 This project is licensed under the MIT License.
